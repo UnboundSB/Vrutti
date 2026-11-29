@@ -108,13 +108,18 @@ public:
     // is up the pending call is rejected and the entry is dropped, so a peer
     // that never answers cannot wedge the caller forever.
     //
+    // `usesCancellation` marks a call that may be given up on: the host then
+    // hands the extension a token that says when the call is not wanted any
+    // more, and the extension may stop its work.
+    //
     // Returns the assigned request id.
     int sendRequest(int proxyId,
                     const std::string& method,
                     const std::shared_ptr<vrutti::core::utils::JsonNode>& args,
                     std::function<void(const std::shared_ptr<vrutti::core::utils::JsonNode>&)> onResolve,
                     std::function<void(const std::string&, const std::string&)> onReject = nullptr,
-                    int timeoutMs = kDefaultRequestTimeoutMs);
+                    int timeoutMs = kDefaultRequestTimeoutMs,
+                    bool usesCancellation = false);
 
     // Sends the result of an inbound request.
     void sendReply(int reqId, const std::shared_ptr<vrutti::core::utils::JsonNode>& result);

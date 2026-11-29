@@ -400,7 +400,8 @@ int IPCClient::sendRequest(int proxyId,
                            const std::shared_ptr<JsonNode>& args,
                            std::function<void(const std::shared_ptr<JsonNode>&)> onResolve,
                            std::function<void(const std::string&, const std::string&)> onReject,
-                           int timeoutMs) {
+                           int timeoutMs,
+                           bool usesCancellation) {
     // The callbacks are kept in copies of their own. They are handed to the
     // table of the open calls below, and a call that never reaches the peer
     // is given up on at once -- the copy is the one that is used then.
@@ -447,6 +448,12 @@ int IPCClient::sendRequest(int proxyId,
         (args && args->type == JsonNode::Type::Array)
             ? args
             : std::make_shared<JsonNode>(JsonNode::Type::Array));
+
+    // A call that may be given up on is marked as such: the host hands the
+    // extension a token that says when the call is not wanted any more.
+    if (usesCancellation) {
+        frame->objectProperties.emplace_back("cancellation", boolNode(true));
+    }
 
     const auto written = sendRaw(serializeJson(frame) + "\n");
     if (written != WriteResult::Sent) {

@@ -244,7 +244,25 @@ namespace {
 
 namespace vrutti::core::ipc {
 
-VSCodeProtocol::VSCodeProtocol(IPCClient* ipc) : m_ipc(ipc) {}
+VSCodeProtocol::VSCodeProtocol(IPCClient* ipc)
+    : m_ipc(ipc),
+      m_webviews(
+          [this](const std::string& shape, const std::string& method,
+                 const std::shared_ptr<JsonNode>& args,
+                 vrutti::core::webviews::WebviewService::HostCall call) {
+              this->sendRequest(shape.c_str(), method, args, call.onResolve, call.onReject,
+                                call.usesCancellation);
+          },
+          [this](const std::string& method, const std::shared_ptr<JsonNode>& params) {
+              this->emitToUi(method, params);
+          },
+          [this](const std::string& viewType) {
+              return this->extensionThatGivesView(viewType);
+          },
+          [this](const std::string& event,
+                 std::function<void(bool)> onDone) {
+              this->activateExtension(event, onDone);
+          }) {}
 
 VSCodeProtocol::~VSCodeProtocol() {}
 
@@ -358,15 +376,18 @@ int VSCodeProtocol::sendRequest(int proxyId,
                                 const std::string& method,
                                 const std::shared_ptr<JsonNode>& args,
                                 std::function<void(const std::shared_ptr<JsonNode>&)> onResolve,
-                                std::function<void(const std::string&, const std::string&)> onReject) {
-    return m_ipc->sendRequest(proxyId, method, args, std::move(onResolve), std::move(onReject));
+                                std::function<void(const std::string&, const std::string&)> onReject,
+                                bool usesCancellation) {
+    return m_ipc->sendRequest(proxyId, method, args, std::move(onResolve), std::move(onReject),
+                              0, usesCancellation);
 }
 
 int VSCodeProtocol::sendRequest(const char* shapeName,
                                 const std::string& method,
                                 const std::shared_ptr<JsonNode>& args,
                                 std::function<void(const std::shared_ptr<JsonNode>&)> onResolve,
-                                std::function<void(const std::string&, const std::string&)> onReject) {
+                                std::function<void(const std::string&, const std::string&)> onReject,
+                                bool usesCancellation) {
     int id = proxy::shapeId(shapeName);
     if (id < 0) {
         vrutti::core::utils::reportError("VSCodeProtocol",
@@ -378,7 +399,8 @@ int VSCodeProtocol::sendRequest(const char* shapeName,
         }
         return -1;
     }
-    return sendRequest(id, method, args, std::move(onResolve), std::move(onReject));
+    return sendRequest(id, method, args, std::move(onResolve), std::move(onReject),
+                       usesCancellation);
 }
 
 // -----------------------------------------------------------------------------
@@ -856,6 +878,43 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         return;
     }
 
+    if (method == "webviewView/resolve") {
+        // The page opens a view that an extension gives with a page of its
+        // own. The core asks the extension for the words of that page.
+        std::string viewId;
+        std::string pageId;
+        if (params && params->type == JsonNode::Type::Object) {
+            if (auto view = params->get("viewId");
+                view && view->type == JsonNode::Type::String) {
+                viewId = std::string(view->stringValue);
+            }
+            if (auto page = params->get("webviewId");
+                page && page->type == JsonNode::Type::String) {
+                pageId = std::string(page->stringValue);
+            }
+        }
+        if (viewId.empty() || pageId.empty()) return;
+        m_webviews.resolveView(viewId, pageId);
+        return;
+    }
+
+    if (method == "webview/receiveMessage") {
+        // The page of a webview sends a message to the extension that gave
+        // it. The core carries the message over.
+        std::string pageId;
+        std::shared_ptr<JsonNode> message;
+        if (params && params->type == JsonNode::Type::Object) {
+            if (auto id = params->get("id");
+                id && id->type == JsonNode::Type::String) {
+                pageId = std::string(id->stringValue);
+            }
+            message = params->get("message");
+        }
+        if (pageId.empty()) return;
+        m_webviews.receiveMessage(pageId, message);
+        return;
+    }
+
     // Anything else is surfaced to the UI so the frontend can react to it.
     auto ev = makeObject();
     setProp(ev, "params", params ? params : makeNull());
@@ -1017,6 +1076,88 @@ void VSCodeProtocol::registerHandlers() {
         emitToUi("window/showMessage", ev);
         return okResult(); // undefined -- no interactive response channel yet
     };
+
+    // --- MainThreadWebviewViews ------------------------------------------------
+    //
+    // The views that the extensions give with a page of their own.
+    //
+    // The extension tells the core that it gives the view, and the core
+    // remembers it. When the page asks for the view, the core asks the
+    // extension for the words of the page.
+    m_handlers["MainThreadWebviewViews.$registerWebviewViewProvider"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            const std::string viewType = argString(args, 1);
+            if (viewType.empty()) return okResult();
+
+            // The name of the extension is in the first argument.
+            std::string extensionId;
+            if (auto extension = argAt(args, 0);
+                extension && extension->type == JsonNode::Type::Object) {
+                if (auto id = extension->get("id");
+                    id && id->type == JsonNode::Type::Object) {
+                    if (auto value = id->get("value");
+                        value && value->type == JsonNode::Type::String) {
+                        extensionId = std::string(value->stringValue);
+                    }
+                }
+            }
+
+            m_webviews.registerViewProvider(viewType, extensionId);
+            std::cout << "[Webview] the extension '" << extensionId
+                      << "' gives the view '" << viewType << "'\n";
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviewViews.$unregisterWebviewViewProvider"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.unregisterViewProvider(argString(args, 0));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviewViews.$setWebviewViewTitle"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.setViewTitle(argString(args, 0), argString(args, 1));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviewViews.$setWebviewViewDescription"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.setViewDescription(argString(args, 0), argString(args, 1));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviewViews.$setWebviewViewBadge"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.setViewBadge(argString(args, 0), argAt(args, 1));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviewViews.$show"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.showView(argString(args, 0), argBool(args, 1));
+            return okResult();
+        };
+
+    // --- MainThreadWebviews ----------------------------------------------------
+    //
+    // The words of the pages that the extensions show.
+    m_handlers["MainThreadWebviews.$setHtml"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.setHtml(argString(args, 0), argString(args, 1));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviews.$setOptions"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.setOptions(argString(args, 0), argAt(args, 1));
+            return okResult();
+        };
+
+    m_handlers["MainThreadWebviews.$postMessage"] =
+        [this](const std::shared_ptr<JsonNode>& args) -> HR {
+            m_webviews.postMessage(argString(args, 0), argString(args, 1));
+            return okResult(makeBool(true));
+        };
 
     // --- MainThreadStatusBar ---------------------------------------------------
     m_handlers["MainThreadStatusBar.$setEntry"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
@@ -1901,6 +2042,69 @@ void VSCodeProtocol::publishRemovedDocuments() {
 void VSCodeProtocol::publishExtensionList() {
     const auto list = vrutti::core::extensions::ExtensionService::listAll();
     emitToUi("extensions/installed", vrutti::core::extensions::ExtensionService::userInterfaceJson(list));
+}
+
+// The extension that gives a view.
+//
+// The manifest of the extension says which views it gives: the views are
+// in the container of the activity bar, and each of them has the name of
+// the view.
+std::string VSCodeProtocol::extensionThatGivesView(const std::string& viewType) const {
+    if (viewType.empty()) return "";
+
+    for (const auto& extension : vrutti::core::extensions::ExtensionService::listAll()) {
+        if (!extension.enabled) continue;
+        if (!extension.contributes || extension.contributes->type != JsonNode::Type::Object) {
+            continue;
+        }
+
+        auto views = extension.contributes->get("views");
+        if (!views || views->type != JsonNode::Type::Object) continue;
+
+        for (const auto& container : views->objectProperties) {
+            const auto& entries = container.second;
+            if (!entries || entries->type != JsonNode::Type::Array) continue;
+            for (const auto& view : entries->arrayElements) {
+                if (!view || view->type != JsonNode::Type::Object) continue;
+                auto id = view->get("id");
+                if (!id || id->type != JsonNode::Type::String) continue;
+                if (std::string(id->stringValue.data(), id->stringValue.length()) != viewType) {
+                    continue;
+                }
+                return extension.identifier;
+            }
+        }
+    }
+
+    return "";
+}
+
+// Wakes an extension up.
+//
+// The event is the one the editor uses for a view: "onView:<the name of
+// the view>". The host answers when the extension is awake.
+void VSCodeProtocol::activateExtension(const std::string& event,
+                                       std::function<void(bool)> onDone) {
+    if (event.empty()) {
+        if (onDone) onDone(false);
+        return;
+    }
+
+    m_requestedActivationEvents.insert(event);
+
+    auto args = makeArray();
+    args->arrayElements.push_back(makeString(event));
+    args->arrayElements.push_back(makeNumber(0)); // ActivationKind.Normal
+
+    sendRequest(proxy::Ext::ExtHostExtensionService, "$activateByEvent", args,
+        [onDone](const std::shared_ptr<JsonNode>&) {
+            if (onDone) onDone(true);
+        },
+        [onDone](const std::string& err, const std::string&) {
+            std::cerr << "[VSCodeProtocol] the extension did not wake up for '"
+                      << err << "'\n";
+            if (onDone) onDone(false);
+        });
 }
 
 void VSCodeProtocol::sendExtensionDelta(

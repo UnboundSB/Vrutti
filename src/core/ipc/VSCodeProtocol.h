@@ -10,6 +10,7 @@
 #include "core/extensions/ExtensionService.h"
 #include "core/fs/FileService.h"
 #include "core/utils/Json.h"
+#include "core/webviews/WebviewService.h"
 
 namespace vrutti::core::ipc {
 
@@ -56,14 +57,19 @@ public:
                     const std::string& method,
                     const std::shared_ptr<JsonNode>& args,
                     std::function<void(const std::shared_ptr<JsonNode>&)> onResolve = nullptr,
-                    std::function<void(const std::string&, const std::string&)> onReject = nullptr);
+                    std::function<void(const std::string&, const std::string&)> onReject = nullptr,
+                    bool usesCancellation = false);
 
     // Sends a request to an Extension Host actor, addressed by shape name.
+    //
+    // A call that may be cancelled is marked as such: the host then hands
+    // the extension a token that says when the call is not wanted any more.
     int sendRequest(const char* shapeName,
                     const std::string& method,
                     const std::shared_ptr<JsonNode>& args,
                     std::function<void(const std::shared_ptr<JsonNode>&)> onResolve = nullptr,
-                    std::function<void(const std::string&, const std::string&)> onReject = nullptr);
+                    std::function<void(const std::string&, const std::string&)> onReject = nullptr,
+                    bool usesCancellation = false);
 
     // Absolute path of the folder that was opened on startup (may be empty).
     void setWorkspaceFolder(const std::string& path) { m_workspaceFolder = path; }
@@ -148,6 +154,21 @@ private:
                         const std::shared_ptr<JsonNode>& colors,
                         const std::shared_ptr<JsonNode>& icons);
 
+    // --- the views of the extensions ------------------------------------------
+
+    // The extension that gives a view.
+    //
+    // The name of the view is the name the extension gave to it. The answer
+    // is empty when no extension gives such a view.
+    std::string extensionThatGivesView(const std::string& viewType) const;
+
+    // Wakes an extension up.
+    //
+    // The callback says whether the extension is awake now: an extension
+    // that cannot be woken up is not a reason to stop the editor.
+    void activateExtension(const std::string& event,
+                           std::function<void(bool)> onDone);
+
     // --- the file system ------------------------------------------------------
 
     // The handle of the provider that serves the scheme of the URI, or -1
@@ -230,6 +251,10 @@ private:
     // The providers that extensions registered, by scheme and by handle.
     std::unordered_map<std::string, int> m_fsProviders;
     std::unordered_map<int, std::string> m_fsProviderSchemes;
+
+    // The webviews of the extensions: the views of the sidebar and the tabs
+    // of the panel that an extension fills with a page of its own.
+    vrutti::core::webviews::WebviewService m_webviews;
 
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;

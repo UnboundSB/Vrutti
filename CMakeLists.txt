@@ -59,6 +59,7 @@ add_library(vrutti_core STATIC
     src/core/plugins/ExtensionScanner.cpp
     src/core/terminal/TerminalProcess.cpp
     src/core/terminal/ReplProcess.cpp
+    src/core/webviews/WebviewService.cpp
     src/ui/compositor/Window.cpp
 )
 target_include_directories(vrutti_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -250,6 +251,13 @@ add_executable(vrutti_extension_nls_test src/tests/integration/ExtensionNlsTest.
 target_link_libraries(vrutti_extension_nls_test PRIVATE vrutti_core)
 add_test(NAME ExtensionNlsTest COMMAND vrutti_extension_nls_test)
 set_tests_properties(ExtensionNlsTest PROPERTIES TIMEOUT 300)
+
+# The views of the extensions: a view of the sidebar that an extension fills
+# with a page of its own.
+add_executable(vrutti_webview_service_test src/tests/integration/WebviewServiceTest.cpp)
+target_link_libraries(vrutti_webview_service_test PRIVATE vrutti_core)
+add_test(NAME WebviewServiceTest COMMAND vrutti_webview_service_test)
+set_tests_properties(WebviewServiceTest PROPERTIES TIMEOUT 300)
 
 
 
