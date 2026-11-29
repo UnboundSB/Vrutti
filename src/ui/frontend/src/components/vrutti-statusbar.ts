@@ -118,9 +118,12 @@ export class VruttiStatusBar extends LitElement {
         else if (actualDir.startsWith('file://')) actualDir = actualDir.substring(7);
 
         const res = await (window as any).vruttiGitCommand(actualDir, "git rev-parse --abbrev-ref HEAD");
-        const parsed = JSON.parse(res);
-        if (parsed.success && parsed.output) {
-            this.dynamicTexts.set('git-branch', parsed.output.trim());
+        // The answer of the editor is an object with the words of git and
+        // the number of the exit of git. The page may get it as a string of
+        // JSON or as the object itself, depending on the way of the webview.
+        const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+        if (parsed && parsed.exitCode === 0 && parsed.stdout) {
+            this.dynamicTexts.set('git-branch', parsed.stdout.trim());
             this.requestUpdate();
         }
       }
