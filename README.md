@@ -186,7 +186,7 @@ broken extension.
 |---|---|
 | **Protocol shapes** | 87 |
 | **Protocol methods** | 516 |
-| **Methods answered** | 87 of 516 |
+| **Methods answered** | 96 of 516 |
 | **Audit** | `python scripts/audit_exthost_handlers.py` prints the live backlog |
 
 The audit is part of the build, not a document that drifts. The same is true
@@ -227,6 +227,36 @@ feature can be added without touching the router.
 <tr><td align="center"><b>3</b></td><td>Open a project folder; nothing needs configuring</td></tr>
 <tr><td align="center"><b>4</b></td><td>Open the Extensions view and install the extensions you already use</td></tr>
 </table>
+
+<details>
+<summary><b>Running it in a container</b> — the whole editor in one image</summary>
+
+<br>
+
+```bash
+docker build -t vrutti-ide .
+
+# the editor on a virtual screen; the log of the editor is on the terminal
+docker run --rm -v "$PWD:/workspace" vrutti-ide /workspace
+
+# the editor on the screen of the host (linux)
+docker run --rm -e DISPLAY="$DISPLAY" \
+    -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
+    -v "$PWD:/workspace" vrutti-ide /workspace
+
+# the tests of the editor
+docker run --rm vrutti-ide-tests
+```
+
+The image holds the page of the editor, the native core, the window, the
+plugins and the extension host. The editor is a program with a window, so
+it needs a screen: the image makes a virtual one with Xvfb, and the screen
+of the host is used when it is given to the container.
+
+**[docs/DOCKER.md](docs/DOCKER.md)** has the whole story, including what
+the container cannot do.
+
+</details>
 
 <details>
 <summary><b>Building from source</b> — only needed if you are changing Vrutti itself</summary>
@@ -327,6 +357,8 @@ they cannot go stale.
 | **[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)** | The system level view |
 | **[docs/EXTENSION_COMPATIBILITY.md](docs/EXTENSION_COMPATIBILITY.md)** | The extension contract and the plan to satisfy it |
 | **[docs/BACKEND_HARDENING.md](docs/BACKEND_HARDENING.md)** | The prioritized plan that makes the backend airtight |
+| **[docs/DOCKER.md](docs/DOCKER.md)** | Running the whole editor in a container |
+| **[docs/VERIFICATION.md](docs/VERIFICATION.md)** | What works, what does not, and how it was shown |
 | **[docs/component-model.md](docs/component-model.md)** | How native plugins are written and loaded |
 | **[docs/HANDOFF.md](docs/HANDOFF.md)** | The handoff: the state of the work and the queue behind it |
 | **[errcode.md](errcode.md)** | Every error code in the application, in one table |
