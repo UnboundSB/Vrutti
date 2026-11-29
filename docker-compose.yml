@@ -1,0 +1,55 @@
+# ===========================================================================
+# Vrutti IDE -- the editor in a container
+#
+#     docker compose up editor          # the editor, on a virtual screen
+#     docker compose run --rm tests     # the tests of the editor
+#
+# The screen of the host is used when it is there: the socket of the system
+# windowing of X11 is mounted into the container and the name of the screen
+# is given to it. On a machine of linux that is all that is needed. On a
+# machine of windows a server of X11 (VcXsrv) has to be running and has to
+# allow the connection of the local machine.
+# ===========================================================================
+
+services:
+  editor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vrutti-ide:latest
+    # The window of the editor closes when the container is stopped, so the
+    # container is not started again by itself.
+    restart: "no"
+    volumes:
+      # The folder the user works in.
+      - "${VRUTTI_WORKSPACE:-.}:/workspace"
+      # The screen of the host, when there is one.
+      - "/tmp/.X11-unix:/tmp/.X11-unix:rw"
+      # The extensions, the themes and the settings of the user.
+      - "vrutti-home:/root/.vrutti"
+      - "vrutti-settings:/root/.config/Vrutti"
+    environment:
+      DISPLAY: "${DISPLAY:-}"
+      VRUTTI_WORKSPACE: "/workspace"
+      VRUTTI_SETTINGS_DIR: "/root/.config/Vrutti"
+    # The editor is a program with a window: it is stopped when the
+    # container is stopped.
+    init: true
+    stop_grace_period: 10s
+
+  # The tests of the editor. They are run in the stage of the build, so
+  # they see the same program as the one that runs.
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tests
+    image: vrutti-ide-tests:latest
+    # The tests write their own files; they must not touch the files of the
+    # user.
+    environment:
+      VRUTTI_SETTINGS_DIR: "/tmp/vrutti-test-settings"
+
+volumes:
+  vrutti-home:
+  vrutti-settings:

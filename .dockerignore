@@ -1,0 +1,43 @@
+# The place of the editor that is built on the machine.
+#
+# The image builds the editor itself: the output of a build on the machine
+# is of no use in the container.
+build/
+build-linux/
+build_ucrt64/
+out/
+
+# The packages of the page and the page itself: the image builds them.
+node_modules/
+src/ui/frontend/node_modules/
+src/ui/frontend/dist/
+src/ui/frontend/dist_new/
+
+# The scratch space of the work and the staging of the releases.
+.tmp-storage/
+Vrutti_Release/
+scripts/lib/__pycache__/
+
+# The programs of windows: the image runs on linux, and the program of the
+# search and the runtime of node come from the system.
+*.exe
+*.dll
+*.obj
+*.zip
+
+# The copy of the editor that is inside the tree of the editor.
+src/ext/bin/
+src/ext/test_exts/
+
+# The native bridge of the extension host is a program of windows: on linux
+# the host talks to the core over a socket of the system.
+src/ext/bridge/
+
+# The map of the bundle of the extension host is only of use when the bundle
+# is read by a person.
+src/ext/exthost/*.map
+
+# The tools that are only of use on the machine of the developer.
+.agents/
+.vscode/
+.idea/
