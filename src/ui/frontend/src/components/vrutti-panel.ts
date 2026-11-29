@@ -1,5 +1,5 @@
 import { LitElement, css, html } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import './vrutti-terminal-view';
 import './vrutti-output-view';
@@ -15,6 +15,14 @@ export class VruttiPanel extends LitElement {
 
   @state()
   private panelTabs: PanelTabContribution[] = [];
+
+  // Whether the panel takes the whole place of the editor.
+  //
+  // The button of the panel says it, and the editor listens for it. The
+  // panel itself does not move: the editor knows how much room the panel
+  // has.
+  @property({ type: Boolean })
+  maximized = false;
 
   // The tabs that belong to the editor itself.
   //
@@ -125,6 +133,19 @@ export class VruttiPanel extends LitElement {
       height: 35px;
       padding: 0 8px;
       user-select: none;
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+    .panel-tabs {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+    .panel-tabs::-webkit-scrollbar {
+      display: none;
     }
     .panel-top-tab {
       padding: 0 10px;
@@ -138,6 +159,7 @@ export class VruttiPanel extends LitElement {
       height: 100%;
       border-bottom: 1px solid transparent;
       margin-right: 8px;
+      white-space: nowrap;
     }
     .panel-top-tab:hover {
       color: var(--vrutti-text-bright, #a9b1d6);
@@ -149,6 +171,8 @@ export class VruttiPanel extends LitElement {
     .panel-header-actions {
       display: flex;
       align-items: center;
+      flex: 0 0 auto;
+      margin-left: 8px;
     }
     .panel-header-actions button {
       background: transparent;
@@ -174,20 +198,36 @@ export class VruttiPanel extends LitElement {
       min-width: 0;
       background: var(--vrutti-bg, #1a1b26);
     }
+    /* The body of the panel takes the room that is left. */
+    .panel-content {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--vrutti-bg, #1a1b26);
+    }
+    .panel-content > * {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
   `;
 
   render() {
     return html`
       <div class="panel-header">
-        ${this.panelTabs.map(tab => html`
-          <div class="panel-top-tab ${this.activePanelTab === tab.id ? 'active' : ''}" @click=${() => {
-            this.activePanelTab = tab.id;
-            if (tab.id === 'TERMINAL') {
-              this.focusActiveTerminal();
-            }
-          }}>${tab.title.toUpperCase()}</div>
-        `)}
-        <div style="flex: 1;"></div>
+        <div class="panel-tabs">
+          ${this.panelTabs.map(tab => html`
+            <div class="panel-top-tab ${this.activePanelTab === tab.id ? 'active' : ''}" @click=${() => {
+              this.activePanelTab = tab.id;
+              if (tab.id === 'TERMINAL') {
+                this.focusActiveTerminal();
+              }
+            }}>${tab.title.toUpperCase()}</div>
+          `)}
+        </div>
+        <div style="flex: 1; min-width: 8px;"></div>
         ${this.activePanelTab === 'OUTPUT' ? html`
           <div class="output-channel-selector">
             <select @change=${(e: Event) => this.activeOutputChannel = (e.target as HTMLSelectElement).value}>
@@ -209,8 +249,18 @@ export class VruttiPanel extends LitElement {
           </div>
         ` : ''}
         <div class="panel-header-actions">
-          <button title="Maximize Panel">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M3 3h10v10H3V3zm1-1a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H4z"/></svg>
+          <button title="${this.maximized ? 'Restore Panel Size' : 'Maximize Panel'}"
+                  class="${this.maximized ? 'active' : ''}"
+                  @click=${() => this.dispatchEvent(new CustomEvent('maximize-panel', {
+                    detail: { maximized: !this.maximized },
+                    bubbles: true,
+                    composed: true
+                  }))}>
+            ${this.maximized ? html`
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M2 2h5v1.5H3.5V7H2V2Zm12 0v5h-1.5V3.5H9V2h5ZM2 14V9h1.5v3.5H7V14H2Zm12 0H9v-1.5h3.5V9H14v5Z"/></svg>
+            ` : html`
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M3 3h10v10H3V3zm1-1a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H4z"/></svg>
+            `}
           </button>
           <button title="Close Panel" @click=${() => this.dispatchEvent(new Event('close-panel', { bubbles: true, composed: true }))}>
             <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M4.28 3.22a.75.75 0 0 0-1.06 1.06L6.94 8l-3.72 3.72a.75.75 0 1 0 1.06 1.06L8 9.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L9.06 8l3.72-3.72a.75.75 0 0 0-1.06-1.06L8 6.94 4.28 3.22Z"/></svg>

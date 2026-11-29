@@ -36,6 +36,12 @@ export class VruttiApp extends LitElement {
   @state() private quickPickPrefix = '';
   @state() private showTerminal = false;
   @state() private terminalHeight = 300;
+
+  // Whether the panel takes the whole place of the editor.
+  //
+  // The button of the panel says it. The editor knows how much room the
+  // panel has, so the editor is the one that moves it.
+  @state() private panelMaximized = false;
   
   @state() private showOpenFolderModal = false;
   @state() private pendingFolderPath = '';
@@ -673,6 +679,18 @@ export class VruttiApp extends LitElement {
     }
   };
 
+  // The panel takes the whole place of the editor, or it goes back to the
+  // place it had.
+  private toggleMaximizedPanel = (e: Event) => {
+    const detail = (e as CustomEvent).detail;
+    const wanted = detail && typeof detail.maximized === 'boolean'
+      ? detail.maximized
+      : !this.panelMaximized;
+    this.panelMaximized = wanted;
+    // The terminal has to know its new size, or it stays with the old one.
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
+  };
+
   private handleGlobalKeydown = (e: KeyboardEvent) => {
     if (e.defaultPrevented) return;
     if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
@@ -969,9 +987,22 @@ export class VruttiApp extends LitElement {
       flex-direction: column;
       position: relative;
       min-width: 0;
+      min-height: 0;
       overflow: hidden;
       z-index: 10000;
       transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    /* The panel takes the whole place of the editor when it is made bigger.
+       It lies over the editor, so the editor keeps its place and its state. */
+    .terminal-panel.maximized {
+      position: absolute;
+      inset: 0;
+      height: 100% !important;
+      z-index: 200;
+      border-top-color: transparent;
+    }
+    .terminal-panel.maximized .terminal-resizer {
+      display: none;
     }
     .terminal-panel.closed {
       height: 0 !important;
@@ -1184,9 +1215,12 @@ export class VruttiApp extends LitElement {
               ${this.activeExtension ? html`<vrutti-extension-details .extension=${this.activeExtension} style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 40;"></vrutti-extension-details>` : ''}
               <vrutti-editor-layout id="main-layout"></vrutti-editor-layout>
             </div>
-            <div class="terminal-panel ${this.showTerminal ? 'open' : 'closed'}" style="height: ${this.showTerminal ? this.terminalHeight : 0}px">
+            <div class="terminal-panel ${this.showTerminal ? 'open' : 'closed'} ${this.panelMaximized ? 'maximized' : ''}"
+                 style="height: ${this.showTerminal ? (this.panelMaximized ? '100%' : this.terminalHeight + 'px') : '0px'}">
               <div class="terminal-resizer" @mousedown=${this.startTerminalResize}></div>
-              <vrutti-panel @close-panel=${() => this.showTerminal = false}></vrutti-panel>
+              <vrutti-panel .maximized=${this.panelMaximized}
+                            @close-panel=${() => { this.showTerminal = false; this.panelMaximized = false; }}
+                            @maximize-panel=${this.toggleMaximizedPanel}></vrutti-panel>
             </div>
           `}
           ${this.showGitGraph ? html`

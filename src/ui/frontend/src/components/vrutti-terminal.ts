@@ -225,13 +225,7 @@ export class VruttiTerminal extends LitElement {
 
     // Send input to backend
     this.terminal.onData((data) => {
-      if ((window as any).vruttiTerminalInput) {
-        try {
-          (window as any).vruttiTerminalInput(this.terminalId, btoa(data));
-        } catch (e) {
-          console.error('Failed to send terminal input', e);
-        }
-      }
+      this.sendInput(data);
     });
 
     // Notify backend of initial size
@@ -268,6 +262,43 @@ export class VruttiTerminal extends LitElement {
       this.reportSize();
     }
   };
+
+  // Puts the cursor in the terminal.
+  //
+  // The panel asks for this when the user comes back to the terminal: the
+  // keys have to go to the shell, and not to the page.
+  public focusTerminal() {
+    try {
+      this.terminal?.focus();
+    } catch (e) {
+      // A terminal that is not ready cannot take the focus.
+    }
+  }
+
+  // Wipes the screen of the terminal.
+  //
+  // The words on the screen are taken away and the cursor goes back to the
+  // first place of it. The shell keeps on running and is not asked anything:
+  // the shell has no screen of its own, and a key that is sent to it would
+  // land in the command that the user is writing.
+  public clear() {
+    try {
+      this.terminal?.write('\x1b[3J\x1b[2J\x1b[H');
+    } catch (e) {
+      // A terminal that is not ready cannot be wiped.
+    }
+  }
+
+  // Sends keys to the shell.
+  private sendInput(data: string) {
+    if ((window as any).vruttiTerminalInput) {
+      try {
+        (window as any).vruttiTerminalInput(this.terminalId, btoa(data));
+      } catch (e) {
+        console.error('Failed to send terminal input', e);
+      }
+    }
+  }
 
   private async reportSize() {
     if (this.terminal && (window as any).vruttiTerminalResize) {
