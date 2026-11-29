@@ -4,12 +4,15 @@
 Root of the Vrutti IDE workspace: build configuration, scripts and documentation.
 
 ## Files
+- **.dockerignore**: The dockerignore file.
 - **.gitignore**: The ignore rules of the repository.
 - **architecture.md**: Documentation for architecture.
 - **base64_logo.txt**: Text data for base64 logo.
 - **build_installer.ps1**: PowerShell script: build installer.
 - **CMakeLists.txt**: The CMake build definition.
 - **docker-compose.frontend.yml**: YAML configuration for docker compose frontend.
+- **docker-compose.yml**: YAML configuration for docker compose.
+- **Dockerfile**: Container image definition for the renderer.
 - **errcode.md**: Documentation for errcode.
 - **fetch-icons.js**: JavaScript module: fetch icons.
 - **gen_docs.ps1**: PowerShell script: gen docs.
@@ -44,6 +47,7 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 ## Child Directories
 - **.agents/**: Instructions for the coding agents that work on this repository.
 - **bin/**: Executables that ship with the application and are used at runtime.
+- **docker/**: The docker module.
 - **docs/**: Project documentation: architecture notes, compatibility notes and design records.
 - **logos/**: Brand assets: the logos and the icons of the application.
 - **scripts/**: Build, generation and test scripts used by the development workflow.

@@ -29,6 +29,7 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **std::string ExtensionHostSpawner::pipePath(const std::string&)**
 - **std::filesystem::path ExtensionHostSpawner::nodePath()**
 - **std::filesystem::path ExtensionHostSpawner::bootstrapperPath()**
+- **std::string bridgeSocketPath(const std::string&)**
 - **IPCClient::IPCClient(const std::string&)**
 - **IPCClient::~IPCClient()**
 - **IPCClient::start()**

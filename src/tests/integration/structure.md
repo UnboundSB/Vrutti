@@ -11,7 +11,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **ExtensionInstallProtocolTest.cpp**: ExtensionInstallProtocolTest -- proves that an extension that is installed while the editor is open reaches...
 - **ExtensionNlsTest.cpp**: The language of an extension.
 - **ExthostFileSystemTest.cpp**: ExthostFileSystemTest -- proves that an extension can use `vscode.workspace.fs`.
-- **ExtHostIntegrationTest.cpp**: Implementation of the ExtHostIntegrationTest component.
+- **ExtHostIntegrationTest.cpp**: ExtHostIntegrationTest -- the plugins of the core, all of them, in one run.
 - **ExtHostPipeClient.h**: The pipe client of the integration tests.
 - **HostileRunner.h**: HostileRunner -- runs pieces of work that must not be trusted.
 - **IpcFuzzTest.cpp**: IpcFuzzTest -- the pipe under hostile input.
@@ -21,6 +21,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **ProtocolFallbackTest.cpp**: ProtocolFallbackTest -- proves the contract of the extension host router.
 - **SearchPluginTest.cpp**: A small harness that drives the search plugin the way the window does.
 - **TerminalProcessTest.cpp**: Integration test for the terminal of the editor.
+- **TestPlatform.h**: The words of the system that the tests need.
 - **TestZip.h**: TestZip -- a writer of ZIP archives for the tests.
 - **ThemeServiceTest.cpp**: Integration test for the theme service.
 - **ThemeSettingsTest.cpp**: The theme that was chosen last.
@@ -34,6 +35,8 @@ Integration tests: they exercise the services through their public interfaces.
 - **PipeClient::~PipeClient()**
 - **bool PipeClient::connect(const std::string&, int)**
 - **PipeClient::Sleep(20)**
+- **close(fd)**
+- **sleep_for(std::chrono::milliseconds(20))**
 - **disconnect()**
 - **CloseHandle(m_handle)**
 - **bool sendLine(const std::string&)**
@@ -44,6 +47,9 @@ Integration tests: they exercise the services through their public interfaces.
 - **bool readLine(std::string&, int)**
 - **m_pending. append(buffer, got)**
 - **Sleep(5)**
+- **m_pending. erase(0, pos + 1)**
+- **FD_ZERO(&readable)**
+- **FD_SET(m_socket, &readable)**
 - **bool lastBuffer(std::vector<uint8_t>&)**
 - **std::shared_ptr<JsonNode> awaitReply(PipeClient&, int, int)**
 - **const std::string type(typeNode->stringValue.data(), typeNode->stringValue.length())**
@@ -70,6 +76,10 @@ Integration tests: they exercise the services through their public interfaces.
 - **m_jobs. pop_front()**
 - **m_started. fetch_add(1)**
 - **job()**
+- **int processId()**
+- **uint64_t tickCount()**
+- **setEnvironment(const std::string&, const std::string&)**
+- **:: unsetenv(name.c_str())**
 - **TestZip::add(const std::string&, const std::string&)**
 - **TestZip::addDeflated(const std::string&, const std::string&, const std::string&, uint32_t)**
 - **TestZip::addRaw(const std::string&, const std::string&, uint32_t)**

@@ -5,7 +5,7 @@ The native compositor that owns the window and the webview.
 
 ## Files
 - **TODO.md**: Open questions and planned work for this folder.
-- **Window.cpp**: The encoding of the binary payloads that travel over the bridge.
+- **Window.cpp**: The programs of the editor are started without a shell on every system, and the system of linux has its own...
 - **Window.h**: Header for the Window component.
 
 ## Public Methods

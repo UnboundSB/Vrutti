@@ -53,6 +53,8 @@ Shared helpers: the JSON parser and serializer, path resolution, string pools an
 - **std::string JsonSerializer::formatNumber(double)**
 - **std::vector<size_t> LineScanner::computeLineStarts(std::string_view)**
 - **std::filesystem::path appBasePath()**
+- **std::filesystem::path executableDirectory()**
+- **std::string pluginFileName(const std::string&)**
 - **std::filesystem::path appResourcePath(const std::string&)**
 - **std::filesystem::path pluginPath(const std::string&)**
 - **bool pathStaysInside(const std::filesystem::path&, const std::filesystem::path&)**
