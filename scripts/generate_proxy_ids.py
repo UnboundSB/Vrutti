@@ -78,6 +78,8 @@ HEADER_TEMPLATE = """//---------------------------------------------------------
 
 #pragma once
 
+#include <cstring>
+
 namespace vrutti::core::ipc {{
 namespace proxy {{
 
@@ -177,7 +179,8 @@ def render(entries: list[tuple[str, str, int]], source_rel: str) -> str:
     )
 
     id_cases = "\n".join(
-        f'    if (name == "{key}") return {nid};' for _registry, key, nid in entries
+        f'    if (std::strcmp(name, "{key}") == 0) return {nid};'
+        for _registry, key, nid in entries
     )
 
     return HEADER_TEMPLATE.format(
