@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { notifyInPage } from '../core/dialogs';
 
 interface ExtensionResult {
     namespace: string;
@@ -233,6 +234,13 @@ export class VruttiExtensions extends LitElement {
             this.errorMessage = message;
             this.installError = true;
             console.error('[extensions]', message);
+        } else if (msg.method === 'extensions/warning') {
+            // The extension is installed, but there is something the user has
+            // to know about it. The reason is shown in a corner of the page.
+            const message = (msg.params && msg.params.message) || '';
+            if (message) {
+                notifyInPage(message);
+            }
         } else if (msg.method === 'extensions/progress') {
             const { name, percentage } = msg.params;
             const newMap = new Map(this.progressMap);

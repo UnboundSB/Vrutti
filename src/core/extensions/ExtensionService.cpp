@@ -10,6 +10,7 @@
 #include <fstream>
 #include <functional>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <vector>
 
@@ -521,6 +522,18 @@ bool ExtensionService::isCompatible(const std::string& enginesVscode,
     return true;
 }
 
+// The warning about the version of the host, if there is one.
+//
+// An extension that asks for a version of the host that this editor does
+// not have is installed anyway: the host is the real one, and the extension
+// may well work. The reason is a warning, so that the extension that does
+// not work is not a mystery.
+std::string ExtensionService::versionWarning(const std::string& enginesVscode) {
+    std::string reason;
+    if (isCompatible(enginesVscode, reason)) return std::string();
+    return reason + ". The extension is installed anyway: it may not work.";
+}
+
 // ---------------------------------------------------------------------------
 // Installing an extension
 // ---------------------------------------------------------------------------
@@ -528,8 +541,10 @@ bool ExtensionService::isCompatible(const std::string& enginesVscode,
 bool ExtensionService::installVsix(const std::string& vsixPath,
                                    ExtensionDescription& installed,
                                    std::string& error,
-                                   std::string& errorCode) {
+                                   std::string& errorCode,
+                                   std::string* warning) {
     std::error_code ec;
+    if (warning) warning->clear();
 
     if (!fs::exists(vsixPath, ec) || fs::is_directory(vsixPath, ec)) {
         error = "the file of the extension does not exist";
@@ -610,9 +625,18 @@ bool ExtensionService::installVsix(const std::string& vsixPath,
         return false;
     }
 
-    if (!isCompatible(description.enginesVscode, error)) {
-        errorCode = "InvalidExtension";
-        return false;
+    // The version of the host that the extension asks for is a warning, not
+    // a refusal.
+    //
+    // The host of the editor is the real one, and an extension that asks for
+    // a newer version may well work: the host does not know every part of
+    // every version, and a refusal would leave the user with nothing and no
+    // way to try. The reason is told to the user, so that the extension
+    // that does not work is not a mystery.
+    const std::string versionNote = versionWarning(description.enginesVscode);
+    if (!versionNote.empty()) {
+        if (warning) *warning = versionNote;
+        std::cout << "[Extensions] " << versionNote << std::endl;
     }
 
     // --- the folder of the extension -----------------------------------------
@@ -689,7 +713,28 @@ bool ExtensionService::installVsix(const std::string& vsixPath,
         }
 
         const fs::path entryPath = staging / normalized;
-        if (!fs::exists(entryPath, entryError) || fs::is_directory(entryPath, entryError)) {
+
+        // The name of the entry point may be given with or without the
+        // ".js" at the end.
+        //
+        // A manifest may name "./out/client/extension" while the archive
+        // holds "out/client/extension.js": the host of the editor looks for
+        // the file and then for the file with ".js" at the end. An archive
+        // that has one of the two is a good archive, and refusing it would
+        // keep away extensions that work.
+        fs::path resolvedEntry = entryPath;
+        bool entryExists = fs::exists(entryPath, entryError) &&
+                           !fs::is_directory(entryPath, entryError);
+        if (!entryExists) {
+            const fs::path withSuffix = fs::path(entryPath.string() + ".js");
+            if (fs::exists(withSuffix, entryError) &&
+                !fs::is_directory(withSuffix, entryError)) {
+                entryExists = true;
+                resolvedEntry = withSuffix;
+            }
+        }
+
+        if (!entryExists) {
             fs::remove_all(staging, ec);
             error = "the entry point of the extension is missing: " + entryPoint;
             errorCode = "InvalidExtension";
@@ -700,11 +745,11 @@ bool ExtensionService::installVsix(const std::string& vsixPath,
         // folder of the extension holds a link that points somewhere else.
         fs::path resolvedStaging = fs::weakly_canonical(staging, entryError);
         if (entryError) resolvedStaging = fs::canonical(staging, entryError);
-        fs::path resolvedEntry = fs::weakly_canonical(entryPath, entryError);
-        if (entryError) resolvedEntry = fs::canonical(entryPath, entryError);
+        fs::path resolvedEntryPath = fs::weakly_canonical(resolvedEntry, entryError);
+        if (entryError) resolvedEntryPath = fs::canonical(resolvedEntry, entryError);
         if (!entryError) {
             const std::string root = resolvedStaging.generic_string();
-            const std::string entry = resolvedEntry.generic_string();
+            const std::string entry = resolvedEntryPath.generic_string();
             const bool inside = entry.size() > root.size() &&
                                 entry.compare(0, root.size(), root) == 0 &&
                                 (root.back() == '/' || root.back() == '\\' ||

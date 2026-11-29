@@ -1088,8 +1088,9 @@ namespace vrutti::ui {
 
                 vrutti::core::extensions::ExtensionDescription installed;
                 std::string errorCode;
+                std::string warning;
                 const bool ok = vrutti::core::extensions::ExtensionService::installVsix(
-                    file, installed, error, errorCode);
+                    file, installed, error, errorCode, &warning);
 
                 if (!downloaded.empty()) {
                     std::error_code ec;
@@ -1107,6 +1108,20 @@ namespace vrutti::ui {
                                 "}");
                     });
                     return;
+                }
+
+                // The extension is installed, but there is something the user
+                // has to know about it. The reason is shown, so that an
+                // extension that does not work is not a mystery.
+                if (!warning.empty()) {
+                    const std::string safeWarning = jsEscape(warning);
+                    w->dispatch([w, safeWarning]() {
+                        w->eval("if (window.dispatchEvent) { "
+                                "const msg = { method: 'extensions/warning', params: { message: '" +
+                                safeWarning + "' } };"
+                                "window.dispatchEvent(new CustomEvent('vrutti-ipc', { detail: msg }));"
+                                "}");
+                    });
                 }
 
                 progress(100);

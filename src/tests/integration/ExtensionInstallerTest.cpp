@@ -450,6 +450,10 @@ int main() {
     }
     {
         // A manifest that asks for a host that does not exist.
+        //
+        // The extension is installed anyway: the host is the real one, and
+        // the extension may well work. The reason is a warning, so that the
+        // user knows why the extension may not work.
         TestZip zip;
         zip.add("extension/package.json",
                 manifestOf("future", "vrutti", "1.0.0", "^99.0.0"));
@@ -460,10 +464,36 @@ int main() {
         ExtensionDescription installed;
         std::string error;
         std::string errorCode;
+        std::string warning;
+        const bool ok = ExtensionService::installVsix(path.string(), installed, error, errorCode, &warning);
+        check(ok, "an extension that asks for a newer host is installed anyway");
+        check(warning.find("99.0.0") != std::string::npos,
+              "the warning says which version is asked for (got: " + warning + ")");
+        check(fs::exists(extensionsDir / "vrutti.future-1.0.0"),
+              "the folder of the extension is there");
+        ExtensionService::uninstall("vrutti.future", error, errorCode);
+    }
+    {
+        // A manifest whose entry point is in the archive under the name with
+        // ".js" at the end. The host of the editor looks for the file and
+        // then for the file with ".js" at the end, and an archive that has
+        // one of the two is a good archive.
+        TestZip zip;
+        zip.add("extension/package.json",
+                manifestOf("withsuffix", "vrutti", "1.0.0", "^1.90.0", "./out/client/extension"));
+        zip.add("extension/out/client/extension.js", "exports.activate = () => {};\n");
+        const fs::path path = root / "with-suffix.vsix";
+        zip.write(path.string());
+
+        ExtensionDescription installed;
+        std::string error;
+        std::string errorCode;
         const bool ok = ExtensionService::installVsix(path.string(), installed, error, errorCode);
-        check(!ok, "an extension that asks for a newer host is not installed");
-        check(error.find("99.0.0") != std::string::npos,
-              "the refusal says which version is missing (got: " + error + ")");
+        check(ok, "an extension whose entry point is named without .js is installed (got: " +
+                  error + ")");
+        check(fs::exists(extensionsDir / "vrutti.withsuffix-1.0.0"),
+              "the folder of the extension is there");
+        ExtensionService::uninstall("vrutti.withsuffix", error, errorCode);
     }
     {
         // A manifest whose entry point is not in the archive.

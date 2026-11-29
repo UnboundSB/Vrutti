@@ -80,10 +80,15 @@ namespace vrutti::core::extensions {
         // Returns false when the file is not an extension that can be
         // installed. The reason is in `error`, the code of the failure in
         // `errorCode` (for example "InvalidExtension" or "FileNotFound").
+        //
+        // A warning about the extension -- the version of the host it asks
+        // for -- is in `warning` when there is one. A warning is not a
+        // refusal: the extension is installed anyway.
         static bool installVsix(const std::string& vsixPath,
                                 ExtensionDescription& installed,
                                 std::string& error,
-                                std::string& errorCode);
+                                std::string& errorCode,
+                                std::string* warning = nullptr);
 
         // Removes an extension: its folder and its entry in the metadata.
         static bool uninstall(const std::string& identifier,
@@ -125,6 +130,14 @@ namespace vrutti::core::extensions {
         // host. An empty range means "any version".
         static bool isCompatible(const std::string& enginesVscode,
                                  std::string& error);
+
+        // The warning about the version of the host, if there is one.
+        //
+        // An extension that asks for a version of the host that this editor
+        // does not have is installed anyway: the host is the real one, and
+        // the extension may well work. The reason is a warning, so that the
+        // extension that does not work is not a mystery.
+        static std::string versionWarning(const std::string& enginesVscode);
 
         // The version of the host that runs the extensions.
         static const char* hostVersion();
