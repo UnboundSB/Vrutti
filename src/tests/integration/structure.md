@@ -24,6 +24,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **ThemeServiceTest.cpp**: Integration test for the theme service.
 - **TODO.md**: Open questions and planned work for this folder.
 - **WindowBridgeTest.cpp**: The bridge of the window: the calls of the page and their arguments.
+- **WorkspaceStateTest.cpp**: The folder that is open in the editor.
 
 ## Public Methods
 - **PipeClient::PipeClient()**

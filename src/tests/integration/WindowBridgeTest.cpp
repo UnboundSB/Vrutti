@@ -194,6 +194,20 @@ int main() {
         // And no binding goes back to the parser of the JSON by itself.
         check(countOf(source, "JsonParser::parse(req)") == 0,
               "no binding reads its arguments with the parser of the JSON");
+
+        // The shell of the terminal starts in the folder that is open, and
+        // the core is the one that knows that folder. The page may not
+        // decide: the first terminal is made before the page has heard of
+        // the folder.
+        const size_t terminalBinding = atOf(source, "w->bind(\"vruttiTerminalInit\"");
+        const size_t folderOfCore = atOf(source, "WorkspaceState::getInstance().folder()");
+        check(terminalBinding != std::string::npos && folderOfCore != std::string::npos &&
+              folderOfCore > terminalBinding,
+              "the terminal of the window asks the core for the folder that is open");
+
+        // And the page can tell the core which folder is open.
+        check(atOf(source, "w->bind(\"vruttiSetWorkspaceFolder\"") != std::string::npos,
+              "the window has a binding that takes the folder that is open");
     }
 
     std::cout << "\n";

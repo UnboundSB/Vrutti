@@ -52,6 +52,7 @@ add_library(vrutti_core STATIC
     src/core/ipc/BridgeProtocol.cpp
     src/core/ipc/ExtensionHostSpawner.cpp
     src/core/config/SettingsManager.cpp
+    src/core/workspace/WorkspaceState.cpp
     src/core/plugins/PluginLoader.cpp
     src/core/plugins/ExtensionScanner.cpp
     src/core/terminal/TerminalProcess.cpp
@@ -224,6 +225,14 @@ add_executable(vrutti_terminal_process_test src/tests/integration/TerminalProces
 target_link_libraries(vrutti_terminal_process_test PRIVATE vrutti_core)
 add_test(NAME TerminalProcessTest COMMAND vrutti_terminal_process_test)
 set_tests_properties(TerminalProcessTest PROPERTIES TIMEOUT 300)
+
+# The folder that is open in the editor. The core keeps it, and every part
+# of the editor asks the core about it: the terminal starts there, the
+# search looks there and the source control works there.
+add_executable(vrutti_workspace_state_test src/tests/integration/WorkspaceStateTest.cpp)
+target_link_libraries(vrutti_workspace_state_test PRIVATE vrutti_core)
+add_test(NAME WorkspaceStateTest COMMAND vrutti_workspace_state_test)
+set_tests_properties(WorkspaceStateTest PROPERTIES TIMEOUT 300)
 
 
 

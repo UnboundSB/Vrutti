@@ -387,6 +387,7 @@ namespace {
 #include "../../core/utils/Paths.h"
 #include "../../core/utils/HttpDownload.h"
 #include "../../core/config/SettingsManager.h"
+#include "../../core/workspace/WorkspaceState.h"
 #include "../../core/extensions/ExtensionService.h"
 #include "../../core/plugins/PluginLoader.h"
 #include "../../core/plugins/ExtensionScanner.h"
@@ -405,6 +406,13 @@ namespace vrutti::ui {
 
     Window::Window(int width, int height, const std::string& title, vrutti::core::ipc::IPCClient* ipc, const std::string& initialWorkspace) 
         : m_width(width), m_height(height), m_title(title), m_ipc(ipc), m_initialWorkspace(initialWorkspace), m_windowHandle(nullptr) {
+        // The folder that was given on the command line is the folder that
+        // is open. The core keeps it from the start, so that every part of
+        // the editor -- the terminal, the search, the source control -- works
+        // in the same place from the first moment.
+        if (!initialWorkspace.empty()) {
+            vrutti::core::workspace::WorkspaceState::getInstance().setFolder(initialWorkspace);
+        }
     }
 
     Window::~Window() {
@@ -660,6 +668,25 @@ namespace vrutti::ui {
                 }
             }
             if (id.empty()) return "{}";
+
+            // The shell starts in the folder that is open.
+            //
+            // The core knows that folder. The page may not have heard of it
+            // yet when the first terminal is made -- the page asks the core
+            // for it in the background -- and a shell that starts in the
+            // wrong place is a shell that the user has to move by hand
+            // every time. The folder of the page is only used when the core
+            // has no folder: the core is the one that is right.
+            const std::string openFolder =
+                vrutti::core::workspace::WorkspaceState::getInstance().folder();
+            if (!openFolder.empty()) {
+                cwd = openFolder;
+            } else if (!cwd.empty()) {
+                std::error_code ec;
+                if (!std::filesystem::is_directory(std::filesystem::path(cwd), ec) || ec) {
+                    cwd.clear();
+                }
+            }
 
             this->m_terminals[id] = std::make_unique<vrutti::core::terminal::TerminalProcess>();
             std::string error;
@@ -1444,8 +1471,28 @@ namespace vrutti::ui {
         });
 
         w->bind("vruttiGetInitialWorkspace", [this](const std::string& req) -> std::string {
-            std::string json = "{\"path\":" + vrutti::core::utils::JsonSerializer::escapeString(m_initialWorkspace) + "}";
+            // The folder that is open is the one of the core. The page asks
+            // the core about it, and the core answers with the truth.
+            const std::string folder =
+                vrutti::core::workspace::WorkspaceState::getInstance().folder();
+            std::string json = "{\"path\":" + vrutti::core::utils::JsonSerializer::escapeString(folder) + "}";
             return json;
+        });
+
+        // The page tells the core which folder is open.
+        //
+        // The folder of the workspace can be changed while the editor runs:
+        // the user opens another folder in the editor that is running. The
+        // core takes the new folder, so that the terminal, the search and
+        // the rest all work in the place that the user has chosen. A name
+        // that is not a folder that is there is refused, and the folder that
+        // was open stays open.
+        w->bind("vruttiSetWorkspaceFolder", [this](const std::string& req) -> std::string {
+            auto parsedReq = parseBridgeArguments(req);
+            const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
+            const bool taken =
+                vrutti::core::workspace::WorkspaceState::getInstance().setFolder(path);
+            return taken ? "{\"ok\":true}" : "{\"ok\":false}";
         });
 
         // Reports whether a path still exists on disk. The webview uses this

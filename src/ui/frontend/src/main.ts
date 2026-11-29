@@ -389,6 +389,15 @@ export class VruttiApp extends LitElement {
               this.pendingFolderPath = path;
               this.showOpenFolderModal = true;
             } else {
+              // The core is told which folder is open, so that the terminal
+              // and the rest of the editor work in it from the start.
+              if ((window as any).vruttiSetWorkspaceFolder) {
+                try {
+                  await (window as any).vruttiSetWorkspaceFolder(path);
+                } catch (err) {
+                  console.error('Failed to tell the core about the new folder', err);
+                }
+              }
               window.dispatchEvent(new CustomEvent('workspace-changed', {
                 detail: { path }
               }));
@@ -703,6 +712,16 @@ export class VruttiApp extends LitElement {
         await (window as any).vruttiOpenNewWindow(this.pendingFolderPath);
       }
     } else if (action === 'this') {
+      // The core is told which folder is open, so that the terminal, the
+      // search and the rest of the editor work in the place that the user
+      // has chosen.
+      if ((window as any).vruttiSetWorkspaceFolder) {
+        try {
+          await (window as any).vruttiSetWorkspaceFolder(this.pendingFolderPath);
+        } catch (err) {
+          console.error('Failed to tell the core about the new folder', err);
+        }
+      }
       window.dispatchEvent(new CustomEvent('workspace-changed', {
         detail: { path: this.pendingFolderPath }
       }));
