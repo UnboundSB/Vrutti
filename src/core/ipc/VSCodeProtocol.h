@@ -121,6 +121,33 @@ private:
     // Publishes the list of available colour or icon themes to the UI.
     void emitThemeList(const std::string& method, bool icons);
 
+    // The list of the available colour or icon themes.
+    //
+    // The list is asked before an extension goes away: once the folder of the
+    // extension is gone, the editor can no longer tell which theme came from
+    // it, and the theme of the user would stay in the settings with nothing
+    // behind it.
+    std::shared_ptr<JsonNode> themeList(bool icons);
+
+    // Whether a theme of the list comes from the given extension.
+    //
+    // The name of the extension is the name of its package, the way the
+    // themes of an extension are named.
+    static bool themeBelongsTo(const std::shared_ptr<JsonNode>& themes,
+                                const std::string& choice,
+                                const std::string& packageName);
+
+    // Forgets the themes of an extension that is gone.
+    //
+    // A theme of an extension that is not there any more cannot be shown:
+    // the editor falls back to the built-in colours and to the built-in
+    // icons, and the choice of the user is put back to "default", so that
+    // the editor does not look for a theme that is not there on the next
+    // start.
+    void forgetThemesOf(const std::string& packageName,
+                        const std::shared_ptr<JsonNode>& colors,
+                        const std::shared_ptr<JsonNode>& icons);
+
     // --- the file system ------------------------------------------------------
 
     // The handle of the provider that serves the scheme of the URI, or -1

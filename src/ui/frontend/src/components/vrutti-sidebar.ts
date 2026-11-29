@@ -115,6 +115,18 @@ export class VruttiSidebar extends LitElement {
 
   private updateFromRegistry() {
     this.activityBarItems = registry.getActivityBarItems();
+
+    // The tab that was open may be gone.
+    //
+    // An extension that gave a tab of the activity bar may have been
+    // uninstalled or turned off. The first tab that is left takes its
+    // place, so that the sidebar never shows an empty pane with no way out
+    // of it.
+    if (this.activityBarItems.length > 0 &&
+        !this.activityBarItems.some(item => item.id === this.activeTab)) {
+      this.activeTab = this.activityBarItems[0].id;
+    }
+
     this.currentViews = registry.getViews(this.activeTab);
   }
 

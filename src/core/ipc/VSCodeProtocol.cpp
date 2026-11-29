@@ -281,16 +281,77 @@ void VSCodeProtocol::emitToUi(const std::string& method, const std::shared_ptr<J
 }
 
 void VSCodeProtocol::emitThemeList(const std::string& method, bool icons) {
+    auto parsed = themeList(icons);
+    if (!parsed) return;
+    emitToUi(method, parsed);
+}
+
+std::shared_ptr<JsonNode> VSCodeProtocol::themeList(bool icons) {
     vrutti::core::plugins::PluginLoader pluginManager;
     auto plugin = pluginManager.loadPlugin(
         vrutti::core::utils::pluginPath("ThemeService.dll").string());
-    if (!plugin) return;
+    if (!plugin) return nullptr;
 
     std::string list = plugin->executeCommand(icons ? "listIcons" : "list", "");
     auto parsed = JsonParser::parse(list);
-    if (!parsed || parsed->type != JsonNode::Type::Array) return;
+    if (!parsed || parsed->type != JsonNode::Type::Array) return nullptr;
+    return parsed;
+}
 
-    emitToUi(method, parsed);
+bool VSCodeProtocol::themeBelongsTo(const std::shared_ptr<JsonNode>& themes,
+                                     const std::string& choice,
+                                     const std::string& packageName) {
+    if (!themes || themes->type != JsonNode::Type::Array) return false;
+    if (choice.empty() || packageName.empty()) return false;
+
+    for (const auto& entry : themes->arrayElements) {
+        if (!entry || entry->type != JsonNode::Type::Object) continue;
+
+        // The theme has to come from the extension that is going away.
+        auto owner = entry->get("extensionName");
+        if (!owner || owner->type != JsonNode::Type::String) continue;
+        if (std::string(owner->stringValue) != packageName) continue;
+
+        // The choice of the user may be the name of the theme or the label
+        // that is shown for it.
+        auto id = entry->get("id");
+        if (id && id->type == JsonNode::Type::String &&
+            std::string(id->stringValue) == choice) {
+            return true;
+        }
+        auto label = entry->get("label");
+        if (label && label->type == JsonNode::Type::String &&
+            std::string(label->stringValue) == choice) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void VSCodeProtocol::forgetThemesOf(const std::string& packageName,
+                                    const std::shared_ptr<JsonNode>& colors,
+                                    const std::shared_ptr<JsonNode>& icons) {
+    if (packageName.empty()) return;
+
+    // The colours.
+    const std::string colorChoice = vrutti::core::config::rememberedThemeChoice(false);
+    if (!colorChoice.empty() && colorChoice != "default" &&
+        themeBelongsTo(colors, colorChoice, packageName)) {
+        vrutti::core::config::rememberThemeChoice(false, "default");
+        emitToUi("theme/load", makeNull());
+        std::cout << "[VSCodeProtocol] the theme '" << colorChoice
+                  << "' is gone with its extension: the built-in colours are used\n";
+    }
+
+    // The icons.
+    const std::string iconChoice = vrutti::core::config::rememberedThemeChoice(true);
+    if (!iconChoice.empty() && iconChoice != "default" &&
+        themeBelongsTo(icons, iconChoice, packageName)) {
+        vrutti::core::config::rememberThemeChoice(true, "default");
+        emitToUi("icon_theme/load", makeNull());
+        std::cout << "[VSCodeProtocol] the icons '" << iconChoice
+                  << "' are gone with their extension: the built-in icons are used\n";
+    }
 }
 
 int VSCodeProtocol::sendRequest(int proxyId,
@@ -753,8 +814,18 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
 
         std::string payload = plugin->executeCommand(icons ? "loadIcon" : "load", wanted);
         auto theme = JsonParser::parse(payload);
-        if (!theme || theme->type != JsonNode::Type::Object) {
-            std::cerr << "[VSCodeProtocol] Theme '" << wanted << "' could not be loaded\n";
+        if (!theme || theme->type != JsonNode::Type::Object || theme->objectProperties.empty()) {
+            // The theme is not there any more.
+            //
+            // The extension that offered it may have been uninstalled while
+            // the editor was closed. The editor falls back to the built-in
+            // colours and to the built-in icons, and the choice is put back
+            // to "default", so that the editor does not look for a theme
+            // that is not there on the next start.
+            std::cerr << "[VSCodeProtocol] The theme '" << wanted
+                      << "' is not there: the built-in one is used\n";
+            keepTheChoice("default");
+            emitToUi(icons ? "icon_theme/load" : "theme/load", makeNull());
             return;
         }
         keepTheChoice(wanted);
@@ -2025,6 +2096,12 @@ void VSCodeProtocol::removeExtension(const std::string& identifier) {
         }
     }
 
+    // The themes of the extension are asked for before it goes away: once
+    // its folder is gone, the editor can no longer tell which theme came
+    // from it.
+    auto colorThemes = themeList(false);
+    auto iconThemes = themeList(true);
+
     std::string error;
     std::string errorCode;
     if (!vrutti::core::extensions::ExtensionService::uninstall(identifier, error, errorCode)) {
@@ -2040,9 +2117,24 @@ void VSCodeProtocol::removeExtension(const std::string& identifier) {
         std::vector<vrutti::core::extensions::ExtensionDescription> gone;
         gone.push_back(removed);
         sendExtensionDelta(added, gone);
+
+        // The page has to forget what the extension gave to it: the icon of
+        // the activity bar, the views of the sidebar and everything else.
+        // Without this the icon of the extension stays in the bar and opens
+        // an empty pane.
+        auto goneEvent = makeObject();
+        setProp(goneEvent, "id", makeString(removed.identifier));
+        emitToUi("extensions/removed", goneEvent);
+
+        // A theme of an extension that is not there any more cannot be
+        // shown: the editor goes back to the built-in colours and to the
+        // built-in icons.
+        forgetThemesOf(removed.name, colorThemes, iconThemes);
     }
 
     publishExtensionList();
+    emitThemeList("themes/available", false);
+    emitThemeList("icon_themes/available", true);
     std::cout << "[VSCodeProtocol] the extension " << identifier << " was removed\n";
 }
 
@@ -2071,6 +2163,11 @@ void VSCodeProtocol::toggleExtension(const std::string& identifier, bool enabled
         }
     }
 
+    // The themes of the extension are asked for before it is turned off: a
+    // theme of a turned off extension is not on offer any more.
+    auto colorThemes = themeList(false);
+    auto iconThemes = themeList(true);
+
     if (found) {
         std::vector<vrutti::core::extensions::ExtensionDescription> added;
         std::vector<vrutti::core::extensions::ExtensionDescription> removed;
@@ -2078,11 +2175,25 @@ void VSCodeProtocol::toggleExtension(const std::string& identifier, bool enabled
             added.push_back(description);
         } else {
             removed.push_back(description);
+
+            // The page has to forget what the extension gave to it.
+            auto goneEvent = makeObject();
+            setProp(goneEvent, "id", makeString(description.identifier));
+            emitToUi("extensions/removed", goneEvent);
         }
         sendExtensionDelta(added, removed);
     }
 
+    if (found && !enabled) {
+        // A theme of an extension that is turned off cannot be shown: the
+        // editor goes back to the built-in colours and to the built-in
+        // icons.
+        forgetThemesOf(description.name, colorThemes, iconThemes);
+    }
+
     publishExtensionList();
+    emitThemeList("themes/available", false);
+    emitThemeList("icon_themes/available", true);
 }
 
 } // namespace vrutti::core::ipc

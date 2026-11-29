@@ -278,10 +278,28 @@ namespace {
         // Themes contributed by installed extensions.
         const fs::path extRoot = userExtensionsDirectory();
         if (!extRoot.empty() && fs::exists(extRoot) && fs::is_directory(extRoot)) {
+            // A turned off extension gives nothing to the editor: not a
+            // command, not a view and not a theme. The themes of a turned
+            // off extension are not on offer, so that the user cannot choose
+            // a theme that will not be there.
+            std::set<std::string> turnedOn;
+            for (const auto& description :
+                 vrutti::core::extensions::ExtensionService::listEnabled()) {
+                if (!description.relativeLocation.empty()) {
+                    turnedOn.insert(description.relativeLocation);
+                }
+            }
+
             std::error_code ec;
             for (const auto& entry : fs::directory_iterator(extRoot, ec)) {
                 if (ec) break;
                 if (!entry.is_directory()) continue;
+
+                // The folder of an extension that is turned off is skipped.
+                if (!turnedOn.empty() && turnedOn.find(entry.path().filename().string()) ==
+                                             turnedOn.end()) {
+                    continue;
+                }
 
                 fs::path pkgPath = entry.path() / "extension" / "package.json";
                 if (!fs::exists(pkgPath)) {

@@ -154,13 +154,17 @@ export class VruttiApp extends LitElement {
                 }
             }
             for (const ext of exts) {
+                // The extension that gives a thing is remembered with it:
+                // an extension that goes away takes its things with it.
+                const owner = ext.id || ext.name || 'unknown';
                 if (ext.contributes && ext.contributes.viewsContainers && ext.contributes.viewsContainers.activitybar) {
                     for (const container of ext.contributes.viewsContainers.activitybar) {
                         registry.registerActivityBar({
                             id: container.id,
                             title: container.title,
                             iconContent: container.iconContent || '',
-                            order: 100
+                            order: 100,
+                            owner
                         });
                         if (container.iconPath && (window as any).vruttiReadFile) {
                             (window as any).vruttiReadFile(container.iconPath).then((content: string) => {
@@ -169,7 +173,8 @@ export class VruttiApp extends LitElement {
                                         id: container.id,
                                         title: container.title,
                                         iconContent: content,
-                                        order: 100
+                                        order: 100,
+                                        owner
                                     });
                                 }
                             }).catch(console.error);
@@ -185,11 +190,20 @@ export class VruttiApp extends LitElement {
                                 id: view.id,
                                 containerId: containerId,
                                 name: view.name,
-                                component: 'vrutti-webview'
+                                component: 'vrutti-webview',
+                                owner
                             });
                         }
                     }
                 }
+            }
+        } else if (msg.method === 'extensions/removed') {
+            // The extension is gone: everything it gave to the editor goes
+            // with it. The icon of the activity bar and the views of the
+            // sidebar would otherwise stay and open an empty pane.
+            const id = msg.params && msg.params.id ? String(msg.params.id) : '';
+            if (id) {
+                registry.removeContributionsOf(id);
             }
         } else if (msg.method === 'run/output') {
            if ((window as any).vruttiWriteOutput) {

@@ -22,6 +22,9 @@ export interface ActivityBarContribution {
     title: string;
     iconContent: string; // SVG content
     order?: number;
+    // The extension that gave this icon. An icon that belongs to an
+    // extension goes away with it.
+    owner?: string;
 }
 
 export interface ViewContribution {
@@ -29,6 +32,9 @@ export interface ViewContribution {
     containerId: string;
     name: string;
     component: string; // The Lit component tag to render, e.g. 'vrutti-explorer'
+    // The extension that gave this view. A view that belongs to an
+    // extension goes away with it.
+    owner?: string;
 }
 
 export interface PanelContribution {
@@ -125,6 +131,40 @@ class ContributionRegistry extends EventTarget {
     registerActivityBar(item: ActivityBarContribution) {
         this.activitybar.set(item.id, item);
         this.emitChange('activitybar');
+    }
+
+    /**
+     * Forgets everything an extension gave to the editor.
+     *
+     * An extension that is uninstalled -- or that is turned off -- takes its
+     * icon of the activity bar and its views of the sidebar with it. Without
+     * this the icon stays in the bar and opens an empty pane.
+     */
+    removeContributionsOf(owner: string) {
+        if (!owner) return;
+        let changed = false;
+
+        for (const [id, item] of Array.from(this.activitybar.entries())) {
+            if (item.owner !== owner) continue;
+            this.activitybar.delete(id);
+            changed = true;
+        }
+
+        for (const [containerId, views] of Array.from(this.views.entries())) {
+            const kept = views.filter(view => view.owner !== owner);
+            if (kept.length === views.length) continue;
+            if (kept.length === 0) {
+                this.views.delete(containerId);
+            } else {
+                this.views.set(containerId, kept);
+            }
+            changed = true;
+        }
+
+        if (changed) {
+            this.emitChange('activitybar');
+            this.emitChange('views');
+        }
     }
 
     registerView(item: ViewContribution) {
