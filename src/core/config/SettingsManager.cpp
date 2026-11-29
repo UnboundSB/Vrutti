@@ -43,16 +43,23 @@ SettingsManager::~SettingsManager() {
 
 std::string SettingsManager::getConfigFilePath() const {
     std::string path;
+
+    // The place of the settings may be chosen by the one who starts the
+    // editor. A copy that is carried on a stick keeps its settings with it,
+    // and a test writes its settings in a folder of its own instead of in
+    // the settings of the user.
+    const char* chosen = std::getenv("VRUTTI_SETTINGS_DIR");
+    if (chosen && *chosen) {
+        path = chosen;
+    }
 #ifdef _WIN32
-    const char* appData = std::getenv("APPDATA");
-    if (appData) {
+    else if (const char* appData = std::getenv("APPDATA")) {
         path = std::string(appData) + "\\Vrutti";
     } else {
         path = ".vrutti";
     }
 #else
-    const char* home = std::getenv("HOME");
-    if (home) {
+    else if (const char* home = std::getenv("HOME")) {
         path = std::string(home) + "/.config/Vrutti";
     } else {
         path = ".vrutti";

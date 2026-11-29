@@ -52,6 +52,7 @@ add_library(vrutti_core STATIC
     src/core/ipc/BridgeProtocol.cpp
     src/core/ipc/ExtensionHostSpawner.cpp
     src/core/config/SettingsManager.cpp
+    src/core/config/ThemeSettings.cpp
     src/core/workspace/WorkspaceState.cpp
     src/core/plugins/PluginLoader.cpp
     src/core/plugins/ExtensionScanner.cpp
@@ -233,6 +234,13 @@ add_executable(vrutti_workspace_state_test src/tests/integration/WorkspaceStateT
 target_link_libraries(vrutti_workspace_state_test PRIVATE vrutti_core)
 add_test(NAME WorkspaceStateTest COMMAND vrutti_workspace_state_test)
 set_tests_properties(WorkspaceStateTest PROPERTIES TIMEOUT 300)
+
+# The theme that was chosen last. The core keeps the choice in its settings,
+# so that the theme of the last time is the theme of this time.
+add_executable(vrutti_theme_settings_test src/tests/integration/ThemeSettingsTest.cpp)
+target_link_libraries(vrutti_theme_settings_test PRIVATE vrutti_core)
+add_test(NAME ThemeSettingsTest COMMAND vrutti_theme_settings_test)
+set_tests_properties(ThemeSettingsTest PROPERTIES TIMEOUT 300)
 
 
 

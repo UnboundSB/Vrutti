@@ -22,6 +22,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **TerminalProcessTest.cpp**: Integration test for the terminal of the editor.
 - **TestZip.h**: TestZip -- a writer of ZIP archives for the tests.
 - **ThemeServiceTest.cpp**: Integration test for the theme service.
+- **ThemeSettingsTest.cpp**: The theme that was chosen last.
 - **TODO.md**: Open questions and planned work for this folder.
 - **WindowBridgeTest.cpp**: The bridge of the window: the calls of the page and their arguments.
 - **WorkspaceStateTest.cpp**: The folder that is open in the editor.

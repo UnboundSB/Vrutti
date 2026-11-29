@@ -295,7 +295,12 @@ export class VruttiApp extends LitElement {
       }
     }, 2500);
 
-    // Connect theme bridge to listen for IPC themes
+    // The theme bridge is connected first.
+    //
+    // The core answers with the theme of the user as soon as it is asked,
+    // and the answer is a message of the core. The bridge has to be
+    // listening before the question is asked, or the answer is lost and
+    // the editor keeps the colours of the last time.
     themeBridge.connect();
 
     this.registerCommands();

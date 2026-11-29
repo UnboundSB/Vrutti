@@ -15,6 +15,7 @@
 #include <set>
 #include "core/utils/Json.h"
 #include "core/plugins/PluginLoader.h"
+#include "core/config/ThemeSettings.h"
 
 using namespace vrutti::core::utils;
 // The alias is not `fs`: the enclosing namespace `vrutti::core` has a folder
@@ -723,8 +724,21 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
             }
         }
 
+        // The choice of the user is kept.
+        //
+        // The theme of the last time is the theme of this time: the core
+        // writes the name of the theme in the settings, and the page asks
+        // for it when the editor starts. The cache of the page is only a
+        // quick way to have the theme before the core answers -- the truth
+        // is in the settings, and it is there even when the cache is
+        // cleared.
+        auto keepTheChoice = [icons](const std::string& name) {
+            vrutti::core::config::rememberThemeChoice(icons, name);
+        };
+
         // "default" means: fall back to the built-in colours.
         if (wanted.empty() || wanted == "default") {
+            keepTheChoice("default");
             emitToUi(icons ? "icon_theme/load" : "theme/load", makeNull());
             return;
         }
@@ -743,6 +757,7 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
             std::cerr << "[VSCodeProtocol] Theme '" << wanted << "' could not be loaded\n";
             return;
         }
+        keepTheChoice(wanted);
         emitToUi(icons ? "icon_theme/load" : "theme/load", theme);
         return;
     }
