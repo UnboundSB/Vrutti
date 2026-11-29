@@ -34,7 +34,7 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **IPCClient::start()**
 - **IPCClient::stop()**
 - **IPCClient::sendInitData(const std::shared_ptr<vrutti::core::utils::JsonNode>&)**
-- **int IPCClient::sendRequest(int, const std::string&, const std::shared_ptr<vrutti::core::utils::JsonNode>&, std::function<void(const std::shared_ptr<vrutti::core::utils::JsonNode>&)>, std::function<void(const std::string&, const std::string&)>, int)**
+- **int IPCClient::sendRequest(int, const std::string&, const std::shared_ptr<vrutti::core::utils::JsonNode>&, std::function<void(const std::shared_ptr<vrutti::core::utils::JsonNode>&)>, std::function<void(const std::string&, const std::string&)>, int, bool)**
 - **IPCClient::sendReply(int, const std::shared_ptr<vrutti::core::utils::JsonNode>&)**
 - **IPCClient::sendReplyError(int, const std::string&, const std::string&)**
 - **IPCClient::sendAck(int)**
@@ -58,8 +58,8 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **VSCodeProtocol::handleRequest(const IPCClient::RpcRequest&)**
 - **bool VSCodeProtocol::hasHandler(const std::string&, const std::string&)**
 - **VSCodeProtocol::handleLocalRequest(const std::string&, const std::shared_ptr<JsonNode>&)**
-- **int VSCodeProtocol::sendRequest(int, const std::string&, const std::shared_ptr<JsonNode>&, std::function<void(const std::shared_ptr<JsonNode>&)>, std::function<void(const std::string&, const std::string&)>)**
-- **int VSCodeProtocol::sendRequest(const char*, const std::string&, const std::shared_ptr<JsonNode>&, std::function<void(const std::shared_ptr<JsonNode>&)>, std::function<void(const std::string&, const std::string&)>)**
+- **int VSCodeProtocol::sendRequest(int, const std::string&, const std::shared_ptr<JsonNode>&, std::function<void(const std::shared_ptr<JsonNode>&)>, std::function<void(const std::string&, const std::string&)>, bool)**
+- **int VSCodeProtocol::sendRequest(const char*, const std::string&, const std::shared_ptr<JsonNode>&, std::function<void(const std::shared_ptr<JsonNode>&)>, std::function<void(const std::string&, const std::string&)>, bool)**
 - **VSCodeProtocol::setWorkspaceFolder(const std::string&)**
 - **const std::string& VSCodeProtocol::workspaceFolder()**
 - **VSCodeProtocol::emitToUi(const std::string&, const std::shared_ptr<JsonNode>&)**

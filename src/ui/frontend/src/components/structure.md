@@ -122,6 +122,7 @@ The renderer components.
 - **VruttiTerminalView.splitTerminalGroup(groupId: string)**
 - **VruttiTerminalView.closeTerminalGroup(groupId: string, e?: Event)**
 - **VruttiTerminalView.closeSplitTerminal(groupId: string, termId: string, e?: Event)**
+- **VruttiTerminalView.clearActiveTerminal()**
 - **VruttiTerminalView.setActiveGroup(id: string)**
 - **VruttiTerminalView.setActiveSplit(groupId: string, termId: string)**
 - **VruttiTerminalView.render()**

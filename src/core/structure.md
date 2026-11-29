@@ -29,4 +29,5 @@ The native core: configuration, plugins, IPC, storage and the other services.
 - **updates/**: Update service: checks for and applies new versions of the application.
 - **utils/**: Shared helpers: the JSON parser and serializer, path resolution, string pools and the error code registry.
 - **webview/**: Webview service: the panel that hosts extension webviews.
+- **webviews/**: The webviews module.
 - **workspace/**: The workspace module.

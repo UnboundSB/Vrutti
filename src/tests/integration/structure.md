@@ -9,6 +9,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **ExtensionInstallE2ETest.cpp**: ExtensionInstallE2ETest -- the whole chain, from the archive to the running extension.
 - **ExtensionInstallerTest.cpp**: ExtensionInstallerTest -- the installation of an extension, from the archive to the folder of the extension.
 - **ExtensionInstallProtocolTest.cpp**: ExtensionInstallProtocolTest -- proves that an extension that is installed while the editor is open reaches...
+- **ExtensionNlsTest.cpp**: The language of an extension.
 - **ExthostFileSystemTest.cpp**: ExthostFileSystemTest -- proves that an extension can use `vscode.workspace.fs`.
 - **ExtHostIntegrationTest.cpp**: Implementation of the ExtHostIntegrationTest component.
 - **ExtHostPipeClient.h**: The pipe client of the integration tests.
@@ -24,6 +25,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **ThemeServiceTest.cpp**: Integration test for the theme service.
 - **ThemeSettingsTest.cpp**: The theme that was chosen last.
 - **TODO.md**: Open questions and planned work for this folder.
+- **WebviewServiceTest.cpp**: The views of the extensions.
 - **WindowBridgeTest.cpp**: The bridge of the window: the calls of the page and their arguments.
 - **WorkspaceStateTest.cpp**: The folder that is open in the editor.
 
