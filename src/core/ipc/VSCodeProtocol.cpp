@@ -307,7 +307,7 @@ void VSCodeProtocol::emitThemeList(const std::string& method, bool icons) {
 std::shared_ptr<JsonNode> VSCodeProtocol::themeList(bool icons) {
     vrutti::core::plugins::PluginLoader pluginManager;
     auto plugin = pluginManager.loadPlugin(
-        vrutti::core::utils::pluginPath("ThemeService.dll").string());
+        vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("ThemeService")).string());
     if (!plugin) return nullptr;
 
     std::string list = plugin->executeCommand(icons ? "listIcons" : "list", "");
@@ -437,7 +437,7 @@ void VSCodeProtocol::onExtensionHostReady() {
 void VSCodeProtocol::sendInitData() {
     vrutti::core::plugins::PluginLoader pluginManager;
     auto plugin = pluginManager.loadPlugin(
-        vrutti::core::utils::pluginPath("VSCodeExtHostService.dll").string());
+        vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("VSCodeExtHostService")).string());
     if (!plugin) {
         vrutti::core::utils::reportError("VSCodeProtocol",
             vrutti::core::utils::ErrorCode::PluginLoadFailed,
@@ -827,10 +827,15 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         }
 
         vrutti::core::plugins::PluginLoader pluginManager;
-        auto plugin = pluginManager.loadPlugin("ThemeService.dll");
+        // The plugin is looked for where the program of the editor is: the
+        // libraries of the system do not look into the working folder.
+        const auto themePlugin = vrutti::core::utils::executableDirectory() /
+                                 vrutti::core::utils::pluginFileName("ThemeService");
+        auto plugin = pluginManager.loadPlugin(themePlugin.string());
         if (!plugin) {
-            std::cerr << "[VSCodeProtocol] Could not load ThemeService.dll -- "
-                         "the theme cannot be applied\n";
+            std::cerr << "[VSCodeProtocol] Could not load the theme service ("
+                      << themePlugin.string()
+                      << ") -- the theme cannot be applied\n";
             return;
         }
 

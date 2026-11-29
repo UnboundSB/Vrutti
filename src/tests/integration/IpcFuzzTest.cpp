@@ -94,12 +94,7 @@ std::string show(const std::string& text) {
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[IpcFuzzTest] The pipe under hostile input.\n\n";
-#else
-    std::cout << "[IpcFuzzTest] SKIPPED: the named pipe transport is Windows only.\n";
-    return 0;
-#endif
 
     // --- the frames that are not JSON -------------------------------------------
     std::cout << "-- the frames that are not JSON\n";
@@ -244,7 +239,7 @@ int main() {
     // --- a request that is never answered -----------------------------------------
     std::cout << "\n-- a request that is never answered\n";
     {
-        const std::string pipeName = "vrutti_fuzz_timeout_" + std::to_string(GetCurrentProcessId());
+        const std::string pipeName = "vrutti_fuzz_timeout_" + std::to_string(vrutti::tests::processId());
         IPCClient client(pipeName);
         client.start();
 
@@ -286,7 +281,7 @@ int main() {
     // --- too many calls at the same time -------------------------------------------
     std::cout << "\n-- too many calls at the same time\n";
     {
-        const std::string pipeName = "vrutti_fuzz_flood_" + std::to_string(GetCurrentProcessId());
+        const std::string pipeName = "vrutti_fuzz_flood_" + std::to_string(vrutti::tests::processId());
         IPCClient client(pipeName);
         client.start();
 
@@ -323,7 +318,7 @@ int main() {
     // --- a frame that never ends ------------------------------------------------------
     std::cout << "\n-- a frame that never ends\n";
     {
-        const std::string pipeName = "vrutti_fuzz_overflow_" + std::to_string(GetCurrentProcessId());
+        const std::string pipeName = "vrutti_fuzz_overflow_" + std::to_string(vrutti::tests::processId());
         IPCClient client(pipeName);
         client.start();
 
@@ -359,7 +354,7 @@ int main() {
     // --- a frame that is too long -------------------------------------------------------
     std::cout << "\n-- a frame that is too long\n";
     {
-        const std::string pipeName = "vrutti_fuzz_toolong_" + std::to_string(GetCurrentProcessId());
+        const std::string pipeName = "vrutti_fuzz_toolong_" + std::to_string(vrutti::tests::processId());
         IPCClient client(pipeName);
         client.start();
 

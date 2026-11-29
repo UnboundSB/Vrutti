@@ -18,13 +18,35 @@
 #include <sys/stat.h>
 #include <sys/un.h>
 #include <unistd.h>
+#include <cerrno>
 #include <cstring>
+#include <csignal>
 #endif
 
 using namespace vrutti::core::utils;
 using vrutti::core::utils::ErrorCode;
 
 namespace vrutti::core::ipc {
+
+// The place of the bridge.
+//
+// The name of the pipe of windows is a name. The socket of the other systems
+// needs the whole of its path, because the peer of the bridge is started in
+// a folder of its own.
+std::string bridgeSocketPath(const std::string& pipeName) {
+#ifdef _WIN32
+    return pipeName;
+#else
+    if (pipeName.empty()) return pipeName;
+    if (pipeName[0] == '/') return pipeName;
+
+    // The folder of the sockets of the session is the one of the user alone.
+    const char* runtime = std::getenv("XDG_RUNTIME_DIR");
+    std::string folder = (runtime && *runtime) ? runtime : "/tmp";
+    if (folder.back() != '/') folder += '/';
+    return folder + pipeName;
+#endif
+}
 
 namespace {
     // Builds a JSON string node that owns its text.
@@ -137,6 +159,13 @@ IPCClient::IPCClient(const std::string& pipeName)
 {
 #ifdef _WIN32
     m_stopEvent = CreateEvent(NULL, TRUE, FALSE, NULL);
+#else
+#ifndef MSG_NOSIGNAL
+    // On the systems that do not have the flag of the system, the signal of
+    // a broken pipe is ignored: a peer that goes away must not take the
+    // editor with it.
+    ::signal(SIGPIPE, SIG_IGN);
+#endif
 #endif
 }
 
@@ -156,6 +185,52 @@ void IPCClient::start() {
     m_running = true;
 #ifdef _WIN32
     ResetEvent(static_cast<HANDLE>(m_stopEvent));
+#else
+    // The socket of the bridge is made before the thread that waits for the
+    // peer starts.
+    //
+    // The peer is started right after the core, and it connects at once: a
+    // socket that is not there yet would turn the start of the editor into
+    // a race that the peer may lose.
+    {
+        const std::string socketPath = bridgeSocketPath(m_pipeName);
+        const int server = socket(AF_UNIX, SOCK_STREAM, 0);
+        if (server < 0) {
+            reportError("IPC", ErrorCode::IpcPipeCreateFailed,
+                        "the socket of the bridge could not be made");
+            m_running = false;
+            return;
+        }
+
+        struct sockaddr_un address;
+        memset(&address, 0, sizeof(address));
+        address.sun_family = AF_UNIX;
+        strncpy(address.sun_path, socketPath.c_str(), sizeof(address.sun_path) - 1);
+
+        unlink(socketPath.c_str());
+        if (bind(server, (struct sockaddr*)&address, sizeof(address)) < 0) {
+            reportError("IPC", ErrorCode::IpcPipeCreateFailed,
+                        "the socket of the bridge could not be bound");
+            close(server);
+            m_running = false;
+            return;
+        }
+        // The socket belongs to the user of the session only. The name of
+        // the socket is known to anybody who can see the process, so the
+        // socket itself has to say who may open it.
+        chmod(socketPath.c_str(), 0600);
+        if (listen(server, 5) < 0) {
+            reportError("IPC", ErrorCode::IpcPipeCreateFailed,
+                        "the socket of the bridge could not listen");
+            close(server);
+            unlink(socketPath.c_str());
+            m_running = false;
+            return;
+        }
+
+        std::lock_guard<std::mutex> lock(m_pipeMutex);
+        m_serverSocket = server;
+    }
 #endif
 
     // The thread is kept, not thrown away: it is joined when the client is
@@ -358,10 +433,21 @@ IPCClient::WriteResult IPCClient::sendRaw(const std::string& payload) {
         // The write may be cut short: the peer may be gone. A frame that was
         // only partly written would confuse the peer, so the failure is
         // reported.
+        //
+        // The flag of the system says that a peer that is gone is a failed
+        // write and not the end of the editor: without it, the editor would
+        // be stopped by the signal of a broken pipe.
+#ifdef MSG_NOSIGNAL
+        constexpr int flags = MSG_NOSIGNAL;
+#else
+        constexpr int flags = 0;
+#endif
         size_t written = 0;
         while (written < payload.length()) {
-            const ssize_t count = write(fd, payload.data() + written, payload.length() - written);
+            const ssize_t count = send(fd, payload.data() + written,
+                                       payload.length() - written, flags);
             if (count <= 0) {
+                if (count < 0 && errno == EINTR) continue;
                 reportError("IPC", ErrorCode::IpcWriteFailed, "the frame could not be written");
                 return WriteResult::Failed;
             }
@@ -920,90 +1006,71 @@ void IPCClient::listenLoop() {
 
     freePipeSecurity(pipeSecurity);
 #else
-    while (m_running) {
-        int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-        if (server_fd < 0) return;
-        {
-            std::lock_guard<std::mutex> lock(m_pipeMutex);
-            m_serverSocket = server_fd;
-        }
+    // The socket of the bridge was made when the client was started: the
+    // thread only waits for the peer.
+    const std::string socketPath = bridgeSocketPath(m_pipeName);
 
-        struct sockaddr_un addr;
-        memset(&addr, 0, sizeof(addr));
-        addr.sun_family = AF_UNIX;
-        strncpy(addr.sun_path, m_pipeName.c_str(), sizeof(addr.sun_path) - 1);
-
-        unlink(m_pipeName.c_str());
-        if (bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
-            close(server_fd);
-            std::lock_guard<std::mutex> lock(m_pipeMutex);
-            m_serverSocket = -1;
-            return;
-        }
-        // The socket belongs to the user of the session only. The name of
-        // the socket is known to anybody who can see the process, so the
-        // socket itself has to say who may open it.
-        chmod(m_pipeName.c_str(), 0600);
-        if (listen(server_fd, 5) < 0) {
-            close(server_fd);
-            std::lock_guard<std::mutex> lock(m_pipeMutex);
-            m_serverSocket = -1;
-            return;
-        }
-
-        while (m_running) {
-            int client_fd = accept(server_fd, NULL, NULL);
-            if (client_fd < 0) {
-                if (!m_running) break;
-                continue;
-            }
-            {
-                std::lock_guard<std::mutex> lock(m_pipeMutex);
-                m_connectionHandle = reinterpret_cast<void*>(static_cast<intptr_t>(client_fd));
-            }
-            m_isConnected = true;
-            std::cout << "[IPC] Extension Host connected\n";
-            if (m_onConnected) m_onConnected();
-
-            char buffer[4096];
-            while (m_running) {
-                ssize_t bytes_read = read(client_fd, buffer, sizeof(buffer) - 1);
-                if (bytes_read <= 0) break;
-
-                std::string chunk(buffer, bytes_read);
-                {
-                    std::lock_guard<std::mutex> lock(m_bufferMutex);
-                    m_incomingBuffer += chunk;
-                }
-
-                std::vector<std::string> frames;
-                if (!takeFrames(frames)) {
-                    // The peer sent something that is too big: the connection
-                    // is dropped on purpose.
-                    break;
-                }
-
-                for (const auto& frame : frames) {
-                    if (!frame.empty()) handleIncomingMessage(frame);
-                }
-            }
-            m_isConnected = false;
-            close(client_fd);
-            {
-                std::lock_guard<std::mutex> lock(m_pipeMutex);
-                if (m_connectionHandle ==
-                    reinterpret_cast<void*>(static_cast<intptr_t>(client_fd))) {
-                    m_connectionHandle = nullptr;
-                }
-            }
-        }
-        close(server_fd);
-        {
-            std::lock_guard<std::mutex> lock(m_pipeMutex);
-            if (m_serverSocket == server_fd) m_serverSocket = -1;
-        }
-        unlink(m_pipeName.c_str());
+    int server_fd = -1;
+    {
+        std::lock_guard<std::mutex> lock(m_pipeMutex);
+        server_fd = m_serverSocket;
     }
+
+    while (m_running && server_fd >= 0) {
+        int client_fd = accept(server_fd, NULL, NULL);
+        if (client_fd < 0) {
+            if (!m_running) break;
+            continue;
+        }
+        {
+            std::lock_guard<std::mutex> lock(m_pipeMutex);
+            m_connectionHandle = reinterpret_cast<void*>(static_cast<intptr_t>(client_fd));
+        }
+        m_isConnected = true;
+        std::cout << "[IPC] Extension Host connected\n";
+        if (m_onConnected) m_onConnected();
+
+        char buffer[4096];
+        while (m_running) {
+            ssize_t bytes_read = read(client_fd, buffer, sizeof(buffer) - 1);
+            if (bytes_read <= 0) break;
+
+            std::string chunk(buffer, bytes_read);
+            {
+                std::lock_guard<std::mutex> lock(m_bufferMutex);
+                m_incomingBuffer += chunk;
+            }
+
+            std::vector<std::string> frames;
+            if (!takeFrames(frames)) {
+                // The peer sent something that is too big: the connection
+                // is dropped on purpose.
+                break;
+            }
+
+            for (const auto& frame : frames) {
+                if (!frame.empty()) handleIncomingMessage(frame);
+            }
+        }
+        m_isConnected = false;
+        close(client_fd);
+        {
+            std::lock_guard<std::mutex> lock(m_pipeMutex);
+            if (m_connectionHandle ==
+                reinterpret_cast<void*>(static_cast<intptr_t>(client_fd))) {
+                m_connectionHandle = nullptr;
+            }
+        }
+    }
+
+    if (server_fd >= 0) {
+        close(server_fd);
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_pipeMutex);
+        if (m_serverSocket == server_fd) m_serverSocket = -1;
+    }
+    unlink(socketPath.c_str());
 #endif
 }
 

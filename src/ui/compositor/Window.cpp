@@ -14,6 +14,15 @@
 #include <cstdlib>
 #include <cstring>
 
+#ifndef _WIN32
+// The programs of the editor are started without a shell on every system,
+// and the system of linux has its own words for that.
+#include <csignal>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
 // The encoding of the binary payloads that travel over the bridge.
 using vrutti::core::utils::base64_encode;
 
@@ -96,6 +105,7 @@ namespace {
     // something that never happens, and the editor would wait with it.
     constexpr unsigned int kExecTimeoutMs = 120000;
 
+#ifdef _WIN32
     // Puts a text into a command line the way Windows wants it: the text is
     // put between two quotes, and every backslash that stands in front of a
     // quote is doubled.
@@ -145,6 +155,7 @@ namespace {
                             out.data(), size);
         return out;
     }
+#endif // _WIN32
 
     // Tells whether a text may be opened as a link.
     //
@@ -459,13 +470,13 @@ namespace vrutti::ui {
         std::cout << "[UI] Initializing Native Webview Window..." << std::endl;
         
         m_searchPlugin = m_pluginLoader.loadPlugin(
-            vrutti::core::utils::pluginPath("vrutti_search.dll").string());
+            vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("vrutti_search")).string());
         if (m_searchPlugin) {
             m_searchPlugin->initialize();
             std::cout << "[Window] Successfully loaded search plugin dynamically." << std::endl;
         } else {
             std::cerr << "[Window] Failed to load search plugin from: "
-                      << vrutti::core::utils::pluginPath("vrutti_search.dll").string()
+                      << vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("vrutti_search")).string()
                       << std::endl;
         }
         
@@ -726,7 +737,7 @@ namespace vrutti::ui {
             vrutti::core::plugins::IPlugin* vsxPlugin = m_pluginLoader.getPlugin("VSXRegistryService");
             if (!vsxPlugin) {
                 vsxPlugin = m_pluginLoader.loadPlugin(
-                    vrutti::core::utils::pluginPath("VSXRegistryService.dll").string());
+                    vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("VSXRegistryService")).string());
                 if (vsxPlugin) {
                     vsxPlugin->initialize();
                 }
@@ -740,7 +751,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiSetBackgroundMedia", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* mediaPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("MediaController.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("MediaController")).string());
             if (mediaPlugin) {
                 mediaPlugin->initialize();
                 return mediaPlugin->executeCommand("set_background_media", req);
@@ -750,7 +761,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiDocumentOpened", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* docPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DocumentSyncService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DocumentSyncService")).string());
             if (docPlugin) {
                 docPlugin->initialize();
                 return docPlugin->executeCommand("document_opened", req);
@@ -760,7 +771,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiDocumentClosed", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* docPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DocumentSyncService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DocumentSyncService")).string());
             if (docPlugin) {
                 docPlugin->initialize();
                 return docPlugin->executeCommand("document_closed", req);
@@ -770,7 +781,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiDocumentEdited", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* docPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DocumentSyncService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DocumentSyncService")).string());
             if (docPlugin) {
                 docPlugin->initialize();
                 return docPlugin->executeCommand("document_edited", req);
@@ -780,7 +791,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiSelectionChanged", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* docPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DocumentSyncService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DocumentSyncService")).string());
             if (docPlugin) {
                 docPlugin->initialize();
                 return docPlugin->executeCommand("selection_changed", req);
@@ -790,7 +801,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiGetActiveCommands", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* cmdPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("CommandHandlerService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("CommandHandlerService")).string());
             if (cmdPlugin) {
                 cmdPlugin->initialize();
                 return cmdPlugin->executeCommand("get_active_commands", req);
@@ -800,7 +811,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiExecuteCommand", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* cmdPlugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("CommandHandlerService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("CommandHandlerService")).string());
             if (cmdPlugin) {
                 cmdPlugin->initialize();
                 return cmdPlugin->executeCommand("execute_command", req);
@@ -810,7 +821,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiRequestCompletions", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("LanguageFeatureService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("LanguageFeatureService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("request_completions", req);
@@ -820,7 +831,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiRequestHover", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("LanguageFeatureService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("LanguageFeatureService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("request_hover", req);
@@ -830,7 +841,7 @@ namespace vrutti::ui {
 
         w->bind("vruttiGetDiagnostics", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DiagnosticService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DiagnosticService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("get_diagnostics", req);
@@ -840,7 +851,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_fs_read_dir", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("FileSystemService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("FileSystemService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("read_directory", req);
@@ -850,7 +861,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_fs_read_file", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("FileSystemService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("FileSystemService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("read_file", req);
@@ -860,7 +871,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_debug_start", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DebugAdapterService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DebugAdapterService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("debug_start", req);
@@ -870,7 +881,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_debug_set_breakpoints", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DebugAdapterService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DebugAdapterService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("debug_set_breakpoints", req);
@@ -880,7 +891,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_debug_action", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("DebugAdapterService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("DebugAdapterService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("debug_action", req);
@@ -890,7 +901,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_terminal_create", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("TerminalService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("TerminalService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("terminal_create", req);
@@ -900,7 +911,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_terminal_write", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("TerminalService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("TerminalService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("terminal_write", req);
@@ -910,7 +921,7 @@ namespace vrutti::ui {
 
         w->bind("vrutti_terminal_resize", [this](const std::string& req) -> std::string {
             vrutti::core::plugins::IPlugin* plugin = m_pluginLoader.loadPlugin(
-                vrutti::core::utils::pluginPath("TerminalService.dll").string());
+                vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("TerminalService")).string());
             if (plugin) {
                 plugin->initialize();
                 return plugin->executeCommand("terminal_resize", req);
@@ -1755,15 +1766,26 @@ namespace vrutti::ui {
 
     void Window::run() {
         if (!m_windowHandle) return;
-        
-        // Ensure initial HTML URI is formatted
-        std::filesystem::path basePath = std::filesystem::current_path();
-        std::filesystem::path htmlPath = basePath / "src" / "ui" / "frontend" / "dist" / "index.html";
-        
+
+        // The page of the editor is found by the place of the program and
+        // not by the working folder: the editor can be started from any
+        // folder and still finds its page.
+        std::filesystem::path htmlPath =
+            vrutti::core::utils::appResourcePath("src/ui/frontend/dist/index.html");
+
         std::string htmlStr = htmlPath.string();
         for (char& c : htmlStr) { if (c == '\\') c = '/'; }
-        std::string uri = "file:///" + htmlStr;
-        
+
+        // The address of a file of the systems of the family of linux has
+        // three slashes and the name of the file begins with a slash of its
+        // own, so the name is put behind "file://" and not behind "file:///".
+        std::string uri;
+#ifdef _WIN32
+        uri = "file:///" + htmlStr;
+#else
+        uri = "file://" + htmlStr;
+#endif
+
         webview::webview* w = static_cast<webview::webview*>(m_windowHandle);
         w->navigate(uri);
         std::cout << "[UI] Webview navigated to: " << uri << std::endl;

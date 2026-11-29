@@ -167,13 +167,22 @@ int main() {
         check(!noProgram.error.empty(), "the reason is told");
 
         // The text of the program is kept inside of its limit.
+#ifdef _WIN32
         auto loud = runProcess("cmd.exe", { "/c", "echo hello" }, 4, 30000,
                                work.string());
+#else
+        auto loud = runProcess("/bin/echo", { "hello" }, 4, 30000, work.string());
+#endif
         check(loud.truncated, "text that is too long is cut short");
 
         // A program that never ends is stopped.
+#ifdef _WIN32
         auto forever = runProcess("cmd.exe", { "/c", "ping -n 60 127.0.0.1 > nul" },
                                   64 * 1024, 1500, work.string());
+#else
+        auto forever = runProcess("/bin/sleep", { "60" }, 64 * 1024, 1500,
+                                  work.string());
+#endif
         check(forever.exitCode == -1, "a program that takes too long is stopped");
         check(!forever.error.empty(), "the reason is told");
 

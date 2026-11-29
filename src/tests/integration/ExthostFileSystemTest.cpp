@@ -94,23 +94,17 @@ std::string readWholeFile(const std::string& path) {
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[ExthostFileSystemTest] An extension must be able to use"
                  " `vscode.workspace.fs`.\n\n";
-#else
-    std::cout << "[ExthostFileSystemTest] SKIPPED: the named pipe transport is"
-                 " Windows only.\n";
-    return 0;
-#endif
 
     // A folder of its own, so the test never touches a file of the user.
     const fs::path root = fs::temp_directory_path() /
-        ("vrutti_fs_test_" + std::to_string(GetCurrentProcessId()));
+        ("vrutti_fs_test_" + std::to_string(vrutti::tests::processId()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);
 
-    const std::string pipeName = "vrutti_test_fs_" + std::to_string(GetCurrentProcessId());
+    const std::string pipeName = "vrutti_test_fs_" + std::to_string(vrutti::tests::processId());
 
     IPCClient ipc(pipeName);
     ipc.start();

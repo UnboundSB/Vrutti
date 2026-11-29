@@ -9,16 +9,24 @@
 
 #include "../../core/ipc/IPCClient.h"
 #include "../../core/utils/Json.h"
+#include "TestPlatform.h"
 
+#include <cerrno>
+#include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 #endif
 
@@ -27,6 +35,16 @@ namespace vrutti::tests {
 using vrutti::core::ipc::IPCClient;
 using vrutti::core::utils::JsonNode;
 using vrutti::core::utils::JsonParser;
+
+#ifndef _WIN32
+// The flag of the write that says that a peer that is gone is a failed
+// write and not the end of the test.
+#ifdef MSG_NOSIGNAL
+constexpr int kSendFlags = MSG_NOSIGNAL;
+#else
+constexpr int kSendFlags = 0;
+#endif
+#endif
 
 class PipeClient {
 public:
@@ -49,7 +67,29 @@ public:
         }
         return false;
 #else
-        (void)pipeName; (void)timeoutMs;
+        // The core listens on a socket of the system on the other systems:
+        // the name of the pipe is turned into the whole of its path, the
+        // same way the core does it.
+        const std::string socketPath = vrutti::core::ipc::bridgeSocketPath(pipeName);
+        const uint64_t deadline = tickCount() + static_cast<uint64_t>(timeoutMs);
+        while (tickCount() < deadline) {
+            const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+            if (fd < 0) return false;
+
+            struct sockaddr_un address;
+            std::memset(&address, 0, sizeof(address));
+            address.sun_family = AF_UNIX;
+            std::strncpy(address.sun_path, socketPath.c_str(),
+                         sizeof(address.sun_path) - 1);
+
+            if (::connect(fd, reinterpret_cast<struct sockaddr*>(&address),
+                          sizeof(address)) == 0) {
+                m_socket = fd;
+                return true;
+            }
+            close(fd);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
         return false;
 #endif
     }
@@ -59,6 +99,11 @@ public:
         if (m_handle != INVALID_HANDLE_VALUE) {
             CloseHandle(m_handle);
             m_handle = INVALID_HANDLE_VALUE;
+        }
+#else
+        if (m_socket >= 0) {
+            close(m_socket);
+            m_socket = -1;
         }
 #endif
     }
@@ -71,7 +116,20 @@ public:
         return WriteFile(m_handle, payload.c_str(),
                          static_cast<DWORD>(payload.size()), &written, nullptr) != FALSE;
 #else
-        return false;
+        if (m_socket < 0) return false;
+        const std::string payload = line + "\n";
+        size_t sent = 0;
+        while (sent < payload.size()) {
+            const ssize_t wrote = send(m_socket, payload.data() + sent,
+                                       payload.size() - sent, kSendFlags);
+            if (wrote > 0) {
+                sent += static_cast<size_t>(wrote);
+                continue;
+            }
+            if (wrote < 0 && errno == EINTR) continue;
+            return false;
+        }
+        return true;
 #endif
     }
 
@@ -86,7 +144,19 @@ public:
         return WriteFile(m_handle, bytes.data(),
                          static_cast<DWORD>(bytes.size()), &written, nullptr) != FALSE;
 #else
-        return false;
+        if (m_socket < 0) return false;
+        size_t sent = 0;
+        while (sent < bytes.size()) {
+            const ssize_t wrote = send(m_socket, bytes.data() + sent,
+                                       bytes.size() - sent, kSendFlags);
+            if (wrote > 0) {
+                sent += static_cast<size_t>(wrote);
+                continue;
+            }
+            if (wrote < 0 && errno == EINTR) continue;
+            return false;
+        }
+        return true;
 #endif
     }
 
@@ -116,8 +186,31 @@ public:
             Sleep(1);
         }
         return gotAnything;
+#else
+        if (m_socket < 0) return false;
+        const uint64_t deadline = tickCount() + static_cast<uint64_t>(timeoutMs);
+        bool gotAnything = false;
+        while (tickCount() < deadline) {
+            struct timeval wait;
+            wait.tv_sec = 0;
+            wait.tv_usec = 1000;
+            fd_set readable;
+            FD_ZERO(&readable);
+            FD_SET(m_socket, &readable);
+            const int ready = select(m_socket + 1, &readable, nullptr, nullptr, &wait);
+            if (ready > 0) {
+                char buffer[8192];
+                const ssize_t got = read(m_socket, buffer, sizeof(buffer));
+                if (got > 0) {
+                    gotAnything = true;
+                    continue;
+                }
+                if (got == 0) break;
+            }
+            if (gotAnything) return true;
+        }
+        return gotAnything;
 #endif
-        return false;
     }
 
     // True while the pipe is still open.
@@ -130,7 +223,18 @@ public:
         }
         return true;
 #else
-        return false;
+        if (m_socket < 0) return false;
+        // The socket is looked at without taking anything from it: a socket
+        // that has words waiting is open, and a socket that says that there
+        // is nothing waiting is open as well. A socket that is at the end of
+        // the other side is closed.
+        char probe;
+        const ssize_t got = recv(m_socket, &probe, 1, MSG_PEEK | MSG_DONTWAIT);
+        if (got == 0) return false;
+        if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+            return false;
+        }
+        return true;
 #endif
     }
 
@@ -160,6 +264,35 @@ public:
             Sleep(5);
         }
         return false;
+#else
+        if (m_socket < 0) return false;
+        const uint64_t deadline = tickCount() + static_cast<uint64_t>(timeoutMs);
+        while (tickCount() < deadline) {
+            const size_t pos = m_pending.find('\n');
+            if (pos != std::string::npos) {
+                out = m_pending.substr(0, pos);
+                m_pending.erase(0, pos + 1);
+                return true;
+            }
+
+            struct timeval wait;
+            wait.tv_sec = 0;
+            wait.tv_usec = 5000;
+            fd_set readable;
+            FD_ZERO(&readable);
+            FD_SET(m_socket, &readable);
+            const int ready = select(m_socket + 1, &readable, nullptr, nullptr, &wait);
+            if (ready <= 0) continue;
+
+            char buffer[4096];
+            const ssize_t got = read(m_socket, buffer, sizeof(buffer));
+            if (got > 0) {
+                m_pending.append(buffer, static_cast<size_t>(got));
+                continue;
+            }
+            if (got == 0) break;
+        }
+        return false;
 #endif
     }
 
@@ -171,6 +304,8 @@ public:
 private:
 #ifdef _WIN32
     HANDLE m_handle = INVALID_HANDLE_VALUE;
+#else
+    int m_socket = -1;
 #endif
     std::string m_pending;
     std::shared_ptr<JsonNode> m_lastPayload;
@@ -179,10 +314,9 @@ private:
 // Reads frames until the reply for `reqId` arrives.
 inline std::shared_ptr<JsonNode> awaitReply(PipeClient& client, int reqId,
                                              int timeoutMs) {
-#ifdef _WIN32
-    const DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
+    const uint64_t deadline = tickCount() + static_cast<uint64_t>(timeoutMs);
     std::string line;
-    while (GetTickCount() < deadline) {
+    while (tickCount() < deadline) {
         if (!client.readLine(line, 1000)) continue;
         if (line.empty()) continue;
         auto frame = JsonParser::parse(line);
@@ -201,10 +335,6 @@ inline std::shared_ptr<JsonNode> awaitReply(PipeClient& client, int reqId,
         return frame;
     }
     return nullptr;
-#else
-    (void)client; (void)reqId; (void)timeoutMs;
-    return nullptr;
-#endif
 }
 
 // The type of a frame: "reply", "replyErr" or "<none>".

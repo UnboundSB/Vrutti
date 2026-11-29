@@ -86,8 +86,10 @@ namespace {
         auto nowFile = fs::file_time_type::clock::now();
         auto nowSystem = system_clock::now();
         auto delta = duration_cast<system_clock::duration>(nowFile - when);
-        auto unix = nowSystem - delta;
-        auto millis = duration_cast<milliseconds>(unix.time_since_epoch()).count();
+        // The name of the moment is not "unix": the system of linux has a
+        // structure of that name, and the two would meet in the same line.
+        auto moment = nowSystem - delta;
+        auto millis = duration_cast<milliseconds>(moment.time_since_epoch()).count();
         return millis < 0 ? 0 : static_cast<uint64_t>(millis);
     }
 
@@ -127,11 +129,14 @@ namespace {
         return 0;
 #else
         std::error_code ec;
-        fs::permissions permissions = fs::status(path, ec).permissions();
+        // The rights of the entry are called "mode" here: the library of the
+        // files has a function of the name "permissions", and a variable of
+        // that name would hide it.
+        fs::perms mode = fs::status(path, ec).permissions();
         if (ec) return 0;
-        if ((permissions & fs::perms::owner_write) == fs::perms::none &&
-            (permissions & fs::perms::group_write) == fs::perms::none &&
-            (permissions & fs::perms::others_write) == fs::perms::none) {
+        if ((mode & fs::perms::owner_write) == fs::perms::none &&
+            (mode & fs::perms::group_write) == fs::perms::none &&
+            (mode & fs::perms::others_write) == fs::perms::none) {
             return FilePermissionReadonly;
         }
         return 0;

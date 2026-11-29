@@ -30,23 +30,23 @@
 #include "../../core/ipc/VSCodeProtocol.h"
 #include "../../core/ipc/VsCodeProxyIds.generated.h"
 #include "../../core/utils/Json.h"
+#include "ExtHostPipeClient.h"
 
 #include <cstdio>
 #include <iostream>
 #include <string>
 #include <vector>
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
-
 using vrutti::core::ipc::IPCClient;
 using vrutti::core::ipc::VSCodeProtocol;
 using vrutti::core::utils::JsonNode;
 using vrutti::core::utils::JsonParser;
 namespace proxy = vrutti::core::ipc::proxy;
+
+// The pipe client of the tests is the same everywhere: it knows the pipe of
+// windows and the socket of the other systems.
+using vrutti::tests::PipeClient;
+using vrutti::tests::awaitReply;
 
 namespace {
 
@@ -63,116 +63,11 @@ void check(bool condition, const std::string& message) {
 
 // -----------------------------------------------------------------------------
 // The pipe client -- the test plays the part of the extension host.
+//
+// The client itself lives in `ExtHostPipeClient.h`: it is the same for every
+// test, and it knows the pipe of windows and the socket of the other
+// systems.
 // -----------------------------------------------------------------------------
-
-class PipeClient {
-public:
-    PipeClient() = default;
-    ~PipeClient() { disconnect(); }
-
-    // Connects to the named pipe the core is listening on.
-    bool connect(const std::string& pipeName, int timeoutMs) {
-#ifdef _WIN32
-        std::string path = "\\\\.\\pipe\\" + pipeName;
-        DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
-        while (GetTickCount() < deadline) {
-            HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE,
-                                   0, nullptr, OPEN_EXISTING, 0, nullptr);
-            if (h != INVALID_HANDLE_VALUE) {
-                m_handle = h;
-                return true;
-            }
-            Sleep(20);
-        }
-        return false;
-#else
-        (void)pipeName; (void)timeoutMs;
-        return false;
-#endif
-    }
-
-    void disconnect() {
-#ifdef _WIN32
-        if (m_handle != INVALID_HANDLE_VALUE) {
-            CloseHandle(m_handle);
-            m_handle = INVALID_HANDLE_VALUE;
-        }
-#endif
-    }
-
-    bool sendLine(const std::string& line) {
-#ifdef _WIN32
-        if (m_handle == INVALID_HANDLE_VALUE) return false;
-        std::string payload = line + "\n";
-        DWORD written = 0;
-        return WriteFile(m_handle, payload.c_str(),
-                         static_cast<DWORD>(payload.size()), &written, nullptr) != FALSE;
-#else
-        return false;
-#endif
-    }
-
-    // Reads the next complete frame (one JSON object on one line).
-    bool readLine(std::string& out, int timeoutMs) {
-#ifdef _WIN32
-        if (m_handle == INVALID_HANDLE_VALUE) return false;
-        DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
-        while (GetTickCount() < deadline) {
-            size_t pos = m_pending.find('\n');
-            if (pos != std::string::npos) {
-                out = m_pending.substr(0, pos);
-                m_pending.erase(0, pos + 1);
-                return true;
-            }
-            DWORD available = 0;
-            if (PeekNamedPipe(m_handle, nullptr, 0, nullptr, &available, nullptr)
-                && available > 0) {
-                char buffer[4096];
-                DWORD toRead = available < sizeof(buffer) ? available : sizeof(buffer);
-                DWORD got = 0;
-                if (ReadFile(m_handle, buffer, toRead, &got, nullptr) && got > 0) {
-                    m_pending.append(buffer, got);
-                    continue;
-                }
-            }
-            Sleep(5);
-        }
-        return false;
-#endif
-    }
-
-private:
-#ifdef _WIN32
-    HANDLE m_handle = INVALID_HANDLE_VALUE;
-#endif
-    std::string m_pending;
-};
-
-// Reads frames until the reply for `reqId` arrives. Returns the parsed reply
-// frame, or nullptr when the peer answered with something else.
-std::shared_ptr<JsonNode> awaitReply(PipeClient& client, int reqId, int timeoutMs) {
-    DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
-    std::string line;
-    while (GetTickCount() < deadline) {
-        if (!client.readLine(line, 1000)) continue;
-        if (line.empty()) continue;
-        auto frame = JsonParser::parse(line);
-        if (!frame || frame->type != JsonNode::Type::Object) continue;
-
-        auto typeNode = frame->get("type");
-        if (!typeNode || typeNode->type != JsonNode::Type::String) continue;
-        std::string type(typeNode->stringValue.data(), typeNode->stringValue.length());
-
-        if (type == "ack") continue;
-
-        auto reqIdNode = frame->get("reqId");
-        if (!reqIdNode || reqIdNode->type != JsonNode::Type::Number) continue;
-        if (static_cast<int>(reqIdNode->numberValue) != reqId) continue;
-
-        return frame;
-    }
-    return nullptr;
-}
 
 std::string frameType(const std::shared_ptr<JsonNode>& frame) {
     if (!frame) return "<none>";
@@ -226,17 +121,11 @@ std::shared_ptr<JsonNode> call(PipeClient& client, int reqId, int proxyId,
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[ProtocolFallbackTest] The router must never answer a missing"
                  " feature with an error.\n\n";
-#else
-    std::cout << "[ProtocolFallbackTest] SKIPPED: the named pipe transport is"
-                 " Windows only.\n";
-    return 0;
-#endif
 
     // A pipe name of its own, so a running editor cannot disturb the test.
-    std::string pipeName = "vrutti_test_fallback_" + std::to_string(GetCurrentProcessId());
+    std::string pipeName = "vrutti_test_fallback_" + std::to_string(vrutti::tests::processId());
 
     IPCClient ipc(pipeName);
     ipc.start();

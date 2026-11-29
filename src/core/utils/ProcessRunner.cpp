@@ -11,7 +11,10 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#include <cerrno>
 #include <csignal>
+#include <cstring>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -287,15 +290,32 @@ ProcessResult runProcess(const std::string& executable,
         return result;
     }
 
+    // The pipe that tells the parent that the program could not be started.
+    //
+    // The end of the pipe is closed by the system when the program is
+    // started, so the parent sees an empty pipe when the program runs and
+    // the reason of the failure when it does not.
+    int execFds[2] = { -1, -1 };
+    if (pipe(execFds) != 0) {
+        close(fds[0]);
+        close(fds[1]);
+        result.error = "the pipe of the program could not be made";
+        return result;
+    }
+    fcntl(execFds[1], F_SETFD, FD_CLOEXEC);
+
     const pid_t pid = fork();
     if (pid < 0) {
         close(fds[0]);
         close(fds[1]);
+        close(execFds[0]);
+        close(execFds[1]);
         result.error = "the program could not be started";
         return result;
     }
     if (pid == 0) {
         // The child: the program is started without a shell.
+        close(execFds[0]);
         if (!folder.empty()) {
             if (chdir(folder.c_str()) != 0) {
                 _exit(126);
@@ -316,10 +336,33 @@ ProcessResult runProcess(const std::string& executable,
         }
         argv.push_back(nullptr);
         execvp(executable.c_str(), argv.data());
+
+        // The program is not there: the reason is told to the parent, the
+        // same way windows says that the program could not be started.
+        const int failure = errno;
+        const ssize_t ignored = write(execFds[1], &failure, sizeof(failure));
+        (void)ignored;
         _exit(127);
     }
 
     close(fds[1]);
+    close(execFds[1]);
+
+    // The parent waits for the answer of the child: an empty pipe means
+    // that the program was started, and the reason means that it was not.
+    {
+        int failure = 0;
+        const ssize_t got = read(execFds[0], &failure, sizeof(failure));
+        close(execFds[0]);
+        if (got == static_cast<ssize_t>(sizeof(failure))) {
+            int status = 0;
+            waitpid(pid, &status, 0);
+            result.error = "the program could not be started: " +
+                           std::string(std::strerror(failure));
+            return result;
+        }
+    }
+
     result.started = true;
 
     // The group of the program is made here as well: the child may not have

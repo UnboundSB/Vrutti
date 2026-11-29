@@ -20,6 +20,7 @@
 #include "../../core/utils/Inflate.h"
 #include "../../core/utils/Json.h"
 #include "../../core/utils/ZipArchive.h"
+#include "TestPlatform.h"
 #include "TestZip.h"
 
 #include <cstdio>
@@ -101,7 +102,7 @@ int main() {
                  "safely, and a hostile one must not get in.\n\n";
 
     const fs::path root = fs::temp_directory_path() /
-        ("vrutti_installer_test_" + std::to_string(GetCurrentProcessId()));
+        ("vrutti_installer_test_" + std::to_string(vrutti::tests::processId()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);

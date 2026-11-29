@@ -89,10 +89,10 @@ std::shared_ptr<JsonNode> awaitReplyServing(PipeClient& client,
                                              int reqId,
                                              int timeoutMs,
                                              std::vector<HostRequest>& served) {
-#ifdef _WIN32
-    const DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
+    const uint64_t deadline = vrutti::tests::tickCount() +
+                              static_cast<uint64_t>(timeoutMs);
     std::string line;
-    while (GetTickCount() < deadline) {
+    while (vrutti::tests::tickCount() < deadline) {
         if (!client.readLine(line, 1000)) continue;
         if (line.empty()) continue;
         auto frame = JsonParser::parse(line);
@@ -125,10 +125,6 @@ std::shared_ptr<JsonNode> awaitReplyServing(PipeClient& client,
         return frame;
     }
     return nullptr;
-#else
-    (void)client; (void)reqId; (void)timeoutMs; (void)served;
-    return nullptr;
-#endif
 }
 
 // Sends one request to the core and returns the reply frame.
@@ -197,23 +193,17 @@ size_t countRequests(const std::vector<HostRequest>& served, const std::string& 
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[MainThreadDocumentsTest] An extension must be able to open,"
                  " create and save a text document.\n\n";
-#else
-    std::cout << "[MainThreadDocumentsTest] SKIPPED: the named pipe transport is"
-                 " Windows only.\n";
-    return 0;
-#endif
 
     // A folder of its own, so the test never touches a file of the user.
     const fs::path root = fs::temp_directory_path() /
-        ("vrutti_doc_test_" + std::to_string(GetCurrentProcessId()));
+        ("vrutti_doc_test_" + std::to_string(vrutti::tests::processId()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);
 
-    const std::string pipeName = "vrutti_test_docs_" + std::to_string(GetCurrentProcessId());
+    const std::string pipeName = "vrutti_test_docs_" + std::to_string(vrutti::tests::processId());
 
     IPCClient ipc(pipeName);
     ipc.start();

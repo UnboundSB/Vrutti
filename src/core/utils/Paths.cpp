@@ -84,6 +84,32 @@ namespace vrutti::core::utils {
         return std::filesystem::current_path();
     }
 
+    std::filesystem::path executableDirectory() {
+#ifdef _WIN32
+        char buffer[MAX_PATH];
+        DWORD length = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+        if (length > 0 && length < MAX_PATH) {
+            return std::filesystem::path(buffer).parent_path();
+        }
+#else
+        char buffer[4096];
+        ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+        if (length > 0) {
+            buffer[length] = '\0';
+            return std::filesystem::path(buffer).parent_path();
+        }
+#endif
+        return std::filesystem::current_path();
+    }
+
+    std::string pluginFileName(const std::string& base) {
+#ifdef _WIN32
+        return base + ".dll";
+#else
+        return base + ".so";
+#endif
+    }
+
     std::filesystem::path appResourcePath(const std::string& relative) {
         const std::filesystem::path base = appBasePath();
         if (!staysInside(base, std::filesystem::path(relative))) {

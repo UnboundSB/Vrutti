@@ -7,6 +7,16 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <strsafe.h>
+#else
+#include <cerrno>
+#include <csignal>
+#include <fcntl.h>
+#include <poll.h>
+#include <pty.h>
+#include <sys/ioctl.h>
+#include <sys/wait.h>
+#include <termios.h>
+#include <unistd.h>
 #endif
 
 namespace vrutti::core::terminal {
@@ -41,6 +51,10 @@ namespace vrutti::core::terminal {
                 if (slash != std::wstring::npos) out = out.substr(0, slash + 1);
                 return out;
             }
+#else
+            // Everywhere else the root of the disk is the place where the
+            // shell starts when no folder is open.
+            return L"/";
 #endif
             return std::wstring();
         }
@@ -168,8 +182,91 @@ namespace vrutti::core::terminal {
         m_writeThread = std::thread(&TerminalProcess::writeLoop, this);
         return true;
 #else
-        error = "this system has no terminal of the editor yet";
-        return false;
+        // The shell is given a console of its own.
+        //
+        // A pair of ends of a terminal is made, the shell is given the one
+        // end and the editor keeps the other one. The shell then believes
+        // that it is in a terminal of the user: it writes its prompt, it
+        // writes its colours and it asks its questions the way it always
+        // does.
+        int master = -1;
+        int slave = -1;
+        struct winsize size;
+        size.ws_col = static_cast<unsigned short>(m_cols);
+        size.ws_row = static_cast<unsigned short>(m_rows);
+        size.ws_xpixel = 0;
+        size.ws_ypixel = 0;
+        if (openpty(&master, &slave, nullptr, nullptr, &size) != 0) {
+            error = "the console of the shell could not be made";
+            return false;
+        }
+
+        // The folder of the workspace. A folder that is not there is not
+        // given: the shell then starts in the root of the disk.
+        std::string folder = cwd;
+        if (!folder.empty()) {
+            std::error_code ec;
+            std::filesystem::path path(folder);
+            if (!std::filesystem::is_directory(path, ec) || ec) folder.clear();
+        }
+        if (folder.empty()) {
+            // The root of the disk: the shell of the user must not start
+            // in the inside of the editor.
+            folder = "/";
+        }
+
+        // The shell of the user: the one of the environment, or the one of
+        // the system.
+        std::string shell = "/bin/sh";
+        if (const char* fromEnvironment = std::getenv("SHELL")) {
+            if (*fromEnvironment) shell = fromEnvironment;
+        }
+
+        const pid_t pid = fork();
+        if (pid < 0) {
+            error = "the shell of the editor could not be started";
+            close(master);
+            close(slave);
+            return false;
+        }
+
+        if (pid == 0) {
+            // The child: the shell is started without a shell of its own.
+            //
+            // The console of the shell is the end that was made for it, and
+            // the shell is the head of a group of its own, so that the
+            // programs it starts go away with it.
+            setsid();
+            ioctl(slave, TIOCSCTTY, 0);
+            dup2(slave, STDIN_FILENO);
+            dup2(slave, STDOUT_FILENO);
+            dup2(slave, STDERR_FILENO);
+            if (slave > STDERR_FILENO) close(slave);
+            close(master);
+
+            if (!folder.empty()) {
+                if (chdir(folder.c_str()) != 0) {
+                    // A folder that is not there is not a reason to stop:
+                    // the shell starts in the place of the editor.
+                }
+            }
+            setenv("TERM", "xterm-256color", 1);
+
+            const char* argv[] = {shell.c_str(), nullptr};
+            execv(shell.c_str(), const_cast<char* const*>(argv));
+            _exit(127);
+        }
+
+        // The editor keeps the master end: the keys go into it and the words
+        // of the shell come out of it.
+        close(slave);
+        m_master = master;
+        m_pid = pid;
+
+        m_running = true;
+        m_readThread = std::thread(&TerminalProcess::readLoop, this);
+        m_writeThread = std::thread(&TerminalProcess::writeLoop, this);
+        return true;
 #endif
     }
 
@@ -192,7 +289,27 @@ namespace vrutti::core::terminal {
             CloseHandle(m_hJob);
             m_hJob = NULL;
         }
+#else
+        // The shell is taken away with everything it started: the shell is
+        // the head of a group of its own, so the whole group is asked to
+        // stop.
+        if (m_pid > 0) {
+            kill(-m_pid, SIGTERM);
+            kill(m_pid, SIGTERM);
+            m_pid = -1;
+        }
 #endif
+
+        // The threads of the terminal are waited for before the console is
+        // closed. A reader that waits for words of a console that was
+        // closed under it would wait for ever, and the editor would wait
+        // with it.
+        if (m_writeThread.joinable()) {
+            m_writeThread.join();
+        }
+        if (m_readThread.joinable()) {
+            m_readThread.join();
+        }
 
         // The pipes are closed, so that the reader and the writer do not
         // wait for ever.
@@ -213,14 +330,12 @@ namespace vrutti::core::terminal {
             CloseHandle(m_hOut_Wr);
             m_hOut_Wr = NULL;
         }
+#else
+        if (m_master >= 0) {
+            close(m_master);
+            m_master = -1;
+        }
 #endif
-
-        if (m_writeThread.joinable()) {
-            m_writeThread.join();
-        }
-        if (m_readThread.joinable()) {
-            m_readThread.join();
-        }
     }
 
     void TerminalProcess::writeInput(const std::string& input) {
@@ -233,18 +348,26 @@ namespace vrutti::core::terminal {
         m_writeSignal.notify_one();
     }
 
-    // The end of a line, the way a shell on the web wants it.
+    // The end of a line, the way the shell of the user expects it.
     //
     // The page sends the enter key as a carriage return, the way a
-    // terminal on the web does it. A shell that reads a stream of words
-    // ends a line with a line feed: a carriage return on its own is a key
-    // that moves the cursor to the first place of the line, and the shell
-    // waits for ever for the end of the command.
+    // terminal on the web does it.
+    //
+    // A shell that reads a stream of words ends a line with a line feed: a
+    // carriage return on its own is a key that moves the cursor to the
+    // first place of the line, and the shell waits for ever for the end of
+    // the command. That is the way the shell of windows is given its keys.
+    //
+    // A shell that has a console of its own expects the carriage return,
+    // the way the keyboard of the user sends it: the console turns it into
+    // the end of the line itself. A carriage return that is followed by a
+    // line feed is one key and not two, so the line feed is taken away.
     std::string TerminalProcess::withEnterAsLineEnd(const std::string& input) {
         std::string out;
         out.reserve(input.size());
         for (size_t i = 0; i < input.size(); ++i) {
             if (input[i] == '\r') {
+#ifdef _WIN32
                 // A carriage return that is already followed by a line feed
                 // is left alone.
                 if (i + 1 < input.size() && input[i + 1] == '\n') {
@@ -253,6 +376,16 @@ namespace vrutti::core::terminal {
                 }
                 out += '\n';
                 continue;
+#else
+                if (i + 1 < input.size() && input[i + 1] == '\n') {
+                    // One key, not two: the line feed is taken away.
+                    out += '\r';
+                    ++i;
+                    continue;
+                }
+                out += '\r';
+                continue;
+#endif
             }
             out += input[i];
         }
@@ -260,11 +393,22 @@ namespace vrutti::core::terminal {
     }
 
     void TerminalProcess::resize(int cols, int rows) {
-        // The shell is given plain pipes, so it has no screen of its own to
-        // resize: the page draws the terminal as it is, and the shell
-        // writes its words as they come.
         m_cols = cols;
         m_rows = rows;
+
+#ifndef _WIN32
+        // The shell has a console of its own: the size of the console is
+        // told to it, and it is told that the size has changed.
+        if (m_master >= 0) {
+            struct winsize size;
+            size.ws_col = static_cast<unsigned short>(m_cols);
+            size.ws_row = static_cast<unsigned short>(m_rows);
+            size.ws_xpixel = 0;
+            size.ws_ypixel = 0;
+            ioctl(m_master, TIOCSWINSZ, &size);
+            if (m_pid > 0) kill(-m_pid, SIGWINCH);
+        }
+#endif
     }
 
     // Reads the words of the shell.
@@ -301,6 +445,34 @@ namespace vrutti::core::terminal {
                 m_outputCallback(buffer);
             }
         }
+#else
+        // The words come out of the console of the shell. The read waits
+        // for the words: the console is closed when the shell is gone.
+        //
+        // The wait is short, so that the reader notices that the terminal
+        // was closed: a thread that waits for ever would hold the editor.
+        while (m_running) {
+            const int handle = m_master;
+            if (handle < 0) break;
+
+            struct pollfd waiting;
+            waiting.fd = handle;
+            waiting.events = POLLIN;
+            waiting.revents = 0;
+            const int ready = poll(&waiting, 1, 100);
+            if (ready <= 0) continue;
+
+            char buffer[8192];
+            const ssize_t got = read(handle, buffer, sizeof(buffer));
+            if (got > 0) {
+                if (m_outputCallback) {
+                    m_outputCallback(std::string(buffer, static_cast<size_t>(got)));
+                }
+                continue;
+            }
+            if (got < 0 && errno == EINTR) continue;
+            break;
+        }
 #endif
     }
 
@@ -325,6 +497,33 @@ namespace vrutti::core::terminal {
             DWORD written = 0;
             if (m_hIn_Wr) {
                 WriteFile(m_hIn_Wr, text.data(), (DWORD)text.size(), &written, nullptr);
+            }
+        }
+#else
+        while (m_running) {
+            std::string text;
+            {
+                std::unique_lock<std::mutex> lock(m_writeMutex);
+                if (m_writeQueue.empty()) {
+                    m_writeSignal.wait_for(lock, std::chrono::milliseconds(100));
+                    continue;
+                }
+                text = m_writeQueue.front();
+                m_writeQueue.pop_front();
+            }
+
+            const int handle = m_master;
+            if (handle < 0) continue;
+
+            size_t sent = 0;
+            while (sent < text.size()) {
+                const ssize_t wrote = write(handle, text.data() + sent, text.size() - sent);
+                if (wrote > 0) {
+                    sent += static_cast<size_t>(wrote);
+                    continue;
+                }
+                if (wrote < 0 && errno == EINTR) continue;
+                break;
             }
         }
 #endif

@@ -9,6 +9,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/types.h>
 #endif
 
 namespace vrutti::core::terminal {
@@ -82,6 +84,16 @@ namespace vrutti::core::terminal {
 
         HANDLE m_hProcess = NULL;
         HANDLE m_hJob = NULL;
+#else
+        // The console of the shell.
+        //
+        // On the other systems the shell is given a console of its own --
+        // a pair of ends of a terminal -- so that it writes its prompt,
+        // its colours and its questions the way it does in a terminal of
+        // the user. The editor holds the master end and reads from it and
+        // writes to it; the shell holds the other end.
+        int m_master = -1;
+        pid_t m_pid = -1;
 #endif
     };
 

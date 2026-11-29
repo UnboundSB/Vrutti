@@ -22,6 +22,8 @@
 #include "../../core/ipc/IPCClient.h"
 #include "../../core/ipc/VSCodeProtocol.h"
 #include "../../core/utils/Inflate.h"
+#include "../../core/utils/Paths.h"
+#include "TestPlatform.h"
 
 #include <atomic>
 #include <chrono>
@@ -32,12 +34,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace fs = std::filesystem;
 
@@ -201,28 +197,44 @@ std::string extensionSource(const std::string& markerPath, const std::string& co
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[ExtensionInstallE2ETest] A real extension, installed by the "
                  "core, running in the real extension host.\n\n";
-#else
-    std::cout << "[ExtensionInstallE2ETest] SKIPPED: the named pipe transport is"
-                 " Windows only.\n";
-    return 0;
-#endif
 
     const fs::path root = fs::temp_directory_path() /
-        ("vrutti_install_e2e_test_" + std::to_string(GetCurrentProcessId()));
+        ("vrutti_install_e2e_test_" + std::to_string(vrutti::tests::processId()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);
+
+    // The host of the extensions is a program that is built from the tree
+    // of the reference editor, and that program is not part of this
+    // repository. Without it there is nothing to talk to: the test says so
+    // and stops, instead of failing for a reason that has nothing to do
+    // with the editor.
+    bool hostBuilt = false;
+    if (const char* override = std::getenv("VRUTTI_EXTHOST_ENTRY")) {
+        if (*override) hostBuilt = std::filesystem::exists(override, ec);
+    }
+    if (!hostBuilt) {
+        const auto bundled = vrutti::core::utils::appResourcePath(
+            "src/ext/exthost/extensionHostProcess.mjs");
+        hostBuilt = std::filesystem::exists(bundled, ec);
+    }
+    if (!hostBuilt) {
+        std::cout << "[ExtensionInstallE2ETest] SKIPPED: the extension host is "
+                     "not built. Run `npm run build:exthost` first.\n";
+        fs::remove_all(root, ec);
+        return 0;
+    }
 
     const fs::path extensionsDir = root / "extensions";
     const fs::path workspace = root / "workspace";
     fs::create_directories(extensionsDir, ec);
     fs::create_directories(workspace, ec);
 
-    _putenv_s("VRUTTI_EXTENSIONS_DIR", extensionsDir.string().c_str());
-    _putenv_s("VRUTTI_BUILTIN_EXTENSIONS_DIR", (root / "builtin").string().c_str());
+    vrutti::tests::setEnvironment("VRUTTI_EXTENSIONS_DIR", extensionsDir.string());
+    vrutti::tests::setEnvironment("VRUTTI_BUILTIN_EXTENSIONS_DIR",
+                                  (root / "builtin").string());
 
     // The file that the extension asks the core to write.
     const fs::path marker = root / "marker.txt";
@@ -245,7 +257,7 @@ int main() {
     check(archiveWritten, "the archive of the extension was written");
 
     // --- the core and the host -------------------------------------------------
-    const std::string pipeName = "vrutti_test_e2e_" + std::to_string(GetCurrentProcessId());
+    const std::string pipeName = "vrutti_test_e2e_" + std::to_string(vrutti::tests::processId());
 
     IPCClient ipc(pipeName);
     ipc.start();

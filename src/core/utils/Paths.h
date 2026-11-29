@@ -14,6 +14,21 @@ namespace vrutti::core::utils {
     // where the process was started from.
     std::filesystem::path appBasePath();
 
+    // The folder of the program that is running.
+    //
+    // The plugins of the editor are built next to the program that uses
+    // them, so a test that loads a plugin needs this folder and not the
+    // root of the installation.
+    std::filesystem::path executableDirectory();
+
+    // The name of the file of a plugin.
+    //
+    // The plugins of the editor are shared libraries: they are `.dll` files
+    // on windows and `.so` files on the other systems. The name is made
+    // here, so that every part of the editor asks for the plugin the same
+    // way.
+    std::string pluginFileName(const std::string& base);
+
     // Resolves a path inside the installation, e.g. "src/ext/bin/node.exe".
     std::filesystem::path appResourcePath(const std::string& relative);
 

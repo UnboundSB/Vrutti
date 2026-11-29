@@ -10,6 +10,7 @@
 #include "../../core/plugins/PluginLoader.h"
 #include "../../core/plugins/IPlugin.h"
 #include "../../core/utils/Json.h"
+#include "../../core/utils/Paths.h"
 
 #include <filesystem>
 #include <fstream>
@@ -72,7 +73,11 @@ int main() {
     }
 
     PluginLoader loader;
-    IPlugin* plugin = loader.loadPlugin("vrutti_search.dll");
+    // The plugin is built next to the test: the libraries of the system do
+    // not look into the working folder.
+    const auto searchPlugin = vrutti::core::utils::executableDirectory() /
+                              vrutti::core::utils::pluginFileName("vrutti_search");
+    IPlugin* plugin = loader.loadPlugin(searchPlugin.string());
     check(plugin != nullptr, "the search plugin is loaded");
     if (!plugin) return 1;
     plugin->initialize();

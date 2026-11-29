@@ -8,6 +8,7 @@
 #include "../../core/plugins/PluginLoader.h"
 #include "../../core/plugins/IPlugin.h"
 #include "../../core/utils/Json.h"
+#include "../../core/utils/Paths.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -84,8 +85,12 @@ void runThemeServiceTest() {
     std::cout << "[ThemeServiceTest] Booting theme service...\n";
 
     PluginLoader loader;
-    IPlugin* themeService = loader.loadPlugin("ThemeService.dll");
-    check(themeService != nullptr, "ThemeService.dll loads");
+    // The plugin is built next to the test: the libraries of the system do
+    // not look into the working folder.
+    const auto themePlugin = vrutti::core::utils::executableDirectory() /
+                             vrutti::core::utils::pluginFileName("ThemeService");
+    IPlugin* themeService = loader.loadPlugin(themePlugin.string());
+    check(themeService != nullptr, "the service of the themes loads");
     if (!themeService) return;
 
     themeService->initialize();

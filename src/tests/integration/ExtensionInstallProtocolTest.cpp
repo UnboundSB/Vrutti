@@ -72,10 +72,10 @@ std::shared_ptr<JsonNode> readUntil(PipeClient& client,
                                      std::vector<HostRequest>& served,
                                      const std::function<bool(const HostRequest&)>& wanted,
                                      int timeoutMs) {
-#ifdef _WIN32
-    const DWORD deadline = GetTickCount() + static_cast<DWORD>(timeoutMs);
+    const uint64_t deadline = vrutti::tests::tickCount() +
+                              static_cast<uint64_t>(timeoutMs);
     std::string line;
-    while (GetTickCount() < deadline) {
+    while (vrutti::tests::tickCount() < deadline) {
         if (!client.readLine(line, 1000)) continue;
         if (line.empty()) continue;
         auto frame = JsonParser::parse(line);
@@ -108,9 +108,6 @@ std::shared_ptr<JsonNode> readUntil(PipeClient& client,
             continue;
         }
     }
-#else
-    (void)client; (void)served; (void)wanted; (void)timeoutMs;
-#endif
     return nullptr;
 }
 
@@ -219,17 +216,11 @@ std::shared_ptr<JsonNode> deltaOf(const HostRequest& request) {
 } // namespace
 
 int main() {
-#ifdef _WIN32
     std::cout << "[ExtensionInstallProtocolTest] An extension that is installed "
                  "while the editor is open must reach the extension host.\n\n";
-#else
-    std::cout << "[ExtensionInstallProtocolTest] SKIPPED: the named pipe transport is"
-                 " Windows only.\n";
-    return 0;
-#endif
 
     const fs::path root = fs::temp_directory_path() /
-        ("vrutti_install_protocol_test_" + std::to_string(GetCurrentProcessId()));
+        ("vrutti_install_protocol_test_" + std::to_string(vrutti::tests::processId()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root, ec);
@@ -247,7 +238,7 @@ int main() {
     const fs::path vsix = root / "hello.vsix";
     check(writeVsix(vsix.string(), "hello", "1.0.0"), "the extension of the test was written");
 
-    const std::string pipeName = "vrutti_test_install_" + std::to_string(GetCurrentProcessId());
+    const std::string pipeName = "vrutti_test_install_" + std::to_string(vrutti::tests::processId());
     IPCClient ipc(pipeName);
     ipc.start();
 

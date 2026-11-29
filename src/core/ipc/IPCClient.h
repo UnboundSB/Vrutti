@@ -15,6 +15,24 @@
 namespace vrutti::core::ipc {
 
 // -----------------------------------------------------------------------------
+// The place of the bridge.
+//
+// On windows the bridge is a named pipe, and the name of the pipe is a name:
+// the peer finds it wherever it is started.
+//
+// On the other systems the bridge is a socket of the system, and a socket
+// needs the whole of its path. The peer of the bridge is started in a folder
+// of its own -- the extension host runs in the folder of the tree it came
+// from -- so a name that is not a whole path would make the two sides look
+// for the bridge in two different places.
+//
+// The name of the pipe is turned into the path of the socket here, so that
+// the core, the extension host and the tests all name the bridge the same
+// way.
+// -----------------------------------------------------------------------------
+std::string bridgeSocketPath(const std::string& pipeName);
+
+// -----------------------------------------------------------------------------
 // IPCClient -- transport for the VS Code Extension Host protocol.
 //
 // WIRE FORMAT ("VruttiJSONBridge")

@@ -1,5 +1,6 @@
 #include "ExtensionHostSpawner.h"
 #include "../utils/Paths.h"
+#include "IPCClient.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -20,20 +21,25 @@ std::string ExtensionHostSpawner::pipePath(const std::string& pipeName) {
 #ifdef _WIN32
     return "\\\\.\\pipe\\" + pipeName;
 #else
-    return pipeName;
+    // The bridge is a socket of the system on the other systems, and a
+    // socket needs the whole of its path: the host is started in a folder
+    // of its own.
+    return vrutti::core::ipc::bridgeSocketPath(pipeName);
 #endif
 }
 
 std::filesystem::path ExtensionHostSpawner::nodePath() {
+#ifdef _WIN32
     // The runtime that travels with the installation. When it is not there,
     // the node of the system is used.
     const auto bundled = vrutti::core::utils::appResourcePath("src/ext/bin/node.exe");
     std::error_code error;
     if (std::filesystem::exists(bundled, error)) return bundled;
-
-#ifdef _WIN32
     return std::filesystem::path("node.exe");
 #else
+    // The runtime that travels with the installation is a program of
+    // windows, and a program of windows cannot run here. The node of the
+    // system is used everywhere else.
     return std::filesystem::path("node");
 #endif
 }
@@ -97,7 +103,9 @@ bool ExtensionHostSpawner::spawn(const std::string& pipeName, std::string& error
         const std::string pipeArgument = "--pipe=" + pipe;
         const char* argv[] = {nodePath.c_str(), "--expose-gc", bootstrapperPath.c_str(),
                               pipeArgument.c_str(), nullptr};
-        execv(nodePath.c_str(), const_cast<char* const*>(argv));
+        // The name of the program is looked for in the PATH of the session:
+        // the node of the system is not in the working folder.
+        execvp(nodePath.c_str(), const_cast<char* const*>(argv));
         _exit(127);
     }
     std::cout << "[Core] Spawning Node.js Extension Host..." << std::endl;

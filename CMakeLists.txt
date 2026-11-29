@@ -10,9 +10,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 # Set compile options for high performance and strict warnings
 if(MSVC)
     add_compile_options(/W4 /O2)
-else()
+elseif(WIN32)
     add_compile_options(-Wall -Wextra -O3 -flto)
     add_link_options(-static -static-libgcc -static-libstdc++)
+else()
+    # On Linux the program is linked with the libraries of the system: a
+    # static program cannot open the libraries of the graphical part of
+    # windows at run time.
+    #
+    # The core is also linked into the plugins of the editor, and those are
+    # shared libraries: the objects of the core have to be made for a shared
+    # library.
+    add_compile_options(-Wall -Wextra -O2 -fPIC)
 endif()
 
 # TODO: Add UI/Compositor and Bridge dependencies later
@@ -20,11 +29,16 @@ endif()
 include(FetchContent)
 
 # Fetch Microsoft Edge WebView2 SDK
-FetchContent_Declare(
-    webview2
-    URL "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2592.51"
-)
-FetchContent_MakeAvailable(webview2)
+#
+# The SDK is only needed to build the program on windows: the page of the
+# editor is drawn by the webkit of the system everywhere else.
+if(WIN32)
+    FetchContent_Declare(
+        webview2
+        URL "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2592.51"
+    )
+    FetchContent_MakeAvailable(webview2)
+endif()
 
 # Core Module
 add_library(vrutti_core STATIC
@@ -76,10 +90,21 @@ else()
     target_include_directories(vrutti_core PUBLIC ${WEBKIT2GTK_INCLUDE_DIRS})
     target_link_libraries(vrutti_core PUBLIC ${WEBKIT2GTK_LIBRARIES})
     target_compile_options(vrutti_core PUBLIC ${WEBKIT2GTK_CFLAGS})
+    # The terminal of the editor is given a console of its own on the other
+    # systems, and the pair of ends of that console lives in the library of
+    # the tools of the system.
+    target_link_libraries(vrutti_core PUBLIC util)
 endif()
 
 # Main Executable
-add_executable(vrutti_app src/app/main.cpp src/app/vrutti_app.rc)
+#
+# The resource of windows holds the icon of the program and the words of
+# the program: it is only of use on windows.
+if(WIN32)
+    add_executable(vrutti_app src/app/main.cpp src/app/vrutti_app.rc)
+else()
+    add_executable(vrutti_app src/app/main.cpp)
+endif()
 set_target_properties(vrutti_app PROPERTIES OUTPUT_NAME "vrutti")
 target_link_libraries(vrutti_app PRIVATE vrutti_core)
 
@@ -109,7 +134,9 @@ add_vrutti_plugin(FileSystemService FileSystemService.cpp)
 add_vrutti_plugin(LanguageFeatureService LanguageFeatureService.cpp)
 add_vrutti_plugin(MediaController MediaController.cpp)
 add_vrutti_plugin(VSXRegistryService VSXRegistryService.cpp)
-target_link_libraries(VSXRegistryService PRIVATE wininet)
+if(WIN32)
+    target_link_libraries(VSXRegistryService PRIVATE wininet)
+endif()
 add_vrutti_plugin(WorkspaceService WorkspaceService.cpp)
 add_vrutti_plugin(ThemeService ThemeService.cpp)
 
