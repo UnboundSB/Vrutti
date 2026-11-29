@@ -1,4 +1,6 @@
 #include "ThemeService.h"
+#include "../extensions/ExtensionNls.h"
+#include "../extensions/ExtensionService.h"
 #include "../utils/Json.h"
 #include "../utils/Paths.h"
 
@@ -217,6 +219,12 @@ namespace {
                        bool icons) {
         auto pkg = parseJsonc(readFile(packagePath));
         if (!pkg || pkg->type != JsonNode::Type::Object) return;
+
+        // The name of a theme may be a key of the language of the extension
+        // that offers it ("%theme.dark%"). The words are put back here, so
+        // that the theme is shown by its own name.
+        vrutti::core::extensions::ExtensionNls::forFolder(packagePath.parent_path())
+            .resolveTree(pkg);
 
         auto contributes = pkg->get("contributes");
         if (!contributes || contributes->type != JsonNode::Type::Object) return;

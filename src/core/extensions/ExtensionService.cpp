@@ -1,4 +1,5 @@
 #include "ExtensionService.h"
+#include "ExtensionNls.h"
 #include "../utils/Json.h"
 #include "../utils/ZipArchive.h"
 
@@ -481,6 +482,17 @@ bool ExtensionService::readManifest(const fs::path& extensionRoot,
     buffer << input.rdbuf();
 
     auto manifest = JsonParser::parse(buffer.str());
+    if (!manifest) {
+        error = "the manifest of the extension is not valid";
+        return false;
+    }
+
+    // The words of the extension may be held in the file of the language.
+    // They are put back here, so that nothing in the editor shows a key of
+    // the language to the user -- whatever the extension and whatever the
+    // place the words are used in.
+    ExtensionNls::forFolder(extensionRoot).resolveTree(manifest);
+
     if (!readManifestFromNode(manifest, out, error)) return false;
 
     out.extensionLocation = extensionRoot.generic_string();
@@ -566,6 +578,28 @@ bool ExtensionService::installVsix(const std::string& vsixPath,
         error = "the manifest of the extension is not valid";
         errorCode = "InvalidExtension";
         return false;
+    }
+
+    // The words of the extension may be held in the file of the language,
+    // which is inside of the archive. They are put back here, so that the
+    // extension is described by its own words and not by the keys of its
+    // language.
+    {
+        const ZipEntry* languageEntry = nullptr;
+        for (const auto& entry : archive.entries()) {
+            if (entry.name == "extension/package.nls.json" ||
+                entry.name == "package.nls.json") {
+                languageEntry = &entry;
+                break;
+            }
+        }
+        if (languageEntry) {
+            std::string languageText;
+            std::string languageError;
+            if (archive.read(*languageEntry, languageText, languageError)) {
+                ExtensionNls::fromText(languageText).resolveTree(manifest);
+            }
+        }
     }
 
     ExtensionDescription description;

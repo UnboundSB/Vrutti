@@ -1,4 +1,5 @@
 #include "ExtensionScanner.h"
+#include "../extensions/ExtensionNls.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -67,6 +68,13 @@ std::string ExtensionScanner::getInstalledExtensions() {
                 std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
                 auto pkg = vrutti::core::utils::JsonParser::parse(content);
                 if (!pkg || pkg->type != vrutti::core::utils::JsonNode::Type::Object) continue;
+
+                // The words of the extension may be held in the file of the
+                // language, beside the manifest. They are put back here, so
+                // that the host and the page both see the words of the
+                // extension and not the keys of its language.
+                vrutti::core::extensions::ExtensionNls::forFolder(pkgPath.parent_path())
+                    .resolveTree(pkg);
                 
                 std::string publisher = entry.path().filename().string();
                 if (auto pNode = pkg->get("publisher"); pNode && pNode->type == vrutti::core::utils::JsonNode::Type::String) {

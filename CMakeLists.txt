@@ -47,6 +47,7 @@ add_library(vrutti_core STATIC
     src/core/utils/HttpDownload.cpp
     src/core/utils/ProcessRunner.cpp
     src/core/extensions/ExtensionService.cpp
+    src/core/extensions/ExtensionNls.cpp
     src/core/ipc/IPCClient.cpp
     src/core/ipc/VSCodeProtocol.cpp
     src/core/ipc/BridgeProtocol.cpp
@@ -241,6 +242,14 @@ add_executable(vrutti_theme_settings_test src/tests/integration/ThemeSettingsTes
 target_link_libraries(vrutti_theme_settings_test PRIVATE vrutti_core)
 add_test(NAME ThemeSettingsTest COMMAND vrutti_theme_settings_test)
 set_tests_properties(ThemeSettingsTest PROPERTIES TIMEOUT 300)
+
+# The language of an extension. A manifest may hold a key of the language
+# where the words should be, and the words live in the file beside the
+# manifest.
+add_executable(vrutti_extension_nls_test src/tests/integration/ExtensionNlsTest.cpp)
+target_link_libraries(vrutti_extension_nls_test PRIVATE vrutti_core)
+add_test(NAME ExtensionNlsTest COMMAND vrutti_extension_nls_test)
+set_tests_properties(ExtensionNlsTest PROPERTIES TIMEOUT 300)
 
 
 
