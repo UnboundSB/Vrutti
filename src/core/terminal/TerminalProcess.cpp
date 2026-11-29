@@ -7,12 +7,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <strsafe.h>
-
-// Typedefs for dynamically loading ConPTY APIs
-typedef HRESULT (WINAPI *PFNCREATEPSEUDOCONSOLE)(COORD c, HANDLE hIn, HANDLE hOut, DWORD dwFlags, HPCON *phpcon);
-typedef void (WINAPI *PFNRESIZEPSEUDOCONSOLE)(HPCON hpc, COORD size);
-typedef void (WINAPI *PFNCLOSEPSEUDOCONSOLE)(HPCON hpc);
-
 #endif
 
 namespace vrutti::core::terminal {
@@ -68,105 +62,44 @@ namespace vrutti::core::terminal {
         error.clear();
 
 #ifdef _WIN32
-        HMODULE hKernel32 = GetModuleHandleW(L"kernel32.dll");
-        if (!hKernel32) {
-            error = "the system does not know the console of windows";
-            return false;
-        }
-
-        auto pfnCreatePseudoConsole = (PFNCREATEPSEUDOCONSOLE)GetProcAddress(hKernel32, "CreatePseudoConsole");
-        if (!pfnCreatePseudoConsole) {
-            error = "this version of windows has no console for a program";
-            return false;
-        }
-
-        // The handles that the shell is given have to be inherited by it.
+        // The shell is given pipes of its own.
+        //
+        // The shell of windows is a program of the console: it writes with
+        // the calls of the console and it reads the keys with them. When it
+        // is given a console that lives in a pipe -- the console of windows
+        // that the editor makes with `CreatePseudoConsole` -- the words of
+        // the shell and the words of that console fight over the same
+        // pipes: the keys of the user are echoed by the console and never
+        // reach the shell, so the command is written on the screen and is
+        // never run.
+        //
+        // With plain pipes the shell reads the keys as they come and writes
+        // its words as it has them: a real shell, that runs the commands of
+        // the user. The colours of the console are the price of that, and
+        // they are the next thing the editor has to win.
         SECURITY_ATTRIBUTES saAttr;
         saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
         saAttr.bInheritHandle = TRUE;
         saAttr.lpSecurityDescriptor = NULL;
 
-        // The pipes of the plain words of the shell.
-        //
-        // A shell whose words are a pipe stays alive and answers. A shell
-        // that is given the words of the editor itself writes them to the
-        // editor and leaves: that is what the terminal was doing, and the
-        // terminal stayed empty for ever.
-        if (!CreatePipe(&m_hChildStd_IN_Rd, &m_hChildStd_IN_Wr, &saAttr, 0) ||
-            !CreatePipe(&m_hChildStd_OUT_Rd, &m_hChildStd_OUT_Wr, &saAttr, 0)) {
+        HANDLE hInRd = NULL, hInWr = NULL, hOutRd = NULL, hOutWr = NULL;
+        if (!CreatePipe(&hInRd, &hInWr, &saAttr, 0) ||
+            !CreatePipe(&hOutRd, &hOutWr, &saAttr, 0)) {
             error = "the pipes of the shell could not be made";
+            if (hInRd) CloseHandle(hInRd);
+            if (hInWr) CloseHandle(hInWr);
+            if (hOutRd) CloseHandle(hOutRd);
+            if (hOutWr) CloseHandle(hOutWr);
             return false;
         }
 
-        // The pipes of the console of the editor.
-        HANDLE hConsoleInRd = NULL, hConsoleOutWr = NULL;
-        if (!CreatePipe(&hConsoleInRd, &m_hConsoleIn_Wr, &saAttr, 0) ||
-            !CreatePipe(&m_hConsoleOut_Rd, &hConsoleOutWr, &saAttr, 0)) {
-            error = "the pipes of the console could not be made";
-            return false;
-        }
-
-        COORD consoleSize = { (SHORT)m_cols, (SHORT)m_rows };
-        HPCON hPC = NULL;
-        HRESULT hr = pfnCreatePseudoConsole(consoleSize, hConsoleInRd, hConsoleOutWr, 0, &hPC);
-        if (FAILED(hr)) {
-            error = "the console of the editor could not be made";
-            CloseHandle(hConsoleInRd);
-            CloseHandle(m_hConsoleIn_Wr);
-            CloseHandle(m_hConsoleOut_Rd);
-            CloseHandle(hConsoleOutWr);
-            CloseHandle(m_hChildStd_IN_Rd);
-            CloseHandle(m_hChildStd_IN_Wr);
-            CloseHandle(m_hChildStd_OUT_Rd);
-            CloseHandle(m_hChildStd_OUT_Wr);
-            return false;
-        }
-        m_hPC = (void*)hPC;
-
-        // The handles that the editor keeps for itself must not travel to
-        // the shell.
-        SetHandleInformation(m_hChildStd_IN_Wr, HANDLE_FLAG_INHERIT, 0);
-        SetHandleInformation(m_hChildStd_OUT_Rd, HANDLE_FLAG_INHERIT, 0);
-        SetHandleInformation(m_hConsoleIn_Wr, HANDLE_FLAG_INHERIT, 0);
-        SetHandleInformation(m_hConsoleOut_Rd, HANDLE_FLAG_INHERIT, 0);
-
-        // Initialize StartupInfoEx
-        STARTUPINFOEXW siEx;
-        ZeroMemory(&siEx, sizeof(siEx));
-        siEx.StartupInfo.cb = sizeof(siEx);
-
-        SIZE_T attrListSize = 0;
-        InitializeProcThreadAttributeList(NULL, 1, 0, &attrListSize);
-        siEx.lpAttributeList = (LPPROC_THREAD_ATTRIBUTE_LIST)HeapAlloc(GetProcessHeap(), 0, attrListSize);
-        if (!siEx.lpAttributeList ||
-            !InitializeProcThreadAttributeList(siEx.lpAttributeList, 1, 0, &attrListSize)) {
-            error = "the console of the editor could not be made";
-            if (siEx.lpAttributeList) HeapFree(GetProcessHeap(), 0, siEx.lpAttributeList);
-            auto pfnClosePseudoConsole = (PFNCLOSEPSEUDOCONSOLE)GetProcAddress(hKernel32, "ClosePseudoConsole");
-            if (pfnClosePseudoConsole) pfnClosePseudoConsole((HPCON)m_hPC);
-            m_hPC = NULL;
-            CloseHandle(hConsoleInRd);
-            CloseHandle(m_hConsoleIn_Wr);
-            CloseHandle(m_hConsoleOut_Rd);
-            CloseHandle(hConsoleOutWr);
-            CloseHandle(m_hChildStd_IN_Rd);
-            CloseHandle(m_hChildStd_IN_Wr);
-            CloseHandle(m_hChildStd_OUT_Rd);
-            CloseHandle(m_hChildStd_OUT_Wr);
-            return false;
-        }
-
-        UpdateProcThreadAttribute(siEx.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, hPC, sizeof(HPCON), NULL, NULL);
-
-        // The shell is given the pipes of its words and the console of the
-        // editor.
-        siEx.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
-        siEx.StartupInfo.hStdInput = m_hChildStd_IN_Rd;
-        siEx.StartupInfo.hStdOutput = m_hChildStd_OUT_Wr;
-        siEx.StartupInfo.hStdError = m_hChildStd_OUT_Wr;
-
-        PROCESS_INFORMATION piProcInfo;
-        ZeroMemory(&piProcInfo, sizeof(piProcInfo));
+        STARTUPINFOW si;
+        ZeroMemory(&si, sizeof(si));
+        si.cb = sizeof(si);
+        si.dwFlags |= STARTF_USESTDHANDLES;
+        si.hStdInput = hInRd;
+        si.hStdOutput = hOutWr;
+        si.hStdError = hOutWr;
 
         // The room of the command has to hold the whole path of the shell:
         // windows writes that path into the room of the command.
@@ -194,39 +127,32 @@ namespace vrutti::core::terminal {
         }
         if (!wCwd.empty()) pCwd = wCwd.c_str();
 
+        PROCESS_INFORMATION piProcInfo;
+        ZeroMemory(&piProcInfo, sizeof(piProcInfo));
+
+        // The shell has to inherit the ends of the pipes: they are its own
+        // words.
         BOOL bSuccess = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
-                                       EXTENDED_STARTUPINFO_PRESENT, NULL, pCwd,
-                                       &siEx.StartupInfo, &piProcInfo);
-
-        DeleteProcThreadAttributeList(siEx.lpAttributeList);
-        HeapFree(GetProcessHeap(), 0, siEx.lpAttributeList);
-
-        // The console keeps the ends of its pipes now.
-        CloseHandle(hConsoleInRd);
-        CloseHandle(hConsoleOutWr);
-
+                                       CREATE_UNICODE_ENVIRONMENT, NULL, pCwd,
+                                       &si, &piProcInfo);
         if (!bSuccess) {
             error = "the shell of the editor could not be started";
-            auto pfnClosePseudoConsole = (PFNCLOSEPSEUDOCONSOLE)GetProcAddress(hKernel32, "ClosePseudoConsole");
-            if (pfnClosePseudoConsole) pfnClosePseudoConsole((HPCON)m_hPC);
-            m_hPC = NULL;
-            CloseHandle(m_hChildStd_IN_Rd);
-            CloseHandle(m_hChildStd_IN_Wr);
-            CloseHandle(m_hChildStd_OUT_Rd);
-            CloseHandle(m_hChildStd_OUT_Wr);
-            CloseHandle(m_hConsoleIn_Wr);
-            CloseHandle(m_hConsoleOut_Rd);
+            CloseHandle(hInRd);
+            CloseHandle(hInWr);
+            CloseHandle(hOutRd);
+            CloseHandle(hOutWr);
             return false;
         }
 
+        // The ends of the pipes that the editor keeps are now held in the
+        // members of the class: they stay open as long as the shell lives.
+        m_hIn_Rd = hInRd;
+        m_hIn_Wr = hInWr;
+        m_hOut_Rd = hOutRd;
+        m_hOut_Wr = hOutWr;
+
         m_hProcess = piProcInfo.hProcess;
         CloseHandle(piProcInfo.hThread);
-
-        // The handles of the shell are not needed by the editor anymore.
-        CloseHandle(m_hChildStd_IN_Rd);
-        CloseHandle(m_hChildStd_OUT_Wr);
-        m_hChildStd_IN_Rd = NULL;
-        m_hChildStd_OUT_Wr = NULL;
 
         // Assign to Job Object to ensure child processes are killed when IDE exits or crashes
         m_hJob = CreateJobObject(NULL, NULL);
@@ -266,35 +192,26 @@ namespace vrutti::core::terminal {
             CloseHandle(m_hJob);
             m_hJob = NULL;
         }
-
-        if (m_hPC) {
-            HMODULE hKernel32 = GetModuleHandleW(L"kernel32.dll");
-            if (hKernel32) {
-                auto pfnClosePseudoConsole = (PFNCLOSEPSEUDOCONSOLE)GetProcAddress(hKernel32, "ClosePseudoConsole");
-                if (pfnClosePseudoConsole) pfnClosePseudoConsole((HPCON)m_hPC);
-            }
-            m_hPC = NULL;
-        }
 #endif
 
         // The pipes are closed, so that the reader and the writer do not
         // wait for ever.
 #ifdef _WIN32
-        if (m_hChildStd_IN_Wr) {
-            CloseHandle(m_hChildStd_IN_Wr);
-            m_hChildStd_IN_Wr = NULL;
+        if (m_hIn_Wr) {
+            CloseHandle(m_hIn_Wr);
+            m_hIn_Wr = NULL;
         }
-        if (m_hChildStd_OUT_Rd) {
-            CloseHandle(m_hChildStd_OUT_Rd);
-            m_hChildStd_OUT_Rd = NULL;
+        if (m_hOut_Rd) {
+            CloseHandle(m_hOut_Rd);
+            m_hOut_Rd = NULL;
         }
-        if (m_hConsoleIn_Wr) {
-            CloseHandle(m_hConsoleIn_Wr);
-            m_hConsoleIn_Wr = NULL;
+        if (m_hIn_Rd) {
+            CloseHandle(m_hIn_Rd);
+            m_hIn_Rd = NULL;
         }
-        if (m_hConsoleOut_Rd) {
-            CloseHandle(m_hConsoleOut_Rd);
-            m_hConsoleOut_Rd = NULL;
+        if (m_hOut_Wr) {
+            CloseHandle(m_hOut_Wr);
+            m_hOut_Wr = NULL;
         }
 #endif
 
@@ -308,69 +225,80 @@ namespace vrutti::core::terminal {
 
     void TerminalProcess::writeInput(const std::string& input) {
         if (!m_running || input.empty()) return;
+        const std::string text = withEnterAsLineEnd(input);
         {
             std::lock_guard<std::mutex> lock(m_writeMutex);
-            m_writeQueue.push_back(input);
+            m_writeQueue.push_back(text);
         }
         m_writeSignal.notify_one();
     }
 
+    // The end of a line, the way a shell on the web wants it.
+    //
+    // The page sends the enter key as a carriage return, the way a
+    // terminal on the web does it. A shell that reads a stream of words
+    // ends a line with a line feed: a carriage return on its own is a key
+    // that moves the cursor to the first place of the line, and the shell
+    // waits for ever for the end of the command.
+    std::string TerminalProcess::withEnterAsLineEnd(const std::string& input) {
+        std::string out;
+        out.reserve(input.size());
+        for (size_t i = 0; i < input.size(); ++i) {
+            if (input[i] == '\r') {
+                // A carriage return that is already followed by a line feed
+                // is left alone.
+                if (i + 1 < input.size() && input[i + 1] == '\n') {
+                    out += '\r';
+                    continue;
+                }
+                out += '\n';
+                continue;
+            }
+            out += input[i];
+        }
+        return out;
+    }
+
     void TerminalProcess::resize(int cols, int rows) {
+        // The shell is given plain pipes, so it has no screen of its own to
+        // resize: the page draws the terminal as it is, and the shell
+        // writes its words as they come.
         m_cols = cols;
         m_rows = rows;
-#ifdef _WIN32
-        if (m_hPC) {
-            HMODULE hKernel32 = GetModuleHandleW(L"kernel32.dll");
-            if (hKernel32) {
-                auto pfnResizePseudoConsole = (PFNRESIZEPSEUDOCONSOLE)GetProcAddress(hKernel32, "ResizePseudoConsole");
-                if (pfnResizePseudoConsole) {
-                    COORD size;
-                    size.X = (SHORT)cols;
-                    size.Y = (SHORT)rows;
-                    pfnResizePseudoConsole((HPCON)m_hPC, size);
-                }
-            }
-        }
-#endif
     }
 
     // Reads the words of the shell.
     //
-    // The words come from two places: the pipe of the plain words and the
-    // console of the editor. Both are watched, so that the page gets
-    // everything the shell says.
+    // The words come from the pipe of the shell: the shell writes into it,
+    // and the editor reads what comes out.
     void TerminalProcess::readLoop() {
 #ifdef _WIN32
         while (m_running) {
-            HANDLE handles[2] = { m_hChildStd_OUT_Rd, m_hConsoleOut_Rd };
-
-            if (!handles[0] || !handles[1]) break;
+            HANDLE handle = m_hOut_Rd;
+            if (!handle) break;
 
             // The wait is short, so that the reader notices that the
             // terminal was closed.
-            WaitForMultipleObjects(2, handles, FALSE, 100);
+            WaitForSingleObject(handle, 100);
 
-            for (int i = 0; i < 2; i++) {
-                DWORD available = 0;
-                if (!PeekNamedPipe(handles[i], nullptr, 0, nullptr, &available, nullptr)) {
-                    // The pipe is closed: the shell is gone.
-                    if (i == 0) m_hChildStd_OUT_Rd = nullptr;
-                    else m_hConsoleOut_Rd = nullptr;
-                    continue;
-                }
-                if (available == 0) continue;
-                if (available > 65536) available = 65536;
+            DWORD available = 0;
+            if (!PeekNamedPipe(handle, nullptr, 0, nullptr, &available, nullptr)) {
+                // The pipe is closed: the shell is gone.
+                m_hOut_Rd = nullptr;
+                continue;
+            }
+            if (available == 0) continue;
+            if (available > 65536) available = 65536;
 
-                std::string buffer;
-                buffer.resize(available);
-                DWORD read = 0;
-                if (!ReadFile(handles[i], buffer.data(), available, &read, nullptr)) {
-                    continue;
-                }
-                buffer.resize(read);
-                if (!buffer.empty() && m_outputCallback) {
-                    m_outputCallback(buffer);
-                }
+            std::string buffer;
+            buffer.resize(available);
+            DWORD read = 0;
+            if (!ReadFile(handle, buffer.data(), available, &read, nullptr)) {
+                continue;
+            }
+            buffer.resize(read);
+            if (!buffer.empty() && m_outputCallback) {
+                m_outputCallback(buffer);
             }
         }
 #endif
@@ -395,13 +323,8 @@ namespace vrutti::core::terminal {
             }
 
             DWORD written = 0;
-            if (m_hChildStd_IN_Wr) {
-                WriteFile(m_hChildStd_IN_Wr, text.data(), (DWORD)text.size(), &written, nullptr);
-            }
-            // The console of the editor gets the keys as well, so that the
-            // programs of the console hear them too.
-            if (m_hConsoleIn_Wr) {
-                WriteFile(m_hConsoleIn_Wr, text.data(), (DWORD)text.size(), &written, nullptr);
+            if (m_hIn_Wr) {
+                WriteFile(m_hIn_Wr, text.data(), (DWORD)text.size(), &written, nullptr);
             }
         }
 #endif

@@ -37,6 +37,10 @@ namespace vrutti::core::terminal {
         int m_cols = 120;
         int m_rows = 30;
 
+        // Turns the enter key of the page into the end of a line that the
+        // shell understands.
+        static std::string withEnterAsLineEnd(const std::string& input);
+
         // Reads the words of the shell.
         void readLoop();
 
@@ -55,27 +59,29 @@ namespace vrutti::core::terminal {
         std::deque<std::string> m_writeQueue;
 
 #ifdef _WIN32
-        // The words of the shell.
+        // The pipes of the shell.
         //
         // The shell of windows is a program of the console: it writes with
         // the calls of the console and it reads the keys with them. When it
-        // is given a pipe instead, it writes plain words and reads plain
-        // keys, and it stays alive. The editor holds both ways, so that the
-        // programs of the console and the plain programs both work.
-        HANDLE m_hChildStd_IN_Rd = NULL;   // the shell reads the keys here
-        HANDLE m_hChildStd_IN_Wr = NULL;   // the editor writes the keys here
-        HANDLE m_hChildStd_OUT_Rd = NULL;  // the editor reads the words here
-        HANDLE m_hChildStd_OUT_Wr = NULL;  // the shell writes the words here
-
-        // The console of the editor.
-        HANDLE m_hConsoleIn_Rd = NULL;     // the console reads the keys here
-        HANDLE m_hConsoleIn_Wr = NULL;     // the editor writes the keys here
-        HANDLE m_hConsoleOut_Rd = NULL;    // the editor reads the console here
-        HANDLE m_hConsoleOut_Wr = NULL;    // the console writes here
+        // is given plain pipes instead, it reads the keys as they come and
+        // writes its words as it has them -- a real shell, that runs the
+        // commands of the user.
+        //
+        // The ends of the pipes:
+        //   m_hIn_Rd  -- the shell reads the keys of the user here
+        //   m_hIn_Wr  -- the editor writes the keys of the user here
+        //   m_hOut_Rd -- the editor reads the words of the shell here
+        //   m_hOut_Wr -- the shell writes its words here
+        //
+        // The ends that the editor keeps stay open as long as the shell
+        // lives: the shell needs them.
+        HANDLE m_hIn_Rd = NULL;
+        HANDLE m_hIn_Wr = NULL;
+        HANDLE m_hOut_Rd = NULL;
+        HANDLE m_hOut_Wr = NULL;
 
         HANDLE m_hProcess = NULL;
         HANDLE m_hJob = NULL;
-        void* m_hPC = NULL; // HPCON type-erased
 #endif
     };
 

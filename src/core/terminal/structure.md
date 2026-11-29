@@ -6,7 +6,7 @@ Native PTY (Pseudo-Terminal) broker for the integrated terminal. Uses ConPTY on 
 ## Files
 - **ReplProcess.cpp**: Implementation of the ReplProcess component.
 - **ReplProcess.h**: Header for the ReplProcess component.
-- **TerminalProcess.cpp**: Typedefs for dynamically loading ConPTY APIs
+- **TerminalProcess.cpp**: Implementation of the TerminalProcess component.
 - **TerminalProcess.h**: Header for the TerminalProcess component.
 - **TODO.md**: Open questions and planned work for this folder.
 

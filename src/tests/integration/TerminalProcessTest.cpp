@@ -88,7 +88,11 @@ void runTerminalProcessTest() {
         check(spoke, "the shell writes its prompt");
 
         // A command that is typed into the terminal is answered by it.
-        terminal.writeInput("echo vrutti-terminal-works\r");
+        //
+        // The end of a line is a line feed: a carriage return on its own is
+        // a key that moves the cursor to the first place of the line, and
+        // the shell waits for ever for the end of the command.
+        terminal.writeInput("echo vrutti-terminal-works\n");
         const bool answered = waitFor(output, "vrutti-terminal-works", 20);
         check(answered, "the shell answers a command that is typed into the terminal");
 
@@ -102,7 +106,7 @@ void runTerminalProcessTest() {
         // The editor sets its own folder to the place of the program. The
         // shell of the user starts in the root of the drive of the system
         // when no folder is opened.
-        terminal.writeInput("echo vrutti-terminal-folder\r");
+        terminal.writeInput("echo vrutti-terminal-folder\n");
         waitFor(output, "vrutti-terminal-folder", 20);
         std::string systemDrive;
         const char* drive = std::getenv("SystemDrive");
