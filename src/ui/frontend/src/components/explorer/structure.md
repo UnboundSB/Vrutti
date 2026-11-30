@@ -1,7 +1,7 @@
 # explorer (src/ui/frontend/src/components/explorer/)
 
 ## Purpose
-File explorer component: tree view of workspace folders, file operations (open, rename, delete, new file).
+The tree of the files: the folder that is open, and the files in it.
 
 ## Files
 - **explorerModel.ts**: The `ExplorerItem` module.
