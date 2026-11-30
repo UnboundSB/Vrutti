@@ -1,37 +1,45 @@
 # Vrutti IDE — src/ui/frontend/src/core/ TODO
 
-**Scope:** `vrutti_ide/src/ui/frontend/src/core/` only. Parent `vrutti/` never touched.
+**Scope:** `vrutti_ide/src/ui/frontend/src/core/` only. Parent `vrutti/`
+never touched.
 
 ## Purpose
-Frontend core: contribution registry, core contributions, and service layer. The `Registry.ts` is Vrutti's hand-rolled contribution system (modeled loosely on VS Code contributions).
+The heart of the page: the registry of what is there, the contributions of
+the core, and the messages of the user.
 
 ## Files
-| File | Purpose | Status |
-|------|---------|--------|
-| `Registry.ts` | Contribution registry (activitybar, views, panels, menus, commands, etc.) | Present |
-| `core-contributions.ts` | Built-in contribution registrations | Present |
-| `structure.md` | Directory docs | Present |
+| File | What it does | State |
+|------|--------------|-------|
+| `Registry.ts` | What the extensions and the core have given to the page | Real |
+| `core-contributions.ts` | The commands, the menus and the keys of the core | Real |
+| `dialogs.ts` | The messages of the user | Real |
+| `bridge.ts` | The small bridge to the window | Real |
+
+## What works
+- The registry holds the commands, the menus and the views that the
+  extensions and the core have given. The menu, the editor and the source
+  control read from it.
+- The contributions of the core are in one file: the commands of the menu
+  and of the keys are in one place, and the page does not have to know
+  about them one by one.
+- The messages of the user are in one place, so that every message of the
+  editor looks the same.
 
 ## Tasks (Priority Order)
-- [ ] **REG1.** Audit `Registry.ts` for all contribution types: activitybar, views, panel, statusbar, menus, commands, keybindings, configurations, editors, quickpick.
-- [ ] **REG2.** Add `when` clause / contextkey support for conditional contributions.
-- [ ] **REG3.** Wire `Registry.ts` to C++ `CommandHandlerService` via IPC for command execution.
-- [ ] **REG4.** Add keybinding resolution (parse key chords, match to commands).
-- [ ] **REG5.** Add `ConfigurationSchema` contributions (settings schema from C++).
-- [ ] **REG6.** Add `EditorProvider` contributions (file extension → editor component).
 
-## Services Layer (NEW)
-| File | Purpose |
-|------|---------|
-| `services/ipc-client.ts` | Frontend IPC client (send/receive) |
-| `services/theme-service.ts` | Theme application |
-| `services/settings-service.ts` | Settings via IPC |
-
-- [ ] **SRV1.** Build `services/ipc-client.ts` — typed IPC request/response with promises.
-- [ ] **SRV2.** Build `services/theme-service.ts` — apply CSS variables from C++ themes.
-- [ ] **SRV3.** Build `services/settings-service.ts` — get/set settings via IPC.
+- [ ] **COR1.** Let the registry be given a thing while the page is open.
+      The core tells the page about an extension that is installed after
+      the start-up, and the page has to be able to take the new commands
+      and the new views.
+- [ ] **COR2.** Say what the registry holds and what it is for. The file is
+      the one that every part of the page uses, and it has no description
+      of itself.
+- [ ] **COR3.** Let the page answer the messages of the core. The core
+      writes `window/showMessage` to the page and nothing listens for it.
+- [ ] **COR4.** Make the messages of the user come from the core. The
+      messages of the page are made in the page; the core has its own.
 
 ## Related
-- `src/ui/frontend/src/main.ts` — uses Registry
-- `src/ui/frontend/src/components/layout/TODO.md` — layout parts register here
-- `src/core/commands/TODO.md` — backend command registry
+- `src/ui/frontend/src/components/TODO.md` — the parts that read the registry
+- `src/core/ipc/TODO.md` — the messages that come from the core
+- `src/ui/frontend/src/TODO.md` — the root of the page
