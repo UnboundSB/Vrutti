@@ -22,11 +22,17 @@ here.
 
 ### The numbers
 
+The numbers of the windows column were measured in this round, by running
+the suites and counting the checks of each one. The numbers of the linux
+column are from the round before: the container was not running in this
+round, so the suite that was added -- `TerminalPaletteTest` -- and the two
+extra checks of `TerminalProcessTest` have not been run there yet.
+
 | | Windows | Linux (container) |
 |---|---|---|
-| Suites of the tests | 20 | 20 |
-| Suites that passed | 20 | 20 |
-| Checks inside the suites | 531 | 531 |
+| Suites of the tests | 21 | 20 |
+| Suites that passed | 21 | 20 |
+| Checks inside the suites | 553 | 531 |
 | Checks that failed | 0 | 0 |
 
 ---
@@ -50,11 +56,12 @@ here.
 | `WindowBridgeTest` | the bindings of the window answer what the page asks | 25 |
 | `SearchPluginTest` | the search finds files and words, and runs no shell of its own | 11 |
 | `ProcessRunnerTest` | a program is run without a shell, in the folder it was given, and is stopped when it takes too long | 21 |
-| `TerminalProcessTest` | the terminal is a real shell: it writes its prompt, it answers a command, it starts in the right folder | 5 |
+| `TerminalProcessTest` | the terminal is a real shell: it writes its prompt, it answers a command, it writes the colours of the shell, it takes the size that was asked for, it starts in the right folder | 7 |
 | `WorkspaceStateTest` | the state of the workspace: the folder, its name, closing it | 11 |
 | `ThemeSettingsTest` | the choice of the theme and of the icons survives a restart | 10 |
 | `ExtensionNlsTest` | the words of the extensions are in the language of the user | 22 |
 | `WebviewServiceTest` | an extension may show a view of its own | 28 |
+| `TerminalPaletteTest` | the terminal takes the colours of the theme that is chosen: the background, the foreground, the cursor, the selection and the sixteen colours of the terminal | 20 |
 
 ---
 
@@ -71,7 +78,9 @@ here.
 | **The themes** | the built-in ones, the ones of the extensions, the chains of `include`, the mapping to the colours of the page | `ThemeServiceTest` | works |
 | **The icons of a theme** | the icons of the kinds of files and of the folders | `ThemeServiceTest` | works |
 | **The choice of the theme survives a restart** | the choice is written in the settings of the user, not in a cache | `ThemeSettingsTest` | works |
-| **The terminal** | a real shell, the words of the user, the folder that is open | `TerminalProcessTest` on both systems | works, with the limit below |
+| **The terminal** | a real shell, the words of the user, the folder that is open | `TerminalProcessTest` on both systems | works |
+| **The terminal takes the colours of the theme** | the palette of the theme is worked out in the core and given to the page; the terminal is drawn in it | `TerminalPaletteTest`, and the terminal of the editor on windows | works |
+| **The shell of the terminal writes its colours on windows** | the shell is a real console of windows and its escape codes come through the pipe of the terminal | `TerminalProcessTest` (the check of the colours) | works |
 | **The panel** | the buttons of the panel, the panel that takes the room | the page is built and the panel has its own buttons; the button of the panel sends `maximize-panel` and the page changes the class of the panel | works (by the code and the build, not by a click in this round) |
 | **The search** | the files and the words of the folder, with `ripgrep` | `SearchPluginTest` | works |
 | **The files** | read, write, create, delete, rename, the paths that stay inside the folder | `ExthostFileSystemTest`, `CoreHardeningTest` | works |
@@ -103,6 +112,7 @@ here.
 | **An extension that is removed** | its theme and its icons are taken away with it, and the built-in ones are used again | works |
 | **A theme file that cannot be parsed** | the built-in theme is used, the editor says which one | works |
 | **A theme whose chain of `include` is broken** | the chain is resolved, the colours are mapped | works |
+| **A theme that names no colour for the terminal** | the palette is worked out from the colours of the editor; every colour of the terminal can be read against the background | works |
 | **A tree of folders with a name of a shell** | the path that is built stays inside the folder | works |
 | **The editor is started from another folder** | the page, the themes and the plugins are found by the place of the program | works |
 | **Two editors at the same time** | the name of the pipe of the host has the number of the process in it, so they never share it | works |
@@ -116,11 +126,13 @@ are the places where the editor is less than it wants to be.
 
 | | |
 |---|---|
-| **The colours of the terminal on windows** | the terminal of the editor is a pipe on windows, and a pipe has no colours. In the container the terminal is a console of the system, and the colours of the shell are there. The shell is a real shell on both systems: it answers every command. |
+| **The page has no suite of its own** | the panel that takes the room, the buttons of the terminal, the graph of git and the rest of the page are checked by the build and by reading the code, not by a suite of the tests. They are the parts that are seen and not measured. |
+| **A letter outside Latin-1 cannot be typed in the terminal** | the page encodes the input of the terminal with `btoa`, which throws on any character above U+00FF. The shell itself is fine; it is the way the keystrokes are sent that is not. |
+| **The answers of thirty calls of the protocol do not come back** | the core carries the commands, the configuration and the state of the terminal to the page, and tells the host that the call succeeded whatever the page does with it. |
+| **The methods of the protocol that the core does not answer** | 96 of 516 are answered by the core. The other 420 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
+| **The code of an extension is put into the page** | the style and the code of an extension go into the document of the page. They have to go into a frame of their own. |
 | **The window of the container** | the editor is a program with a window. Without a screen of the host the image makes a virtual one with Xvfb: the editor starts and keeps running, and nobody sees it. On windows a server of X11 (VcXsrv) has to be running to see the window. |
 | **The bundle of the extension host** | it is not in the repository: it is built from the upstream tree with `npm run build:exthost`. Without it the editor runs, and no extension is loaded. |
-| **The methods of the protocol that the core does not answer** | 96 of 516 are answered by the core. The other 420 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
-| **The parts of the page that have no suite** | the panel that takes the room, the buttons of the terminal, the graph of git and the rest of the page are checked by the build and by reading the code, not by a suite of the tests. They are the parts that are seen and not measured. |
 | **The installer** | `package_release.ps1` makes the portable zip. The installer of the releases is made by `build_installer.ps1`, which needs Inno Setup; it was not made in this round. |
 
 ---
@@ -176,4 +188,16 @@ container.
 ```powershell
 ctest --test-dir build --output-on-failure     # the suites
 cd src/ui/frontend; npm run build              # the page of the editor
+
+# the four checks of the generators
+python scripts/generate_structure_docs.py --check
+python scripts/generate_error_codes.py --check
+python scripts/generate_proxy_ids.py --check
+python scripts/generate_exthost_fallbacks.py --check
+
+# what the core answers of the protocol
+python scripts/audit_exthost_handlers.py
+
+# an extension in the real host
+node scripts/test_exthost_activation.js
 ```
