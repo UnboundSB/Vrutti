@@ -46,9 +46,12 @@ current state:
 ```
 upstream shapes:   87
 upstream methods:  516
-handled:            87
-missing:           429
+answered:           96
+missing:           420
 ```
+
+Of the 96 that are answered: 24 do the work in the core, 30 carry the call
+to the page, and 42 answer with a fixed value.
 
 A missing call is a missing feature, not a failure -- but it is a gap, and
 the gap is the backlog.
@@ -69,17 +72,22 @@ Priority order, by how likely an extension is to use them:
 | - | ----- | --- | ----- |
 | 1 | `MainThreadDocuments` | Opening, editing and saving the documents an extension works on. Without it no extension can do anything with a file. | done |
 | 2 | `MainThreadFileSystem` | Reading and writing files. | done |
-| 3 | `MainThreadEditor` | The visible state of an editor: selections, visible ranges. | |
-| 4 | `MainThreadLanguages` | Diagnostics, tokenization, the language of a document. | |
-| 5 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. | |
-| 6 | `MainThreadTerminal` | Terminal creation and shell integration. | |
-| 7 | `MainThreadTask` | Task providers and execution. | |
-| 8 | `MainThreadQuickInput` | Input boxes and pickers. | |
-| 9 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. | |
-| 10 | `MainThreadDebugService` | Debug adapters. | |
-| 11 | `MainThreadSearch` | File and text search providers. | |
-| 12 | `MainThreadWebview` | Webview panels and views. | |
-| 13 | `MainThreadConsole` | The output channel of an extension. | |
+| 3 | `MainThreadWebviewViews`, `MainThreadWebviews` | The views of an extension: the words of the page, the title, the badge, the messages. | done |
+| 4 | `MainThreadEditor` | The visible state of an editor: selections, visible ranges. | |
+| 5 | `MainThreadLanguages` | Diagnostics, tokenization, the language of a document. | |
+| 6 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. | |
+| 7 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page; the shell itself is made by the compositor and not through the host. | |
+| 8 | `MainThreadTask` | Task providers and execution. | |
+| 9 | `MainThreadQuickInput` | Input boxes and pickers. | |
+| 10 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. | |
+| 11 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. | |
+| 12 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`plugins/search/`), but the extension host cannot use it. | |
+| 13 | `MainThreadWebviewPanels` | The panels of an extension, as opposed to the views. | |
+| 14 | `MainThreadConsole` | The output channel of an extension. | |
+
+Seventy shapes have no handler at all; they carry the other 410 methods and
+are answered by the generated fallback table. Their names are in
+`src/core/ipc/TODO.md`.
 
 The shapes that belong to features Vrutti does not have -- chat, agents,
 embeddings, browsers, authentication, notebooks -- stay on the fallback
@@ -170,9 +178,16 @@ the wake-up from the answer of the delta, never before it.
 
 * Every request that the core sends to the extension host gets a timeout.
   A promise that never settles is a memory leak and a wedged extension.
+  **Done.**
 * The reply to a request that was cancelled is dropped, not delivered.
-* The terminal shuts down without a deadlock.
-* The settings writer does not block the caller.
+  **Not done.**
+* The terminal shuts down without a deadlock. **Done:** the child of the
+  terminal used to take the handles of the parent with it, so the shell
+  wrote into the console of the editor and not into the pipe, and the wait
+  for the shell to go away never ended. The child is started with its own
+  handles and without inheriting anything; the test of the terminal stops
+  the shell and finishes in under two seconds.
+* The settings writer does not block the caller. **Done.**
 
 ---
 
@@ -258,12 +273,16 @@ Every hole that was found was closed, and every fix has a test.
 | The arguments of the calls of the page were read with the reader of a message of the bridge, which asks for two things. A call that gives one thing was read as nothing at all: the explorer, the creation of a file, the renaming, the removal of a file and the source control stopped working without a word. | The two readers are apart. The bindings read their arguments with the tested helpers, and a harness reads the source of the window and says so when a binding uses the wrong reader. | `core/ipc/BridgeProtocol.cpp`, `ui/compositor/Window.cpp` |
 | The source control asked git through a shell: `cmd.exe /c "cd /d \"C:\work\" && git status 2>&1"`. A shell does not know what a backslash in front of a quote means, so the folder came out as `\"C:\work\"` and every question of the source control failed with "the filename, directory name, or volume label syntax is incorrect". | The question is split into the program and its arguments, git is run without a shell, and the folder of the workspace is given to the program by the system itself. Only git may be run that way. | `core/utils/ProcessRunner.cpp`, `ui/compositor/Window.cpp` |
 | A program that was stopped left its children behind. The children kept the pipe of the text open, and the editor waited for a reader that was never going to come: a program that hung held the editor for a minute. | The program is put in a job of its own (a group of its own on the other systems), so that stopping it stops everything it started, and the reader is asked to stop when it is done. | `core/utils/ProcessRunner.cpp` |
+| The shell of the terminal on windows took the handles of the editor with it, so it wrote its prompt and its colours into the console of the editor and not into the pipe of the terminal. The wait for the shell to go away then never ended, and the test of the terminal took 86 seconds. | The child is started with its own handles and without inheriting anything, and the handles of the pipe are not inheritable. The shell writes its prompt, its colours and its answers into the pipe, and the test finishes in under two seconds. | `core/terminal/TerminalProcess.cpp` |
 
 The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
 
 ---
 
 ## How it is verified
+
+Twenty-one suites, 553 checks. The whole run takes about twenty-four
+seconds.
 
 | Check | Command |
 | ----- | ------- |
@@ -273,13 +292,19 @@ The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
 | The error code registry is in sync | `python scripts/generate_error_codes.py --check` |
 | Every folder is documented | `python scripts/generate_structure_docs.py --check` |
 | The extension host activates | `node scripts/test_exthost_activation.js` |
-| The JSON layer is correct | `build/test_json.exe` |
+| The JSON layer is correct | `build/vrutti_json_fuzz_test.exe` |
 | The theme service is correct | `build/vrutti_theme_test.exe` |
+| The choice of the theme is remembered | `build/vrutti_theme_settings_test.exe` |
+| The terminal takes the colours of the theme | `build/vrutti_terminal_palette_test.exe` |
+| The terminal is a real shell | `build/vrutti_terminal_process_test.exe` |
 | The file system surface is correct | `build/vrutti_exthost_fs_test.exe` |
 | The document surface is correct | `build/vrutti_documents_test.exe` |
+| The folder that is open is kept | `build/vrutti_workspace_state_test.exe` |
 | The installation of an extension is safe | `build/vrutti_installer_test.exe` |
 | An installed extension reaches the host | `build/vrutti_install_protocol_test.exe` |
 | An installed extension really runs | `build/vrutti_install_e2e_test.exe` |
+| The words of an extension are found | `build/vrutti_extension_nls_test.exe` |
+| The views of an extension work | `build/vrutti_webview_service_test.exe` |
 | The JSON layer holds against hostile input | `build/vrutti_json_fuzz_test.exe` |
 | The pipe holds against hostile input | `build/vrutti_ipc_fuzz_test.exe` |
 | The parts that hold data hold against hostile input | `build/vrutti_core_hardening_test.exe` |
