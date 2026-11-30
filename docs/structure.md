@@ -13,4 +13,4 @@ Project documentation: architecture notes, compatibility notes and design record
 - **VERIFICATION.md**: Documentation for VERIFICATION.
 
 ## Child Directories
-- **images/**: The artwork of the project: the banner, the product mockup and the diagrams
+- **images/**: The artwork of the editor: the banner, the picture of the workbench and the
