@@ -3,42 +3,47 @@
 **Scope:** `vrutti_ide/src/plugins/search/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Native C++ search plugin: ultra-fast regex and plain-text codebase scanning without external dependencies (uses ripgrep binary).
+The search of the editor: the words in the files, the names of the files,
+and the change of all of them at once.
 
 ## Files
-| File | Purpose | Status |
-|------|---------|--------|
-| `SearchPlugin.cpp/.h` | Search plugin implementation | Present |
-| `structure.md` | Directory docs | Present |
+| File | What it does | State |
+|------|--------------|-------|
+| `SearchPlugin.h` | The interface of the plugin, the options and the answers | Real |
+| `SearchPlugin.cpp` | The search itself, with ripgrep | Real |
+
+## What works
+- `executeCommand("search")` reads the options -- the words, the folder,
+  whether the case matters, whether the word is whole, whether it is a
+  regular expression -- and answers with `{"files":[],"folders":[],"words":[]}`.
+- The words are searched with `rg --json`, and the pattern is written to a
+  file of its own that is made for it, so that a pattern that has a quote in
+  it is not a shell word.
+- `rg` is started without a shell. The folder of the search is given to the
+  program by the system itself.
+- The answers are cut: 32 MB of output, 20 000 matches, 120 seconds. The
+  replacement is written to a file of its own and then put in place, so a
+  reader never sees half of a file.
+- `SearchPluginTest.cpp` drives the plugin the way the window drives it.
 
 ## Tasks (Priority Order)
-- [x] **SRC1.** Implement `SearchPlugin::executeCommand("search", payload)` with query, path, regex flag.
-- [x] **SRC2.** Call `bin/rg.exe` (ripgrep) for actual scanning; parse results.
-- [x] **SRC3.** Return results as JSON (file, line, match text).
-- [ ] **SRC4.** Add search cancellation (CancellationToken).
-- [ ] **SRC5.** Add search result pagination for large codebases.
 
-## Hardening
-- [x] The search program is started **without a shell**: every name of a file
-      or of a folder is an argument of the program, never a part of a
-      command. A folder whose name holds a quote or a semicolon cannot run
-      a command of its own.
-- [x] The pattern is written into a file of its own that is made with the
-      flag that says that it may not exist, and that belongs to the user
-      alone.
-- [x] The text of the program, the number of the matches and the number of
-      the files have a limit. A file that is too big is left alone by a
-      replace.
-- [x] A pattern that the engine of the regular expressions refuses is
-      caught: the file is left as it was and the plugin keeps answering.
-- [x] A replace writes the new text into a file of its own and that file
-      takes the place of the old one, so a file that is half written cannot
-      be left behind.
-- [x] The program is stopped when it takes too long.
-
-The proof is `src/tests/integration/SearchPluginTest.cpp`.
+- [x] **SRC1.** Read the options of the search.
+- [x] **SRC2.** Run `rg` without a shell.
+- [x] **SRC3.** Answer in the shape the page expects.
+- [ ] **SRC4.** Let the search be called off. The plugin has no token of
+      cancellation, so a search that found what it was looking for in a
+      large tree still runs to the end.
+- [ ] **SRC5.** Give the results in pages. The cut at 20 000 matches is
+      silent: the user is told that there are no more results.
+- [ ] **SRC6.** Answer the call that lists the files of a folder. The
+      plugin can do it, and the page does not ask for it yet.
+- [ ] **SRC7.** Say what happens when `rg` is not there. The plugin has to
+      tell the user that the search cannot be done, and not show an empty
+      list as though the folder had nothing in it.
 
 ## Related
-- `bin/TODO.md` — ripgrep binary
-- `src/ui/frontend/src/components/vrutti-search.ts` — frontend consumer
-- `src/core/concurrency/TODO.md` — cancellation support
+- `src/plugins/TODO.md` — the plugins of the core
+- `src/ui/frontend/src/components/vrutti-search.ts` — the page of the search
+- `src/tests/integration/SearchPluginTest.cpp` — the proof
+- `ripgrep/TODO.md` — the program the search uses
