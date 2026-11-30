@@ -3,32 +3,52 @@
 **Scope:** `vrutti_ide/docs/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Architectural documentation: single source of truth. Consolidates scattered docs from root.
+The documents of the editor: what it is made of, what it does, and what is
+still open.
 
-## Planned Files
-| File | Purpose |
-|------|---------|
-| `HANDOFF.md` | The prompt for the next session: the mission, the constraints, the state, the queue, the commands and the gotchas |
-| `BACKEND_HARDENING.md` | The prioritized plan that makes the backend airtight, and the verification table |
-| `EXTENSION_COMPATIBILITY.md` | The extension contract and the plan to satisfy it |
-| `architecture.md` | Full VS Code architecture comparison (Mermaid) — moved from root |
-| `system-architecture.md` | System architecture manifest — moved from root |
-| `problem.md` | Known issues and security vulnerabilities — moved from root |
-| `tasks.md` | Release roadmap — moved from root |
-| `api-contract.md` | IPC JSON-RPC method contract |
-| `component-model.md` | UI component model (Lit + C++ plugins) |
-| `release-process.md` | How to cut a release |
-| `images/` | The artwork of the README: the hero banner, the workbench mockup and the diagrams |
+## Files
+| File | What it does | State |
+|------|--------------|-------|
+| `VERIFICATION.md` | The sweep of every part of the editor, and the proof of each | Real |
+| `HANDOFF.md` | What the next one has to do, and the traps to avoid | Real |
+| `BACKEND_HARDENING.md` | The plan that makes the core airtight, and the table of the proofs | Real |
+| `EXTENSION_COMPATIBILITY.md` | The contract of the extensions and the plan to keep it | Real |
+| `component-model.md` | How the parts of the page and the plugins of the core fit together | Real |
+| `DOCKER.md` | The container | Real |
+| `images/` | The artwork of the readme | Real |
+
+## What works
+- `VERIFICATION.md` says, part by part, what is there and what is not, with
+  the test that proves each claim.
+- `HANDOFF.md` is enough to carry on without reading the code: the mission,
+  the rules, the state, the queue, the commands and the traps.
+- `BACKEND_HARDENING.md` has the plan of the hardening of the core and the
+  table that says what each hole was and what it is now.
 
 ## Tasks (Priority Order)
-- [x] **DOC0.** Write `HANDOFF.md` — the next session can continue from it alone.
-- [ ] **DOC1.** Move `architecture.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`, `task.md`, `tasks.md`, `summary.md`, `structure.md` from root into `docs/` (or link to them).
-- [ ] **DOC2.** Write `api-contract.md` — definitive IPC method catalog.
-- [x] **DOC3.** Write `component-model.md` — how Lit components and C++ plugins interact.
-- [ ] **DOC4.** Write `release-process.md` — release checklist and versioning.
-- [ ] **DOC5.** Keep `docs/` in sync with code changes (update docs when architecture changes).
+
+- [ ] **DOC1.** Put the documents of the root into one place. The root
+      holds `architecture.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`,
+      `task.md`, `tasks.md`, `summary.md` and `repor.md`. Seven files, each
+      of which describes the editor, each of which says something different.
+- [ ] **DOC2.** Write `api-contract.md`: the catalogue of the methods of the
+      IPC, with the direction of each one and the shape of its parameters.
+      The router in C++ holds the names of the 96 methods it answers and
+      the list of the shapes it does not is in `src/core/ipc/TODO.md`.
+- [ ] **DOC3.** Write `release-process.md`: what has to be done to cut a
+      release, and where the version lives. The version is in four places
+      today and they do not agree.
+- [ ] **DOC4.** Keep the documents in step with the code. The numbers in
+      `VERIFICATION.md` -- the suites, the checks, the handlers -- are
+      written by hand and go stale.
+- [ ] **DOC5.** Write down what the numbers mean, so that the next person
+      can measure them again. `VERIFICATION.md` says 553 checks over 21
+      suites; it does not say how they were counted.
+- [ ] **DOC6.** Say which of the documents is the truth about the
+      architecture. `architecture.md` at the root and `component-model.md`
+      here both describe the shape of the editor.
 
 ## Related
-- `architecture.md` (root) — current architecture doc
-- `scripts/TODO.md` — `gen_docs.ps1` can generate docs from source
-- `../README.md` — the front page, with the artwork of `images/`
+- `docs/images/TODO.md` — the artwork
+- `scripts/TODO.md` — the generators that keep the documents in step
+- `src/core/ipc/TODO.md` — the protocol and the backlog of the shapes
