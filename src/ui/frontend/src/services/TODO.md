@@ -1,31 +1,40 @@
 # Vrutti IDE — src/ui/frontend/src/services/ TODO
 
-**Scope:** `vrutti_ide/src/ui/frontend/src/services/` only. Parent `vrutti/` never touched.
+**Scope:** `vrutti_ide/src/ui/frontend/src/services/` only. Parent `vrutti/`
+never touched.
 
 ## Purpose
-Frontend service layer: typed IPC clients, theme service, settings service. Abstracts the raw WebView2 IPC into clean service APIs for components.
+The plan was to hold here the services of the page: the one that talks to
+the core, the one that keeps the state of the page, and the one that keeps
+the state of the user.
 
-## Why This Exists
-Components currently call `window.sendIpcMessage` and `window.vrutti*` directly. This directory centralizes IPC into typed services, making the frontend easier to maintain and test.
+## Files
+The folder has no source yet. It holds this TODO and the structure of it.
 
-## Planned Files
-| File | Purpose |
-|------|---------|
-| `ipc-client.ts` | Typed IPC request/response |
-| `theme-service.ts` | Theme application |
-| `settings-service.ts` | Settings via IPC |
-| `command-service.ts` | Command execution via IPC |
-| `workspace-service.ts` | Workspace queries via IPC |
+## Where the work of the plan is today
+- The one that talks to the core is `src/ui/frontend/src/core/bridge.ts`
+  and the `dom-bridge.ts` next to the root.
+- The one that keeps the state of the user is spread over the page: the
+  theme in `ThemeBridge.ts`, the name of the user in `main.ts`, the icon
+  theme in `ThemeBridge.ts` -- all three in the storage of the browser.
+- The one that keeps the state of the page is `core/Registry.ts`, which is
+  a registry of contributions and not a store of state.
 
 ## Tasks (Priority Order)
-- [ ] **SV1.** Implement `ipc-client.ts` — `sendRequest(method, params)` returns Promise; `sendNotification(method, params)` fire-and-forget.
-- [ ] **SV2.** Implement `theme-service.ts` — `setTheme(name)` sends IPC, applies CSS variables.
-- [ ] **SV3.** Implement `settings-service.ts` — `get(key)`, `set(key, value)` via IPC.
-- [ ] **SV4.** Implement `command-service.ts` — `execute(id, args)` via IPC.
-- [ ] **SV5.** Implement `workspace-service.ts` — `getFolders()`, `addFolder(path)` via IPC.
-- [ ] **SV6.** All services handle connection loss gracefully (reconnect, queue pending requests).
+
+- [ ] **SVC1.** Decide whether this folder is wanted. The page has no
+      layer of services today, and the parts that talk to the core do it
+      through `(window as any).vrutti…`, which is neither typed nor
+      checked.
+- [ ] **SVC2.** If it is wanted, write the one that talks to the core, with
+      the shape of each of the forty-eight bindings, so that a name that is
+      wrong is caught when the page is built and not when the user clicks.
+- [ ] **SVC3.** If it is wanted, write the one that keeps the state of the
+      user, and let it keep the settings in the core rather than in the
+      storage of the browser.
+- [ ] **SVC4.** If it is wanted, write the one that keeps the state of the
+      page, so that the parts do not each keep their own.
 
 ## Related
-- `src/ui/frontend/src/core/Registry.ts` — services register contributions
-- `src/core/ipc/TODO.md` — C++ IPC protocol
-- `src/ext/protocols/TODO.md` — shared protocol definitions
+- `src/ui/frontend/src/core/TODO.md` — the registry and the dialogs
+- `src/ui/frontend/src/TODO.md` — the root of the page
