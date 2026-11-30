@@ -20,5 +20,5 @@ The renderer sources: the workbench components, the services and the entry point
 
 ## Child Directories
 - **components/**: The renderer components.
-- **core/**: Frontend core: contribution registry, core contributions, and service layer. The `Registry.ts` is Vrutti's hand-rolled contribution system (modeled loosely on...
+- **core/**: The heart of the page: the registry of what is there, the contributions of
 - **services/**: The renderer services: the bridge to the core, the theme applier and the workspace model.
