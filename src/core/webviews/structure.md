@@ -1,9 +1,10 @@
 # webviews (src/core/webviews/)
 
 ## Purpose
-The webviews part of Vrutti.
+The views of the extensions: the slots of the editor that an extension fills
 
 ## Files
+- **TODO.md**: Open questions and planned work for this folder.
 - **WebviewService.cpp**: Implementation of the WebviewService component.
 - **WebviewService.h**: Header for the WebviewService component.
 
