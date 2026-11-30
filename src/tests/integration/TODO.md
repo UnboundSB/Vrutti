@@ -52,6 +52,13 @@ runs them one by one.
 - [x] **INT4.** The terminal is proved by `TerminalProcessTest.cpp`: a real
       shell is started, a command is typed into it, and the answer is
       waited for.
+- [x] **INT4b.** The race of the colours of the shell is closed. The test
+      waited for the word "vrutti-red", and the echo of the command holds
+      that word too, so the test could look at the echo and not at the
+      answer: it failed once in about eight runs. The test now waits for
+      the escape of the red, which only the answer can hold, and it finds
+      the word after the escape, because the console of windows breaks the
+      line where it is full. Forty runs in a row pass.
 - [x] **INT8.** The parser of the core is proved by `JsonFuzzTest.cpp`:
       random text, text that is cut off, nesting that goes too deep, and the
       writer of the core.
