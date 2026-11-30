@@ -47,7 +47,7 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 ## Child Directories
 - **.agents/**: Instructions for the coding agents that work on this repository.
 - **bin/**: Executables that ship with the application and are used at runtime.
-- **docker/**: The docker module.
+- **docker/**: The entry point of the editor in the container.
 - **docs/**: Project documentation: architecture notes, compatibility notes and design records.
 - **logos/**: Brand assets: the logos and the icons of the application.
 - **scripts/**: Build, generation and test scripts used by the development workflow.
