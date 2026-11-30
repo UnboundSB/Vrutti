@@ -3,30 +3,44 @@
 **Scope:** `vrutti_ide/src/ui/frontend/src/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Frontend source: Lit components, core registry, theme bridge, DOM bridge, and main app.
+The source of the page.
 
-## Directory Inventory
-| Dir | Purpose | Status |
-|-----|---------|--------|
-| `components/` | Lit web components (editor, sidebar, terminal, etc.) | Mixed |
-| `core/` | Registry, core-contributions | Present |
-| `main.ts` | VruttiApp Lit element + entry | Present |
-| `dom-bridge.ts` | DOM proxy for extension compatibility | Present |
-| `ThemeBridge.ts` | Theme application bridge | Present |
-| `shared-styles.ts` | Global CSS variables | Present |
-| `globalHover.ts` | Hover styles | Present |
+## Files
+| File | What it does | State |
+|------|--------------|-------|
+| `main.ts` | The root of the page: the commands, the keys, the menus | Real |
+| `ThemeBridge.ts` | Puts the colours of the theme on the page | Real |
+| `dom-bridge.ts` | The other way into the page | Real |
+| `globalHover.ts` | The style of the thing under the mouse | Real |
+| `shared-styles.ts` | The styles that every part shares | Real |
+| `components/` | The parts of the page | Real |
+| `core/` | The registry, the contributions, the dialogs | Real |
+| `services/` | — | Empty |
+
+## What works
+- The root of the page holds the commands, the keys and the menus, and it
+  registers the contributions of the core.
+- The bridge of the theme puts the colours of the theme on the document
+  element as `--vrutti-*` variables, and then says so with the event
+  `theme-loaded`, so that the parts that need the colours -- the terminal,
+  the editor -- can take them again.
+- The dialogs of the page are in one place, in `core/dialogs.ts`, so that
+  every message of the user looks the same.
 
 ## Tasks (Priority Order)
-- [ ] **FS1.** Audit every component for `unsafeHTML` / `innerHTML` — sanitize or replace.
-- [ ] **FS2.** Verify all event listeners use arrow functions (no `this` leaks).
-- [ ] **FS3.** Wire `vrutti-editor.ts` to CodeMirror 6 + C++ Piece Table sync.
-- [ ] **FS4.** Wire `vrutti-terminal.ts` to C++ `TerminalService` PTY stream.
-- [ ] **FS5.** Wire `vrutti-search.ts` to native search plugin.
-- [ ] **FS6.** Wire `vrutti-problems-view.ts` to `DiagnosticService` IPC events.
-- [ ] **FS7.** Implement `vrutti-settings.ts` with real IPC settings (not localStorage).
-- [ ] **FS8.** Implement split editor layout in `vrutti-editor-layout.ts`.
+
+- [ ] **FE1.** Decode the base64 with `TextDecoder`. `main.ts` uses
+      `decodeURIComponent(escape(atob(b64)))`, and `escape` is not a
+      standard function.
+- [ ] **FE2.** Answer the messages of the core. The core writes
+      `window/showMessage` to the page and nothing listens for it.
+- [ ] **FE3.** Give the page a way of being told about the changes of the
+      extensions, the commands and the views without the page having to
+      listen for each one by itself.
+- [ ] **FE4.** Put the services in `services/` or delete the folder. It
+      holds nothing but this TODO and the structure of it.
 
 ## Related
-- `src/ui/frontend/src/components/TODO.md` — component details
-- `src/ui/frontend/src/core/TODO.md` — registry details
-- `src/core/ipc/TODO.md` — IPC methods frontend consumes
+- `src/ui/frontend/src/components/TODO.md` — the parts of the page
+- `src/ui/frontend/src/core/TODO.md` — the registry and the dialogs
+- `src/ui/frontend/TODO.md` — the build of the page
