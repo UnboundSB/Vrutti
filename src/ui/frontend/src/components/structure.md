@@ -135,7 +135,7 @@ The renderer components.
 - **xtermStyles()**
 
 ## Child Directories
-- **explorer/**: File explorer component: tree view of workspace folders, file operations (open, rename, delete, new file).
+- **explorer/**: The tree of the files: the folder that is open, and the files in it.
 - **layout/**: Layout components: the panels that arrange the workbench.
-- **scm/**: Source control management: git integration, git graph visualization, diff viewing.
+- **scm/**: The source control: the state of the files, the branches, the history, and
 - **workbench/**: Workbench components: the editor area, the explorer and the side panels.
