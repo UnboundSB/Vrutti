@@ -1,7 +1,7 @@
 # scm (src/ui/frontend/src/components/scm/)
 
 ## Purpose
-Source control management: git integration, git graph visualization, diff viewing.
+The source control: the state of the files, the branches, the history, and
 
 ## Files
 - **scmModel.ts**: The `SCMModel` module.
