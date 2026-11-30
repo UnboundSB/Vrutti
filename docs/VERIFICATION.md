@@ -113,6 +113,7 @@ extra checks of `TerminalProcessTest` have not been run there yet.
 | **A theme file that cannot be parsed** | the built-in theme is used, the editor says which one | works |
 | **A theme whose chain of `include` is broken** | the chain is resolved, the colours are mapped | works |
 | **A theme that names no colour for the terminal** | the palette is worked out from the colours of the editor; every colour of the terminal can be read against the background | works |
+| **The console of the terminal is full** | the console breaks the line where it is full, so the answer of the shell arrives in two pieces. The test of the colours waits for the escape of the red, which only the answer can hold, and finds the word after it. | works |
 | **A tree of folders with a name of a shell** | the path that is built stays inside the folder | works |
 | **The editor is started from another folder** | the page, the themes and the plugins are found by the place of the program | works |
 | **Two editors at the same time** | the name of the pipe of the host has the number of the process in it, so they never share it | works |
