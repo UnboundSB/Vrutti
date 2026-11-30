@@ -3,27 +3,44 @@
 **Scope:** `vrutti_ide/src/core/configuration/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Typed configuration service: schema definitions, defaults, change notifications, validation. Broader than `SettingsManager` (which is the persistence layer).
+The schema of the settings: what a setting is called, what type it has, what
+its default is, and who has to be told when it changes.
 
-## Why This Exists
-VS Code has a `configuration` platform service with strongly-typed settings. Vrutti stores raw JSON in `SettingsManager` without schema validation.
+## Files
+The folder has no source yet. It holds this TODO and the structure of it.
 
-## Planned Files
-| File | Purpose |
-|------|---------|
-| `ConfigurationSchema.h/.cpp` | Schema registry (type, default, description) |
-| `ConfigurationService.h/.cpp` | Get/set settings with schema validation |
-| `ConfigurationChangeEvent.h` | Change notification event |
+## Why the folder is empty
+The persistence of the settings is in `src/core/config/SettingsManager.cpp`,
+and it works: the file is written in the background and put in place whole.
+What is missing is the part that comes before it -- the shape of a setting --
+and the part that comes after it -- the telling of the change.
+
+The defaults of the editor live in the page today, in
+`src/ui/frontend/src/core/core-contributions.ts`. The page therefore knows
+the shape of a setting and the core does not, and the two drift apart as soon
+as a setting is added.
 
 ## Tasks (Priority Order)
-- [ ] **CFG1.** Define configuration schema for editor settings (fontFamily, fontSize, wordWrap, tabSize, etc.).
-- [ ] **CFG2.** Implement `ConfigurationService` with schema-validated get/set.
-- [ ] **CFG3.** Emit change events when a setting is modified.
-- [ ] **CFG4.** Wire `ConfigurationService` to `SettingsManager` for persistence.
-- [ ] **CFG5.** Expose configuration via IPC: `configuration/get`, `configuration/set`.
-- [ ] **CFG6.** Add per-workspace and per-language configuration overrides.
+
+- [ ] **CFG1.** Write `ConfigurationSchema`: the name of a setting, its type,
+      its default and its description. The types the editor needs are the
+      string, the number, the boolean and the list of choices.
+- [ ] **CFG2.** Write `ConfigurationService`: read a setting with its default,
+      write a setting with its type checked.
+- [ ] **CFG3.** Give the service the change event. A setting that changes has
+      to reach the page and the extensions that listen for it.
+- [ ] **CFG4.** Tie the service to `SettingsManager`, so that the schema is
+      the one that is written and read.
+- [ ] **CFG5.** Expose the service over the IPC, as `configuration/get` and
+      `configuration/set`.
+- [ ] **CFG6.** Give the settings their per-workspace and per-language
+      scopes.
+
+The ids of these tasks are the same as the ones of
+`src/core/config/TODO.md`. They are two halves of one piece of work, and
+they are numbered the same on purpose.
 
 ## Related
-- `src/core/config/TODO.md` — SettingsManager persistence
-- `src/core/di/TODO.md` — ConfigurationService DI registration
-- `src/ui/frontend/src/components/vrutti-settings.ts` — frontend settings UI
+- `src/core/config/TODO.md` — the file the settings are written in
+- `src/ui/frontend/src/core/core-contributions.ts` — the defaults of the page
+- `src/core/ipc/TODO.md` — `MainThreadConfiguration`
