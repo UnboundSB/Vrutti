@@ -63,6 +63,22 @@ namespace {
         return false;
     }
 
+    // Waits for a text to show up in the output of the shell, after a place.
+    //
+    // The shell writes the command on the screen before it answers it. A
+    // word of the command is therefore in the output before the answer is,
+    // and a test that waits for that word may look at the echo and not at
+    // the answer. Waiting after a place tells the two apart.
+    bool waitForAfter(const Output& output, size_t from, const std::string& wanted,
+                      int seconds) {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+        while (std::chrono::steady_clock::now() < until) {
+            if (output.text().find(wanted, from) != std::string::npos) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        return false;
+    }
+
     // Tells whether a line of the output is exactly a text.
     //
     // The shell writes its words with the ends of lines of its own system:
@@ -206,13 +222,23 @@ void runTerminalProcessTest() {
 #else
         terminal.writeInput("printf '\\033[31mvrutti-red\\033[0m\\n'\n");
 #endif
-        const bool coloured = waitFor(output, "vrutti-red", 20);
+        // The escape of the red can only come from the answer of the shell.
+        // The echo of the command holds the words of the command, and the
+        // reader of the lines of the shell paints them with the colours of
+        // its own: it writes the escape of its colour and then the text, so
+        // the text of the command holds the letters "[31m" and not the
+        // escape. Waiting for the words alone would therefore be answered
+        // by the echo, and the answer of the shell might not have arrived
+        // yet.
+        const std::string redEscape = "\x1b[31m";
+        const bool hasEscape = waitForAfter(output, beforeColours, redEscape, 20);
         const std::string afterColours = output.text().substr(beforeColours);
-        // The escape of the red is the byte 27 followed by "[31m". The
-        // echo of the command holds the words of the command and not the
-        // escape, so the escape can only come from the answer.
-        const bool hasEscape =
-            afterColours.find("\x1b[31m") != std::string::npos;
+        // The word has to be the word of the answer: it has to come after
+        // the escape. The console of windows breaks the line where it is
+        // full, so the escape and the word may not be next to each other.
+        const size_t escapeAt = afterColours.find(redEscape);
+        const bool coloured = escapeAt != std::string::npos &&
+            afterColours.find("vrutti-red", escapeAt) != std::string::npos;
         check(coloured && hasEscape,
               "the shell writes its colours: it has a console of its own");
         if (!coloured || !hasEscape) {
