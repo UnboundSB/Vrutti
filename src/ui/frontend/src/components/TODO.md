@@ -3,42 +3,116 @@
 **Scope:** `vrutti_ide/src/ui/frontend/src/components/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Lit web components: the actual UI atoms and molecules of the IDE.
+The parts of the page: every button, every panel, every list.
 
-## Directory Inventory
-| Dir | Purpose | Status |
-|-----|---------|--------|
-| Root components | Editor, sidebar, terminal, search, scm, etc. | Present |
-| `explorer/` | File explorer component | Present |
-| `scm/` | Source control / git graph | Present |
-| `layout/` | Layout parts (NEW) | Empty |
-| `workbench/` | Workbench shell compositions (NEW) | Empty |
+## Files
 
-## Component Tasks (Priority Order)
-- [ ] **CMP1.** `vrutti-editor.ts` — CodeMirror 6 + C++ Piece Table sync.
-- [ ] **CMP2.** `vrutti-terminal.ts` — xterm.js + C++ PTY stream.
-- [ ] **CMP3.** `vrutti-search.ts` — search UI + native plugin IPC.
-- [ ] **CMP4.** `vrutti-problems-view.ts` — diagnostics from IPC.
-- [ ] **CMP5.** `vrutti-settings.ts` — settings via IPC (not localStorage).
-- [ ] **CMP6.** `vrutti-extensions.ts` — extension marketplace UI.
-- [ ] **CMP7.** `vrutti-scm.ts` — sanitize `unsafeHTML` (XSS fix).
-- [ ] **CMP8.** All components — arrow function event listeners (no `this` leaks).
-- [ ] **CMP9.** All components — no direct `innerHTML`/`script.innerHTML` (sandbox extensions).
+### The parts that are there
+| File | What it does | State |
+|------|--------------|-------|
+| `vrutti-editor.ts` | The editor: CodeMirror 6 | Real |
+| `vrutti-editor-layout.ts` | The groups of the editor and the way they are split | Real |
+| `vrutti-diff-editor.ts` | The editor of the differences | Real |
+| `vrutti-terminal.ts` | The terminal itself: xterm.js | Real |
+| `vrutti-terminal-view.ts` | The panel that holds the terminal | Real |
+| `vrutti-explorer-view.ts` | The panel of the explorer | Real |
+| `vrutti-sidebar.ts` | The bar of the views | Real |
+| `vrutti-tree-view.ts` | The tree of the files | Real |
+| `vrutti-search.ts` | The search | Real |
+| `vrutti-scm.ts` | The source control | Real |
+| `vrutti-git-graph.ts` | The graph of git | Real |
+| `vrutti-problems-view.ts` | The problems | Real |
+| `vrutti-output-view.ts` | The output | Real |
+| `vrutti-debug-console.ts` | The console of the debug | Real |
+| `vrutti-debug-sidebar.ts` | The sidebar of the debug | Real |
+| `vrutti-extensions.ts` | The extensions | Real |
+| `vrutti-extension-details.ts` | The page of one extension | Real |
+| `vrutti-settings.ts` | The settings | Real |
+| `vrutti-quick-pick.ts` | The box of the quick pick | Real |
+| `vrutti-context-menu.ts` | The menu of the right button | Real |
+| `vrutti-menubar.ts` | The menu at the top | Real |
+| `vrutti-statusbar.ts` | The bar at the bottom | Real |
+| `vrutti-panel.ts` | The panel at the bottom | Real |
+| `vrutti-task-manager.ts` | The tasks | Real |
+| `vrutti-webview.ts` | The page of a view of an extension | Real |
+| `codicons.ts` | The pictures of the codes | Real |
+| `xterm-styles.ts` | The colours of the terminal | Real |
+| `xterm-css.ts` | — | Empty, delete it |
+| `explorer/` | The tree of the files | Real |
+| `scm/` | The source control and its graph | Real |
+| `layout/` | — | Empty |
+| `workbench/` | — | Empty |
 
-## Layout Parts (NEW — model after VS Code workbench/parts/)
-- [ ] **LAY1.** `layout/activitybar.ts` — activity bar with view containers.
-- [ ] **LAY2.** `layout/sidebar.ts` — sidebar with view containers.
-- [ ] **LAY3.** `layout/panel.ts` — bottom panel (terminal, output, problems).
-- [ ] **LAY4.** `layout/editor-group.ts` — split editor groups with drag.
-- [ ] **LAY5.** `layout/statusbar.ts` — status bar items.
-- [ ] **LAY6.** `layout/titlebar.ts` — custom title bar.
+## What works
+- The editor is a real editor: the languages, the folding, the completion,
+  the lint, the history, the minimap, the breakpoints, and the colours of
+  the theme of the editor.
+- The editor is split: `vrutti-editor-layout.ts` has the tree of the groups
+  of the editor, it can be split into two, and the line between them can be
+  dragged. The old plan said that this was not there.
+- The terminal takes the colours of the theme of the editor and takes them
+  again when the theme changes.
+- The search marks the matches in the line and lets the user open the file.
+- The source control refuses a picture that holds a script or an event
+  handler, and draws it with `unsafeSVG`.
 
-## Workbench Shell (NEW — model after VS Code workbench/)
-- [ ] **WB1.** `workbench/workbench-shell.ts` — composes activitybar, sidebar, panel, editor, statusbar.
-- [ ] **WB2.** `workbench/part-registry.ts` — register/unregister parts dynamically.
-- [ ] **WB3.** `workbench/layout-service.ts` — layout persistence and restoration.
+## Tasks (Priority Order)
+
+- [ ] **CMP1.** Encode the input of the terminal as UTF-8.
+      `vrutti-terminal.ts` calls `btoa(data)` on the text the user typed,
+      and `btoa` throws on any character above U+00FF. A letter outside
+      Latin-1 cannot be typed in the terminal at all.
+- [ ] **CMP2.** Take the pictures of the search out of the page with
+      `unsafeHTML`. The search puts the picture of a file into the page
+      without a word of checking, twice. The source control has the rule
+      already; the search has to be given the same rule.
+- [ ] **CMP3.** Put the extensions of the user in a frame of their own. The
+      style of an extension goes into the document of the page.
+- [ ] **CMP4.** Answer the messages of the core. `window/showMessage` has
+      no listener; the commands, the configuration and the state of the
+      terminal are the same shape of problem.
+- [ ] **CMP5.** Give the replace of the search to the core. The search of
+      the core can replace in files; the page never asks it to.
+- [ ] **CMP6.** Let the search be called off. A search runs to the end.
+- [ ] **CMP7.** Keep the settings out of `localStorage`. The page keeps a
+      second copy of the theme and of the name of the user.
+- [ ] **CMP8.** Delete `xterm-css.ts`. It is empty.
+- [ ] **CMP9.** Say what is still missing of the editor: the breadcrumbs, the
+      outline of the symbols, the rename of the symbol, the reference of the
+      symbol, and the code actions.
+- [ ] **CMP10.** Bring the views of the extensions into the sidebar. The
+      core carries the views of the extensions, and the sidebar of the page
+      does not show them. See `src/core/webviews/TODO.md`.
+- [ ] **CMP11.** Make the "save as" a dialog. The command answers "Save As
+      is not built yet".
+
+## The parts that were planned and are not there
+The plan of `layout/` and `workbench/` was to take the workbench of the
+reference editor apart into parts -- the bar of the views, the sidebar, the
+panel, the group of the editor, the bar of the state, the title bar -- and
+to have a shell that puts them together, with a registry of the parts and
+the keeping of the arrangement.
+
+The page today is one root, `main.ts`, of about fifty kilobytes, and the
+parts are imported one by one. The plan is not wrong; it is simply later
+than the work. The parts that the plan names are all there in one file or
+in another:
+
+| The plan | Where it is today |
+|----------|-------------------|
+| `layout/activitybar.ts` | `vrutti-sidebar.ts` |
+| `layout/sidebar.ts` | `vrutti-explorer-view.ts` |
+| `layout/panel.ts` | `vrutti-panel.ts` |
+| `layout/editor-group.ts` | `vrutti-editor-layout.ts` |
+| `layout/statusbar.ts` | `vrutti-statusbar.ts` |
+| `layout/titlebar.ts` | — (the window draws the frame) |
+| `workbench/workbench-shell.ts` | `main.ts` |
+| `workbench/part-registry.ts` | `core/Registry.ts` |
+| `workbench/layout-service.ts` | — |
 
 ## Related
-- `src/ui/frontend/src/core/Registry.ts` — contribution registry components use
-- `src/ui/frontend/src/components/layout/TODO.md` — layout parts
-- `src/ui/frontend/src/components/workbench/TODO.md` — workbench shell
+- `src/ui/frontend/src/core/TODO.md` — the registry the parts use
+- `src/ui/frontend/src/components/explorer/TODO.md` — the tree of the files
+- `src/ui/frontend/src/components/scm/TODO.md` — the source control
+- `src/ui/frontend/src/components/layout/TODO.md` — the plan of the parts
+- `src/ui/frontend/src/components/workbench/TODO.md` — the plan of the shell
