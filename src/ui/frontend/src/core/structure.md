@@ -1,7 +1,7 @@
 # core (src/ui/frontend/src/core/)
 
 ## Purpose
-Frontend core: contribution registry, core contributions, and service layer. The `Registry.ts` is Vrutti's hand-rolled contribution system (modeled loosely on...
+The heart of the page: the registry of what is there, the contributions of
 
 ## Files
 - **bridge.ts**: bridge.ts
