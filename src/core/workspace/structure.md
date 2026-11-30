@@ -1,9 +1,10 @@
 # workspace (src/core/workspace/)
 
 ## Purpose
-The workspace part of Vrutti.
+The folder that is open in the editor. The core keeps it, and every part of
 
 ## Files
+- **TODO.md**: Open questions and planned work for this folder.
 - **WorkspaceState.cpp**: Implementation of the WorkspaceState component.
 - **WorkspaceState.h**: Header for the WorkspaceState component.
 
