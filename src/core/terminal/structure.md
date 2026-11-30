@@ -1,7 +1,7 @@
 # terminal (src/core/terminal/)
 
 ## Purpose
-Native PTY (Pseudo-Terminal) broker for the integrated terminal. Uses ConPTY on Windows, forkpty on POSIX. Streams raw stdout/stderr bytes to the frontend via...
+The shell of the user: the process it runs in, the words it writes, and the
 
 ## Files
 - **ReplProcess.cpp**: Implementation of the ReplProcess component.
