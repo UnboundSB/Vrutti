@@ -46,8 +46,12 @@ missing feature is answered with a safe default instead of an error.
 |---|---|
 | `docs/HANDOFF.md` | This file. |
 | `docs/BACKEND_HARDENING.md` | **The plan.** P0 to P4, and the verification table. Start here. |
+| `docs/VERIFICATION.md` | The sweep of every part of the editor, and the proof of each claim. |
 | `docs/EXTENSION_COMPATIBILITY.md` | The extension contract and the API surface an extension needs. |
 | `src/core/ipc/TODO.md` | The live task list of the transport layer, with the current state of every item. |
+| `src/core/terminal/TODO.md` | The terminal, the colours of the theme, and the shell of windows. |
+| `src/core/theme/TODO.md` | The themes, and how the palette of the terminal is worked out. |
+| `TODO.md` in any folder | The open work of that folder, written from the code. |
 | `architecture.md`, `SYSTEM_ARCHITECTURE.md` | How the pieces fit together. |
 | `errcode.md` | Every error code in one table. |
 | `tasks.md` | The release roadmap. |
@@ -89,12 +93,14 @@ host talk to the core over a **private named pipe**, one per window
 | Fallbacks | A call without an implementation is answered with the benign default of its return type. The table is generated from the upstream signatures, so it cannot drift. |
 | Auditing | `scripts/audit_exthost_handlers.py` prints the live backlog. |
 | Themes | A native theme service, `theme/set`, `icon_theme/set`, and the available theme lists. |
+| The terminal | A real shell on windows: a console of windows behind a pipe of the core. The child is started with its own handles and without inheriting anything, so the shell writes its prompt and its colours into the pipe and not into the console of the editor. |
+| The terminal takes the colours of the theme | The palette is worked out in the core, in `src/core/theme/TerminalPalette.cpp`: the background, the foreground, the cursor, the selection and the sixteen colours of the terminal. The core gives them to the page as `--vrutti-terminal-*` and the page draws the terminal in them. `TerminalPaletteTest` is the proof. |
 | File system | The `workspace.fs` surface: stat, read directory, read file, write file, create directory, delete, rename, copy — with the upstream error names. |
 | Documents | The `workspace.openTextDocument()` surface: open, create and save a text document. The text lives in the core and is mirrored to the extension host with the delta of the documents. |
 | Extensions | A `.vsix` is installed by the core: the archive is read by a reader that trusts nothing, the manifest is checked, and the host learns about the new extension through `$deltaExtensions` and wakes it up through `$activate`. No shell is involved. |
 | Timeouts | Every outbound request has a deadline, so a silent peer cannot hang an extension. |
 | Hardening | The parts of the core that hold data were walked one by one -- the payloads, the paths, the version ranges, the files, the documents, the settings, the themes, the plugins -- and every hole was closed with a test. `CoreHardeningTest` is the proof. |
-| Documentation | A `structure.md` and a `TODO.md` in every first-party folder. A central error code registry. |
+| Documentation | A `structure.md` and a `TODO.md` in every first-party folder, both written from the code by `scripts/generate_structure_docs.py`. A central error code registry. |
 | Releases | `0.0.4` is built and published through Inno Setup 6. |
 
 ### The numbers to quote
@@ -102,9 +108,12 @@ host talk to the core over a **private named pipe**, one per window
 ```
 upstream shapes:   87
 upstream methods:  516
-handled:            87
-missing:           429
+answered:           96
+missing:           420
 ```
+
+Of the 96 that are answered: 24 do the work in the core, 30 carry the call
+to the page, and 42 answer with a fixed value.
 
 ---
 
@@ -121,20 +130,22 @@ Work down this list. Each one is a shape of the upstream protocol.
 |---|---|---|
 | 1 | `MainThreadEditor` | The visible state of an editor: selections, visible ranges. |
 | 2 | `MainThreadLanguages` | Diagnostics, tokenization, the language of a document. |
-| 3 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. |
-| 4 | `MainThreadTerminal` | Terminal creation and shell integration. |
+| 3 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. |
+| 4 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page, and the page makes the shell with the bridge of the compositor and not through the extension host. |
 | 5 | `MainThreadTask` | Task providers and execution. |
 | 6 | `MainThreadQuickInput` | Input boxes and pickers. |
-| 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. |
-| 8 | `MainThreadDebugService` | Debug adapters. |
-| 9 | `MainThreadSearch` | File and text search providers. |
-| 10 | `MainThreadWebview` | Webview panels and views. |
+| 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. |
+| 8 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. |
+| 9 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`src/plugins/search/`), but the extension host cannot use it. |
+| 10 | `MainThreadWebviewPanels` | The panels of the extensions, as opposed to the views. `MainThreadWebviewViews` and `MainThreadWebviews` are done. |
 | 11 | `MainThreadConsole` | The output channel of an extension. |
 
-`MainThreadFileSystem` and `MainThreadDocuments` are done. The shapes that
-belong to features Vrutti does not have — chat, agents, embeddings, browsers,
-authentication, notebooks — stay on the fallback answer. That is a documented
-decision, not an oversight.
+`MainThreadFileSystem`, `MainThreadDocuments`, `MainThreadWebviewViews` and
+`MainThreadWebviews` are done. The seventy shapes that have no handler at
+all carry the other 410 methods; their names are in `src/core/ipc/TODO.md`.
+The shapes that belong to features Vrutti does not have — chat, agents,
+embeddings, browsers, authentication, notebooks — stay on the fallback
+answer. That is a documented decision, not an oversight.
 
 **How to implement one, every time:**
 
@@ -180,10 +191,10 @@ installs a real extension and watches it run in the real extension host.
 
 | Phase | What | State |
 |---|---|---|
-| **P1** | Nothing may hang: drop the reply of a cancelled request, shut the terminal down without a deadlock, write the settings without blocking the caller. | The settings are done; the other two are not. |
+| **P1** | Nothing may hang: drop the reply of a cancelled request, shut the terminal down without a deadlock, write the settings without blocking the caller. | The settings and the terminal are done; the cancelled reply is not. |
 | **P2** | Nothing may crash: fuzz the JSON parser, reject a frame that lies about its length, drop a malformed frame and keep the connection. | done |
 | **P3** | Nothing may leak: bound the pending-request table, unload unused plugins, release the buffers of a closed document. | The table is bounded; the other two are not. |
-| **P4** | Nothing may be reached that should not be: restrict the named pipe to the owning user, validate every webview message, resolve extension paths inside the workspace. | The pipe and the webview are done; the paths of the workspace are not. |
+| **P4** | Nothing may be reached that should not be: restrict the named pipe to the owning user, validate every webview message, resolve extension paths inside the workspace. | The pipe, the webview, the arguments of the calls and the shell are done; the paths of the workspace are not. |
 
 The parts that hold data have been walked one by one -- the payloads, the
 paths, the version ranges, the files, the documents, the settings, the themes,
@@ -191,9 +202,19 @@ the plugins and the window. The table of what was wrong and what it is now
 is in `docs/BACKEND_HARDENING.md`; the proof is
 `src/tests/integration/CoreHardeningTest.cpp`.
 
+### The two things that cross the whole tree
+
+- **The answers of thirty calls do not come back.** The core carries the
+  commands, the configuration and the state of the terminal to the page, and
+  tells the host that the call succeeded whatever the page does with it. The
+  commands of the extensions are the clearest case.
+- **The code of an extension is put into the document of the page.** The
+  style and the code of an extension go in with `innerHTML`. They have to go
+  into a frame with `sandbox`, and the two have to talk through a message
+  channel.
+
 ### Later, not urgent
 
-- A real ConPTY terminal.
 - Remove the duplicate `src/core/plugins/DebugAdapterService.cpp`.
 - Add `src/core/webview/WebViewPanelService.cpp`.
 - Re-ship release `0.0.4` with the new backend.
@@ -300,12 +321,22 @@ harness truncates a long log.
 ctest --test-dir build --output-on-failure
 ```
 
-There are fourteen suites: the integration test, the theme service, the protocol
-fallback contract, the file system surface, the document surface, the three
-extension-installation suites, the two hostile-input suites (the JSON layer
-and the pipe), the hardening suite for the parts that hold data, the suite of
-the bridge of the page, the suite of the calls of the page and the suite of
-the search plugin.
+There are twenty-one suites: the integration test, the theme service, the
+protocol fallback contract, the file system surface, the document surface,
+the three extension-installation suites, the two hostile-input suites (the
+JSON layer and the pipe), the hardening suite for the parts that hold data,
+the suite of the bridge of the page, the suite of the calls of the page, the
+suite of the search plugin, the suite of the process runner, the two suites
+of the terminal (the shell itself and the palette of the theme), the suite
+of the folder that is open, the suite of the choice of the theme, the suite
+of the words of the extensions and the suite of the views of the
+extensions. They hold 553 checks between them and the whole run takes about
+twenty-four seconds.
+
+```
+ctest --test-dir build --output-on-failure     # the suites
+ctest --test-dir build -V                       # the same, with the checks
+```
 
 ### Check the generators
 
@@ -354,19 +385,22 @@ node scripts/test_exthost_activation.js
 | `src/ext/bin/node.exe`, `src/ext/exthost/extensionHostProcess.mjs`, `*.mjs.map` and `src/ext/exthost/*.node` are gitignored. | They are build artifacts. Do not force them in. |
 | `src/ext/package.json` is not a package manifest. | It is a large unrelated JSON blob. Leave it alone. |
 | `src/ext/legacy/bootstrapper.js` is the old standalone host. | It is no longer in the pipeline. |
+| `ripgrep/` is in `.gitignore`. | `git add ripgrep/TODO.md` refuses; use `git add -f` for it. |
 | The stale workspace path lives in the webview's `localStorage['lastWorkspace']`. | It is not in `settings.json`. `%APPDATA%\Vrutti\settings.json` holds theme and font settings only. |
 | The `fs` namespace shadowing. | Inside `namespace vrutti::core`, the folder `fs` shadows a global alias. Use `stdfs` for `std::filesystem` in `VSCodeProtocol.cpp`. |
 | A GUI app under gdb batch hangs. | Use targeted logging instead of a debugger for the UI. |
 | `src/ext/test_exts/` holds real marketplace extensions. | The duplicate-id warning for `ms-python.python` is harmless. |
+| `btoa` throws on anything above U+00FF. | The input of the terminal has to be encoded with a `TextEncoder` first; the view of the terminal already does it that way. |
 
 ---
 
 ## 10. The shape of a good commit
 
-Small, coherent, verified, and pushed. One feature per commit.
+Small, coherent, verified, and pushed. One file at a time, as
+`.agents/AGENTS.md` says.
 
 ```powershell
-git add <the files that belong to this change>
+git add <the file that changed>
 git commit -m "feat(ext-host): let an extension read and write files"
 git push origin main
 ```
