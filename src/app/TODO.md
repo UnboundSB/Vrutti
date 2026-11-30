@@ -3,30 +3,53 @@
 **Scope:** `vrutti_ide/src/app/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-Native C++ application entry point. Bootstraps the IDE: parses args, fixes CWD to install dir, initializes IPC client, wires VSCodeProtocol, spawns the Node.js Extension Host, and launches the WebView2 compositor window.
+The door of the editor: the program that starts everything.
 
 ## Files
-| File | Purpose | Status |
-|------|---------|--------|
-| `main.cpp` | `main()`: CWD fix, IPC client, pipe spawn, window launch | Fixed (Release 1) |
-| `structure.md` | Directory docs | Present |
-| `vrutti_app.rc` | Windows resources (icon, version) | Present |
+| File | What it does | State |
+|------|--------------|-------|
+| `main.cpp` | The start: the folder, the pipe, the host, the window | Real |
+| `vrutti_app.rc` | The resources of the program on windows | Real |
 
-## Recent Fixes (Release 1 — already applied)
-- [x] Per-instance pipe name: `vrutti_pipe_<PID>` (was hardcoded `vrutti_pipe`)
-- [x] Dynamic `node.exe` / `bootstrapper.js` path resolution from executable directory (was hardcoded `src\\ext\\bin\\node.exe`)
+## What works
+- The pipe of the extension host is made of the number of the process, so
+  that two editors that run at the same time never share the same pipe.
+  It used to be one name for all of them.
+- The runtime of Node.js and the script that starts the host are found from
+  the folder of the program, not written down in the source.
+- The host is started without a shell.
+- The folder that is open is given to the editor on the command line.
 
-## Remaining Tasks (Priority Order)
-- [ ] **A1.** Track the spawned Extension Host `PROCESS_INFORMATION` and terminate it cleanly on `vrutti_app.exe` exit (no orphaned Node processes).
-- [ ] **A2.** Support multiple workspace folders from `argv[]` (currently only one initial workspace).
-- [ ] **A3.** Add portable mode support: if `Vrutti_Portable` env or flag set, use `.vrutti` next to exe instead of `%APPDATA%`.
-- [ ] **A4.** Add crash handler / unhandled exception filter to log crashes before exit.
-- [ ] **A5.** Validate `pipeName` length and sanitize to prevent named-pipe injection.
-- [ ] **A6.** Add `--help` / `--version` CLI flag parsing.
-- [ ] **A7.** Ensure `Window` construction failure returns non-zero exit code and logs reason.
+## Tasks (Priority Order)
+
+- [ ] **A1.** Take the extension host with the editor when the editor goes.
+      The process of the host is started and not kept, so the host may
+      stay behind when the editor is closed.
+- [ ] **A2.** Take the tree of the host with it. The host starts language
+      servers and debug adapters of the extensions; those have to go with
+      it.
+- [ ] **A3.** Open more than one folder. The command line takes one
+      folder; the core holds one folder; the workbench of the reference
+      editor holds a list. See `src/core/workspace/TODO.md`.
+- [ ] **A4.** Have a mode that stands beside the program. When the editor is
+      put in a folder and carried from one machine to another, the settings
+      and the extensions have to come with it.
+- [ ] **A5.** Write down what happens when the editor falls. A handler that
+      writes the reason into the log before the program goes.
+- [ ] **A6.** Give the program its flags. `--help` and `--version` are the
+      two that are asked for the most.
+- [ ] **A7.** Say what the editor does when it cannot open a window. The
+      window has to fail with a code that is not zero and with a reason in
+      the log.
+- [ ] **A8.** Check the name of the pipe. The name is made of the number of
+      the process, so it cannot be anything else today; the check is worth
+      having if that ever changes.
+- [ ] **A9.** Take the extension host with the editor when the editor goes
+      away, and say how long the editor waits. The wait has to be short
+      enough for the user and long enough for the host.
 
 ## Related
-- `docs/EXTENSION_COMPATIBILITY.md` — extension compatibility mandate (READ FIRST)
-- `src/core/ipc/TODO.md` — IPC client used by main.cpp
-- `src/ui/compositor/TODO.md` — Window class used by main.cpp
-- `src/ext/TODO.md` — Extension Host spawned by main.cpp
+- `src/core/ipc/TODO.md` — the pipe and the host
+- `src/ui/compositor/TODO.md` — the window
+- `src/ext/TODO.md` — the host that is started
+- `docs/EXTENSION_COMPATIBILITY.md` — the mandate of the compatibility
