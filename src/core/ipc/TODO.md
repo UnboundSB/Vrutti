@@ -15,14 +15,97 @@ core cannot answer must therefore never become an error reply -- see
 `docs/BACKEND_HARDENING.md`.
 
 ## Files
-| File | Purpose | Status |
-|------|---------|--------|
-| `IPCClient.cpp/.h` | Pipe transport, frame decoding, pending-call tracking | Working |
-| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 87 handlers |
+| File | What it does | State |
+|------|--------------|-------|
+| `IPCClient.cpp/.h` | The pipe transport, the decoding of the frames, the table of the calls that wait | Working |
+| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 96 handlers |
 | `BridgeProtocol.cpp/.h` | The rules of the bridge between the page and the core | Working |
 | `ExtensionHostSpawner.cpp/.h` | Starts the Node.js extension host | Working |
 | `VsCodeProxyIds.generated.h` | The numeric proxy id of every shape | Generated |
 | `VsCodeProxyFallbacks.generated.h` | The benign answer of every call | Generated |
+
+## The contract
+* Every inbound request is answered. An unanswered request wedges the calling
+  extension inside `await` forever.
+* A call **without** an implementation is answered with the benign default of
+  its declared return type (`null`, `""`, `0`, `false`, `[]`), never with an
+  error. The extension host turns an error into a rejected promise, and the
+  calls that are not awaited turn that into an unhandled rejection, which the
+  host reports as an extension error.
+* An error reply means "the call you made is broken", not "I do not have that
+  feature".
+
+## How the audit counts
+The audit counts a method as handled when a handler is registered for it. A
+handler that only answers with the default of the return type is a
+**placeholder**: the call is answered, but the feature is not there. The
+number the audit prints is therefore the number of *answered* calls, not the
+number of *implemented* features. The placeholders are the real backlog, and
+they are the ones that are worked through shape by shape.
+
+## Where the contract stands today
+
+```
+python scripts/audit_exthost_handlers.py
+```
+
+```
+[audit] upstream shapes: 87
+[audit] upstream methods: 516
+[audit] handled by Vrutti: 96
+[audit] missing: 420
+```
+
+Of the 96 that are answered, **24 do the work**, **30 carry the call to the
+page** and **42 answer with a fixed value**.
+
+| | Shapes | Methods | What they do |
+|---|--------|---------|--------------|
+| The work is done in the core | 4 | 24 | `MainThreadDocuments` (3), `MainThreadFileSystem` (12), `MainThreadWebviewViews` (6), `MainThreadWebviews` (3) |
+| The work is carried to the page | 5 | 30 | `MainThreadCommands` (5), `MainThreadConfiguration` (2), `MainThreadTerminalService` (19), `MainThreadStatusBar` (2), `MainThreadWorkspace.$save` and `$saveAll` (2) |
+| The answer is fixed | 8 | 42 | `MainThreadClipboard` (2), `MainThreadErrors` (1), `MainThreadExtensionService` (8), `MainThreadLanguageModelTools` (1), `MainThreadLogger` (6), `MainThreadMessageService` (1), `MainThreadTelemetry` (2), `MainThreadWindow` (3), `MainThreadWorkspace` (18) |
+
+The seventy shapes that have **no handler at all** carry the other 410
+methods. They are answered by the generated fallback table with the benign
+default of their return type, so an extension does not break -- it simply
+does not work.
+
+The seventy shapes, with the number of methods of each:
+
+`MainThreadAgentEditorComments` (4), `MainThreadAiEmbeddingVector` (2),
+`MainThreadAiRelatedInformation` (3), `MainThreadAiSettingsSearch` (3),
+`MainThreadAuthentication` (15), `MainThreadBrowserTunnelProxy` (1),
+`MainThreadBrowsers` (5), `MainThreadBulkEdits` (1),
+`MainThreadChatAgents2` (20), `MainThreadChatContext` (6),
+`MainThreadChatDebug` (5), `MainThreadChatInputNotification` (2),
+`MainThreadChatOutputRenderer` (2), `MainThreadChatQuota` (1),
+`MainThreadChatSessions` (14), `MainThreadChatStatus` (2),
+`MainThreadCodeMapper` (3), `MainThreadComments` (9),
+`MainThreadConsole` (1), `MainThreadCustomEditors` (5),
+`MainThreadDataChannels` (0), `MainThreadDebugService` (21),
+`MainThreadDecorations` (3), `MainThreadDiagnostics` (2),
+`MainThreadDialogs` (2), `MainThreadDocumentContentProviders` (3),
+`MainThreadDocumentDiff` (1), `MainThreadDownloadService` (1),
+`MainThreadEditorInsets` (5), `MainThreadEditorTabs` (3),
+`MainThreadEmbeddings` (3), `MainThreadFileSystemEventService` (2),
+`MainThreadGitExtension` (1), `MainThreadInteractive` (0),
+`MainThreadLabelService` (2), `MainThreadLanguageFeatures` (47),
+`MainThreadLanguageModels` (12), `MainThreadLanguages` (5),
+`MainThreadLocalization` (2), `MainThreadManagedSockets` (5),
+`MainThreadMcp` (10), `MainThreadMeteredConnection` (0),
+`MainThreadNotebook` (5), `MainThreadNotebookDocuments` (3),
+`MainThreadNotebookEditors` (3), `MainThreadNotebookKernels` (18),
+`MainThreadNotebookRenderers` (1), `MainThreadOutputService` (5),
+`MainThreadPower` (7), `MainThreadProfileContentHandlers` (2),
+`MainThreadProgress` (3), `MainThreadQuickDiff` (4),
+`MainThreadQuickOpen` (6), `MainThreadSCM` (17), `MainThreadSearch` (8),
+`MainThreadSecretState` (4), `MainThreadShare` (2),
+`MainThreadSpeech` (5), `MainThreadStorage` (3), `MainThreadTask` (10),
+`MainThreadTerminalShellIntegration` (1), `MainThreadTesting` (21),
+`MainThreadTextEditors` (13), `MainThreadTheming` (0),
+`MainThreadTimeline` (3), `MainThreadTreeViews` (9),
+`MainThreadTunnelService` (11), `MainThreadUriOpeners` (2),
+`MainThreadUrls` (3), `MainThreadWebviewPanels` (7).
 
 ## The extensions
 The extensions are installed by the service of the core, in
@@ -62,32 +145,15 @@ whose checksum does not match.
 | `ExtensionInstallProtocolTest` | The host is told about the extension that was installed. |
 | `ExtensionInstallE2ETest` | A real extension, installed by the core, runs in the real extension host. |
 
-## The contract
-* Every inbound request is answered. An unanswered request wedges the calling
-  extension inside `await` forever.
-* A call **without** an implementation is answered with the benign default of
-  its declared return type (`null`, `""`, `0`, `false`, `[]`), never with an
-  error. The extension host turns an error into a rejected promise, and the
-  calls that are not awaited turn that into an unhandled rejection, which the
-  host reports as an extension error.
-* An error reply means "the call you made is broken", not "I do not have that
-  feature".
-
-## How the audit counts
-The audit counts a method as handled when a handler is registered for it. A
-handler that only answers with the default of the return type is a
-**placeholder**: the call is answered, but the feature is not there. The
-number the audit prints is therefore the number of *answered* calls, not the
-number of *implemented* features. The placeholders are the real backlog, and
-they are the ones that are worked through shape by shape.
-
 ## Tasks (Priority Order — the backend hardening plan)
 - [x] **P0.1.** Answer a call without an implementation with the default of
       its return type. The table is generated from the upstream signatures by
       `scripts/generate_exthost_fallbacks.py`, so it cannot drift.
 - [x] **P0.2.** Know the gap. `scripts/audit_exthost_handlers.py` compares the
       upstream protocol with the registered handlers and prints the backlog.
-      Current state: 87 shapes, 516 methods, 87 handled, 429 missing.
+      Current state: 87 shapes, 516 methods, 96 answered, 420 missing. Of the
+      96, 24 do the work, 30 carry the call to the page and 42 answer with a
+      fixed value.
 - [ ] **P0.3.** Implement the shapes an ordinary extension touches, in this
       order:
   - [x] `MainThreadDocuments` — opening, editing and saving the documents an
@@ -102,22 +168,38 @@ they are the ones that are worked through shape by shape.
         lives in `src/core/fs/FileService.cpp`; the twelve file operations are
         answered by the router, and the provider calls are forwarded to the
         extension host when an extension registered a provider for the scheme.
+  - [x] `MainThreadWebviewViews` and `MainThreadWebviews` — the views of the
+        extensions. The service lives in `src/core/webviews/WebviewService.cpp`
+        and is proven by `WebviewServiceTest`.
   - [ ] `MainThreadEditor` — the visible state of an editor.
   - [ ] `MainThreadLanguages` — diagnostics and the language of a document.
   - [ ] `MainThreadLanguageFeatures` — completion, hover, signature providers.
-  - [ ] `MainThreadTerminal` — terminal creation and shell integration.
+        Forty-seven methods, the largest shape that is not there.
+  - [ ] `MainThreadTerminal` — terminal creation and shell integration. The
+        nineteen methods of `MainThreadTerminalService` carry the call to the
+        page, and the page makes the shell with the bridge of the compositor
+        and not through the extension host.
   - [ ] `MainThreadTask` — task providers and execution.
   - [ ] `MainThreadQuickInput` — input boxes and pickers.
   - [ ] `MainThreadNotification`, `MainThreadMessageService` — progress and
-        messages.
-  - [ ] `MainThreadDebugService` — debug adapters.
-  - [ ] `MainThreadSearch` — file and text search providers.
-  - [ ] `MainThreadWebview` — webview panels and views.
+        messages. The one method of `MainThreadMessageService` writes
+        `window/showMessage` to the page, and no code of the page listens for
+        it.
+  - [ ] `MainThreadDebugService` — debug adapters. Twenty-one methods.
+  - [ ] `MainThreadSearch` — file and text search providers. The search of
+        the editor is real (`src/plugins/search/`), but the extension host
+        cannot use it.
+  - [ ] `MainThreadWebviewPanels` — the panels of the extensions, as opposed
+        to the views. See `src/core/webview/TODO.md`.
   - [ ] `MainThreadConsole` — the output channel of an extension.
 - [x] **P1.1.** Give every outbound request a timeout, so a promise that never
       settles cannot leak. The watchdog lives in `IPCClient`.
-- [ ] **P1.2.** Drop the reply of a request that was cancelled.
-- [ ] **P1.3.** Shut the terminal down without a deadlock.
+- [ ] **P1.2.** Drop the reply of a request that was cancelled. The reply of
+      a call that was given up on is still written, and the host waits for an
+      answer that has no use.
+- [ ] **P1.3.** Shut the terminal down without a deadlock. The terminal of
+      the page is shut down by the compositor and not by the extension host,
+      so the two have to agree on who closes it.
 - [x] **P1.4.** Write the settings without blocking the caller. The writer
       runs on a thread of its own, the queue of the changes has a limit, and
       the file is written in one go and then put in place, so a reader never
@@ -168,6 +250,12 @@ they are the ones that are worked through shape by shape.
       workspace before they are used. The paths of the installation, of a
       theme and of an extension are resolved inside their own root; the paths
       of the workspace are not yet.
+- [ ] **P4.6.** Carry the answer of a call back to the extension host. The
+      thirty calls that are carried to the page do not come back: the page
+      does the work and the host is told that the call succeeded. The commands
+      of the extensions are the clearest case -- `$executeCommand` writes
+      `commands/execute` to the page and answers "success" whatever the page
+      does with it.
 
 ## The hardening of the parts that hold data
 
@@ -194,7 +282,6 @@ closed with a test.
 | The page could send any method to the core, with any shape of parameters. | The page may only send a method that the core knows, and the parameters have to have the shape that the core expects. (`BridgeProtocol.cpp`.) |
 
 The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
-
 
 ## Related
 - `docs/BACKEND_HARDENING.md` — the full plan and the verification table.
