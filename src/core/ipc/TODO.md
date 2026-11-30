@@ -197,9 +197,14 @@ whose checksum does not match.
 - [ ] **P1.2.** Drop the reply of a request that was cancelled. The reply of
       a call that was given up on is still written, and the host waits for an
       answer that has no use.
-- [ ] **P1.3.** Shut the terminal down without a deadlock. The terminal of
-      the page is shut down by the compositor and not by the extension host,
-      so the two have to agree on who closes it.
+- [x] **P1.3.** Shut the terminal down without a deadlock. The child of the
+      terminal used to take the handles of the parent with it, so the shell
+      wrote its prompt to the console of the editor and not to the pipe of
+      the terminal, and the wait for the shell to go away never ended. The
+      child is started with its own handles and without inheriting anything
+      (`src/core/terminal/TerminalProcess.cpp`), and the test of the
+      terminal now stops the shell and finishes in under two seconds
+      (`TerminalProcessTest.cpp`).
 - [x] **P1.4.** Write the settings without blocking the caller. The writer
       runs on a thread of its own, the queue of the changes has a limit, and
       the file is written in one go and then put in place, so a reader never
