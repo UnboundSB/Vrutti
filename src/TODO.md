@@ -3,28 +3,52 @@
 **Scope:** `vrutti_ide/src/` only. Parent `vrutti/` never touched.
 
 ## Purpose
-All source code for Vrutti IDE: native C++ core, Node.js Extension Host, and Lit/Vite frontend.
+All the source of the editor: the C++ core, the Node.js extension host, the
+plugins, the tests and the page.
 
-## Directory Inventory
-| Dir | Purpose | Status |
-|-----|---------|--------|
-| `app/` | Native C++ entry (`main.cpp`, window launch, pipe spawn) | Partial |
-| `core/` | Native C++ engine (services, IPC, editor, FS, etc.) | Stubs/mixed |
-| `ext/` | Node.js Extension Host bridge (bootstrapper, IPC, LSP, DAP) | Partial |
-| `plugins/` | Native search plugin (DLL) | Partial |
-| `tests/` | Integration tests | Empty/stub |
-| `ui/` | Compositor (Window.cpp) + Lit frontend + vendor (ImGui) | Mixed |
+## Files
+| Folder | What it does | State |
+|--------|--------------|-------|
+| `app/` | The door: the program that starts everything | Real |
+| `core/` | The heart: the services, the protocol, the files, the documents | Real |
+| `ext/` | The extension host and the bridge around it | Real |
+| `plugins/` | The plugins of the core | Real |
+| `tests/` | The tests of the core | Real |
+| `ui/` | The window and the page | Real |
 
-## src-Level Tasks (Priority Order)
-- [ ] **S1.** Verify every subdirectory has its own `TODO.md` with scoped tasks.
-- [ ] **S2.** Confirm CMake build produces all plugin DLLs into `build/` alongside `vrutti_app.exe`.
-- [ ] **S3.** Confirm frontend `npm run build` produces `dist/` from `src/ui/frontend/`.
-- [ ] **S4.** Ensure no hardcoded `d:/vrutti/` paths remain anywhere in `src/`.
-- [ ] **S5.** Ensure no `_popen` or `eval` remains in `src/` (security).
-- [ ] **S6.** Ensure every `sendIpcMessage` await in frontend has a matching resolver in C++ (no leaked promises).
+## What works
+- Every part of the tree has its own `TODO.md` and its own `structure.md`,
+  and both are written by `scripts/generate_structure_docs.py`.
+- The build is one command: `cmake --build build` gives the program, the
+  core and the plugins.
+- The page is built by `npm run build` in `src/ui/frontend`.
+- The tests are one command: `ctest --test-dir build --output-on-failure`
+  runs twenty-one suites of 553 checks.
+
+## Tasks (Priority Order)
+
+- [x] **S1.** Every folder of the tree has its own `TODO.md`.
+- [x] **S2.** The build gives the program, the core and the plugins.
+- [x] **S3.** `npm run build` gives the page.
+- [ ] **S4.** Take out the paths that are written down. The page still
+      reads a stylesheet from the disk of the reference editor, at
+      `d:/vrutti/out/vs/workbench/workbench.desktop.main.css`, and puts it
+      into the page. Nothing else in the tree hardcodes a path.
+- [ ] **S5.** Keep the shell out of the C++. There is no `_popen` and no
+      `system()` left in the C++ of the editor; the source control was the
+      last one. This task is to keep it that way.
+- [ ] **S6.** Make every promise of the page have an answer. The page asks
+      the core for things over the bridge and waits; the core carries
+      thirty of the calls to the page and does not bring the answer back.
+      See `src/core/ipc/TODO.md`, task P4.6.
+- [ ] **S7.** Build the page in the build of the editor, so that a release
+      cannot be made with a page of the last month.
+- [ ] **S8.** Give the page a test runner of its own.
 
 ## Related
-- `src/app/TODO.md` — entry point
-- `src/core/TODO.md` — C++ engine
-- `src/ext/TODO.md` — extension host bridge
-- `src/ui/TODO.md` — UI layer
+- `src/app/TODO.md` — the door
+- `src/core/TODO.md` — the heart
+- `src/ext/TODO.md` — the extension host
+- `src/plugins/TODO.md` — the plugins
+- `src/tests/TODO.md` — the tests
+- `src/ui/TODO.md` — the window and the page
