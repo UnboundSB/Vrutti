@@ -80,8 +80,8 @@ export const xtermStyles = css`
 
 .xterm .composition-view {
     /* TODO: Composition position got messed up somewhere */
-    background: #000;
-    color: #FFF;
+    background: var(--vrutti-terminal-bg, #000);
+    color: var(--vrutti-terminal-fg, #FFF);
     display: none;
     position: absolute;
     white-space: nowrap;
@@ -94,7 +94,7 @@ export const xtermStyles = css`
 
 .xterm .xterm-viewport {
     /* On OS X this is required in order for the scroll bar to appear fully opaque */
-    background-color: #000;
+    background-color: transparent;
     overflow-y: scroll;
     cursor: default;
     position: absolute;

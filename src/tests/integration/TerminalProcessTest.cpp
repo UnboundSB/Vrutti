@@ -137,13 +137,22 @@ void runTerminalProcessTest() {
         // The end of a line is a line feed: a carriage return on its own is
         // a key that moves the cursor to the first place of the line, and
         // the shell waits for ever for the end of the command.
+#ifdef _WIN32
+        // The command is computed by the shell, so that the answer cannot
+        // be the echo of the command itself: the shell writes the command
+        // on the screen and then its answer, and the two are told apart by
+        // the words they hold.
+        terminal.writeInput("Write-Host (\"vrutti-terminal-\" + (1+1))\n");
+        const bool answered = waitFor(output, "vrutti-terminal-2", 20);
+#else
         terminal.writeInput("echo vrutti-terminal-works\n");
         const bool answered = waitFor(output, "vrutti-terminal-works", 20);
+#endif
         check(answered, "the shell answers a command that is typed into the terminal");
 
         if (!answered) {
             std::cout << "  what the shell wrote: "
-                      << output.text().substr(0, 400) << "\n";
+                      << output.text().substr(0, 2000) << "\n";
         }
 
         // The shell of the user does not start in the inside of the editor.
@@ -161,13 +170,73 @@ void runTerminalProcessTest() {
 #else
         const std::string expected = "/";
 #endif
+#ifdef _WIN32
+        // The console of windows draws the screen and not a stream of
+        // words: the place of the shell is written in the same line as the
+        // escape sequences that colour it, and the line therefore does not
+        // begin with the place. The place is written as a word of its own,
+        // so that it can be told from the echo of the command.
+        terminal.writeInput("Write-Host (\"CWD=\" + (Get-Location).Path)\n");
+        const bool told = waitFor(output, "CWD=" + expected, 20);
+#else
         terminal.writeInput("pwd\n");
         const bool told = waitForLine(output, expected, 20);
+#endif
         check(!expected.empty() && told,
               "the shell starts in the root of the disk when no folder is opened");
         if (expected.empty() || !told) {
             std::cout << "  what the shell wrote: "
-                      << output.text().substr(0, 400) << "\n";
+                      << output.text().substr(0, 2000) << "\n";
+        }
+
+        // The shell has a console of its own, so it writes its colours.
+        //
+        // A shell that reads a stream of words has no colours: it is told
+        // that it is in a console only when the editor gives it one. The
+        // colours are what a prompt of the user needs to look like itself,
+        // and they are what the programs that write their progress need.
+        //
+        // The escape of the colours is the byte 27 followed by "[31m". The
+        // test looks for the byte and for the letters, because the console
+        // of windows may write them in its own way.
+        const size_t beforeColours = output.text().size();
+#ifdef _WIN32
+        terminal.writeInput(
+            "Write-Host \"$([char]27)[31mvrutti-red$([char]27)[0m\"\n");
+#else
+        terminal.writeInput("printf '\\033[31mvrutti-red\\033[0m\\n'\n");
+#endif
+        const bool coloured = waitFor(output, "vrutti-red", 20);
+        const std::string afterColours = output.text().substr(beforeColours);
+        // The escape of the red is the byte 27 followed by "[31m". The
+        // echo of the command holds the words of the command and not the
+        // escape, so the escape can only come from the answer.
+        const bool hasEscape =
+            afterColours.find("\x1b[31m") != std::string::npos;
+        check(coloured && hasEscape,
+              "the shell writes its colours: it has a console of its own");
+        if (!coloured || !hasEscape) {
+            std::cout << "  what the shell wrote: "
+                      << afterColours.substr(0, 2000) << "\n";
+        }
+
+        // The size of the console is the size that was asked for.
+        //
+        // The programs that take the whole screen ask the console how big
+        // it is, and the answer has to be the size of the panel.
+        terminal.resize(100, 30);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+#ifdef _WIN32
+        terminal.writeInput("Write-Host $Host.UI.RawUI.WindowSize.Width\n");
+        const bool sized = waitFor(output, "100", 20);
+#else
+        terminal.writeInput("stty size\n");
+        const bool sized = waitFor(output, "30 100", 20);
+#endif
+        check(sized, "the console of the shell has the size that was asked for");
+        if (!sized) {
+            std::cout << "  what the shell wrote: "
+                      << output.text().substr(0, 2000) << "\n";
         }
     }
 

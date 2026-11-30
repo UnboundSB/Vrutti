@@ -1,6 +1,7 @@
 #include "ThemeService.h"
 #include "../extensions/ExtensionNls.h"
 #include "../extensions/ExtensionService.h"
+#include "../theme/TerminalPalette.h"
 #include "../utils/Json.h"
 #include "../utils/Paths.h"
 
@@ -448,7 +449,6 @@ namespace {
             { "button.background",                    "--vrutti-accent" },
             { "focusBorder",                          "--vrutti-accent" },
             { "editorLineNumber.foreground",          "--vrutti-text" },
-            { "terminal.background",                  "--vrutti-bg" },
             { "gitDecoration.modifiedResourceForeground", "--vrutti-git-modified" },
             { "gitDecoration.untrackedResourceForeground", "--vrutti-git-untracked" },
             { "gitDecoration.deletedResourceForeground",  "--vrutti-git-deleted" },
@@ -564,9 +564,15 @@ std::string ThemeService::executeCommand(const std::string& command, const std::
             }
         } else {
             // Translate the editor colour tokens into Vrutti CSS variables.
+            //
+            // The colours of the theme are kept as they are: the palette of
+            // the terminal is made out of them, and a theme that says
+            // nothing about the terminal still gets one.
+            std::map<std::string, std::string> themeColors;
             if (sourceColors && sourceColors->type == JsonNode::Type::Object) {
                 for (const auto& prop : sourceColors->objectProperties) {
                     if (!prop.second || prop.second->type != JsonNode::Type::String) continue;
+                    themeColors[prop.first] = prop.second->stringValue;
                     auto mapped = tokenMap().find(prop.first);
                     std::string key = (mapped != tokenMap().end()) ? mapped->second : prop.first;
                     colors->objectProperties.emplace_back(key, prop.second);
@@ -575,15 +581,43 @@ std::string ThemeService::executeCommand(const std::string& command, const std::
 
             // A theme without a background is unusable, so fall back to the
             // default background for its light/dark variant.
+            //
+            // A theme that only names the background of the terminal is a
+            // theme whose background is that one: the page and the terminal
+            // are drawn in the same place.
             bool hasBackground = false;
             for (const auto& prop : colors->objectProperties) {
                 if (prop.first == "--vrutti-bg") { hasBackground = true; break; }
             }
             if (!hasBackground) {
-                std::string type = stringOf(theme->get("type"));
-                std::string fallback = (type == "light") ? "#ffffff" : "#1e1e1e";
+                const std::string type = stringOf(theme->get("type"));
+                const bool dark = (type == "dark") || (type != "light" && entry->uiTheme == "vs-dark");
+                std::string fallback = dark ? "#1e1e1e" : "#ffffff";
+                auto terminalBackground = themeColors.find("terminal.background");
+                if (terminalBackground != themeColors.end() && !terminalBackground->second.empty()) {
+                    fallback = terminalBackground->second;
+                }
                 colors->objectProperties.emplace_back(
                     "--vrutti-bg", vrutti::core::utils::makeJsonString(fallback));
+            }
+
+            // The palette of the terminal.
+            //
+            // The terminal is drawn by the page, and the page needs a colour
+            // for every part of it. The colours of the theme are the
+            // baseline: a theme that names the colours of the terminal is
+            // obeyed, and a theme that does not name them gets a palette
+            // that is made out of the colours it does name.
+            std::string type = stringOf(theme->get("type"));
+            bool dark = (type == "dark") ||
+                        (type != "light" && entry->uiTheme == "vs-dark");
+            const vrutti::core::theme::TerminalPalette palette =
+                vrutti::core::theme::buildTerminalPalette(themeColors, dark);
+            const auto paletteVariables =
+                vrutti::core::theme::terminalPaletteVariables(palette);
+            for (const auto& variable : paletteVariables) {
+                setProperty(colors, variable.first,
+                            vrutti::core::utils::makeJsonString(variable.second));
             }
         }
 

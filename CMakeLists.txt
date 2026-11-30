@@ -68,6 +68,7 @@ add_library(vrutti_core STATIC
     src/core/ipc/ExtensionHostSpawner.cpp
     src/core/config/SettingsManager.cpp
     src/core/config/ThemeSettings.cpp
+    src/core/theme/TerminalPalette.cpp
     src/core/workspace/WorkspaceState.cpp
     src/core/plugins/PluginLoader.cpp
     src/core/plugins/ExtensionScanner.cpp
@@ -285,6 +286,14 @@ add_executable(vrutti_webview_service_test src/tests/integration/WebviewServiceT
 target_link_libraries(vrutti_webview_service_test PRIVATE vrutti_core)
 add_test(NAME WebviewServiceTest COMMAND vrutti_webview_service_test)
 set_tests_properties(WebviewServiceTest PROPERTIES TIMEOUT 300)
+
+# The palette of the terminal. The colours of the theme that the user has
+# chosen are the baseline of the terminal, and the test says that the palette
+# carries them.
+add_executable(vrutti_terminal_palette_test src/tests/integration/TerminalPaletteTest.cpp)
+target_link_libraries(vrutti_terminal_palette_test PRIVATE vrutti_core)
+add_test(NAME TerminalPaletteTest COMMAND vrutti_terminal_palette_test)
+set_tests_properties(TerminalPaletteTest PROPERTIES TIMEOUT 300)
 
 
 

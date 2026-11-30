@@ -1,9 +1,49 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { Terminal } from 'xterm';
+import { Terminal, ITheme } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { xtermStyles } from './xterm-styles';
 import { readAnswer } from '../core/bridge';
+
+/**
+ * The colours of the terminal, as the theme of the editor gives them.
+ *
+ * The core builds the palette of the terminal out of the theme that the
+ * user has chosen, and hands it to the page as the CSS variables
+ * `--vrutti-terminal-*`. The terminal reads them, so that the terminal is
+ * drawn in the colours of the theme instead of the colours of the editor.
+ */
+function readTerminalTheme(): ITheme {
+  const root = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string): string => {
+    const value = root.getPropertyValue(name).trim();
+    return value.length > 0 ? value : fallback;
+  };
+
+  return {
+    background: read('--vrutti-terminal-bg', 'transparent'),
+    foreground: read('--vrutti-terminal-fg', '#e4f0fb'),
+    cursor: read('--vrutti-terminal-cursor', '#58a6ff'),
+    cursorAccent: read('--vrutti-terminal-cursor-fg', '#0f111a'),
+    selectionBackground: read('--vrutti-terminal-selection', 'rgba(88, 166, 255, 0.3)'),
+    black: read('--vrutti-terminal-ansi-black', '#484f58'),
+    red: read('--vrutti-terminal-ansi-red', '#ff7b72'),
+    green: read('--vrutti-terminal-ansi-green', '#3fb950'),
+    yellow: read('--vrutti-terminal-ansi-yellow', '#d29922'),
+    blue: read('--vrutti-terminal-ansi-blue', '#58a6ff'),
+    magenta: read('--vrutti-terminal-ansi-magenta', '#bc8cff'),
+    cyan: read('--vrutti-terminal-ansi-cyan', '#39c5cf'),
+    white: read('--vrutti-terminal-ansi-white', '#b1bac4'),
+    brightBlack: read('--vrutti-terminal-ansi-bright-black', '#6e7681'),
+    brightRed: read('--vrutti-terminal-ansi-bright-red', '#ffa198'),
+    brightGreen: read('--vrutti-terminal-ansi-bright-green', '#56d364'),
+    brightYellow: read('--vrutti-terminal-ansi-bright-yellow', '#e3b341'),
+    brightBlue: read('--vrutti-terminal-ansi-bright-blue', '#79c0ff'),
+    brightMagenta: read('--vrutti-terminal-ansi-bright-magenta', '#d2a8ff'),
+    brightCyan: read('--vrutti-terminal-ansi-bright-cyan', '#56d4dd'),
+    brightWhite: read('--vrutti-terminal-ansi-bright-white', '#ffffff'),
+  };
+}
 
 @customElement('vrutti-terminal')
 export class VruttiTerminal extends LitElement {
@@ -21,11 +61,11 @@ export class VruttiTerminal extends LitElement {
       display: flex;
       width: 100%;
       height: 100%;
-      background: rgba(13, 17, 23, 0.8);
+      background: var(--vrutti-terminal-bg, rgba(13, 17, 23, 0.8));
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       flex-direction: column;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid var(--vrutti-terminal-border, rgba(255, 255, 255, 0.08));
       box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
     }
     
@@ -55,8 +95,8 @@ export class VruttiTerminal extends LitElement {
     }
     
     .tab.active {
-      color: #82aaff;
-      border-bottom: 1px solid #82aaff;
+      color: var(--vrutti-terminal-cursor, #82aaff);
+      border-bottom: 1px solid var(--vrutti-terminal-cursor, #82aaff);
     }
 
     .panel-actions {
@@ -108,6 +148,12 @@ export class VruttiTerminal extends LitElement {
     setTimeout(() => this.initTerminal(), 0);
     
     window.addEventListener('resize', this.handleResize);
+
+    // The theme of the editor is the theme of the terminal.
+    //
+    // The user may change the theme while the terminal is open: the colours
+    // of the terminal are then the colours of the new theme.
+    window.addEventListener('theme-loaded', this.handleThemeChanged);
     
     let outputBuffer: Uint8Array[] = [];
     let isFlushPending = false;
@@ -171,6 +217,7 @@ export class VruttiTerminal extends LitElement {
     super.disconnectedCallback();
     this.dispatchEvent(new Event('disconnected'));
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('theme-loaded', this.handleThemeChanged);
     if (this.terminal) {
       this.terminal.dispose();
     }
@@ -179,30 +226,15 @@ export class VruttiTerminal extends LitElement {
     }
   }
 
+  // Puts the colours of the new theme on the terminal.
+  private handleThemeChanged = () => {
+    if (!this.terminal) return;
+    this.terminal.options.theme = readTerminalTheme();
+  };
+
   private async initTerminal() {
     this.terminal = new Terminal({
-      theme: {
-        background: 'transparent',
-        foreground: '#e4f0fb',
-        cursor: '#58a6ff',
-        selectionBackground: 'rgba(88, 166, 255, 0.3)',
-        black: '#484f58',
-        red: '#ff7b72',
-        green: '#3fb950',
-        yellow: '#d29922',
-        blue: '#58a6ff',
-        magenta: '#bc8cff',
-        cyan: '#39c5cf',
-        white: '#b1bac4',
-        brightBlack: '#6e7681',
-        brightRed: '#ffa198',
-        brightGreen: '#56d364',
-        brightYellow: '#e3b341',
-        brightBlue: '#79c0ff',
-        brightMagenta: '#d2a8ff',
-        brightCyan: '#56d4dd',
-        brightWhite: '#ffffff'
-      },
+      theme: readTerminalTheme(),
       fontFamily: "'Fira Code', 'Cascadia Code', Consolas, monospace",
       fontSize: 13,
       fontWeight: '500',

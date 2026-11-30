@@ -76,111 +76,23 @@ namespace vrutti::core::terminal {
         error.clear();
 
 #ifdef _WIN32
-        // The shell is given pipes of its own.
+        // The shell is given a console of its own when windows can make one.
         //
-        // The shell of windows is a program of the console: it writes with
-        // the calls of the console and it reads the keys with them. When it
-        // is given a console that lives in a pipe -- the console of windows
-        // that the editor makes with `CreatePseudoConsole` -- the words of
-        // the shell and the words of that console fight over the same
-        // pipes: the keys of the user are echoed by the console and never
-        // reach the shell, so the command is written on the screen and is
-        // never run.
-        //
-        // With plain pipes the shell reads the keys as they come and writes
-        // its words as it has them: a real shell, that runs the commands of
-        // the user. The colours of the console are the price of that, and
-        // they are the next thing the editor has to win.
-        SECURITY_ATTRIBUTES saAttr;
-        saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
-        saAttr.bInheritHandle = TRUE;
-        saAttr.lpSecurityDescriptor = NULL;
-
-        HANDLE hInRd = NULL, hInWr = NULL, hOutRd = NULL, hOutWr = NULL;
-        if (!CreatePipe(&hInRd, &hInWr, &saAttr, 0) ||
-            !CreatePipe(&hOutRd, &hOutWr, &saAttr, 0)) {
-            error = "the pipes of the shell could not be made";
-            if (hInRd) CloseHandle(hInRd);
-            if (hInWr) CloseHandle(hInWr);
-            if (hOutRd) CloseHandle(hOutRd);
-            if (hOutWr) CloseHandle(hOutWr);
-            return false;
+        // The console is what makes the shell a shell of the user: it
+        // writes its colours, it moves its cursor, and the programs that
+        // want the whole screen have it. When the console cannot be made,
+        // the shell is given plain pipes: it is still a real shell that
+        // runs the commands, but it has no colours.
+        if (!startWithConsole(cwd, error)) {
+            const std::string consoleError = error;
+            error.clear();
+            if (!startWithPipes(cwd, error)) {
+                // The reason of the console is more telling than the reason
+                // of the pipes, when both failed.
+                if (!consoleError.empty()) error = consoleError;
+                return false;
+            }
         }
-
-        STARTUPINFOW si;
-        ZeroMemory(&si, sizeof(si));
-        si.cb = sizeof(si);
-        si.dwFlags |= STARTF_USESTDHANDLES;
-        si.hStdInput = hInRd;
-        si.hStdOutput = hOutWr;
-        si.hStdError = hOutWr;
-
-        // The room of the command has to hold the whole path of the shell:
-        // windows writes that path into the room of the command.
-        wchar_t cmd[512];
-        _snwprintf_s(cmd, sizeof(cmd) / sizeof(cmd[0]), _TRUNCATE,
-                     L"powershell.exe -NoLogo");
-
-        // The folder of the workspace. A folder that is not there is not
-        // given: the shell then starts in the root of the drive of the
-        // system.
-        LPCWSTR pCwd = NULL;
-        std::wstring wCwd;
-        std::string folder = cwd;
-        if (!folder.empty()) {
-            std::error_code ec;
-            std::filesystem::path path(folder);
-            if (!std::filesystem::is_directory(path, ec) || ec) folder.clear();
-        }
-        if (folder.empty()) {
-            wCwd = defaultShellFolder();
-        } else {
-            int size_needed = MultiByteToWideChar(CP_UTF8, 0, folder.data(), (int)folder.size(), NULL, 0);
-            wCwd.resize(size_needed, 0);
-            MultiByteToWideChar(CP_UTF8, 0, folder.data(), (int)folder.size(), &wCwd[0], size_needed);
-        }
-        if (!wCwd.empty()) pCwd = wCwd.c_str();
-
-        PROCESS_INFORMATION piProcInfo;
-        ZeroMemory(&piProcInfo, sizeof(piProcInfo));
-
-        // The shell has to inherit the ends of the pipes: they are its own
-        // words.
-        BOOL bSuccess = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
-                                       CREATE_UNICODE_ENVIRONMENT, NULL, pCwd,
-                                       &si, &piProcInfo);
-        if (!bSuccess) {
-            error = "the shell of the editor could not be started";
-            CloseHandle(hInRd);
-            CloseHandle(hInWr);
-            CloseHandle(hOutRd);
-            CloseHandle(hOutWr);
-            return false;
-        }
-
-        // The ends of the pipes that the editor keeps are now held in the
-        // members of the class: they stay open as long as the shell lives.
-        m_hIn_Rd = hInRd;
-        m_hIn_Wr = hInWr;
-        m_hOut_Rd = hOutRd;
-        m_hOut_Wr = hOutWr;
-
-        m_hProcess = piProcInfo.hProcess;
-        CloseHandle(piProcInfo.hThread);
-
-        // Assign to Job Object to ensure child processes are killed when IDE exits or crashes
-        m_hJob = CreateJobObject(NULL, NULL);
-        if (m_hJob) {
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli = { 0 };
-            jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            SetInformationJobObject(m_hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli));
-            AssignProcessToJobObject(m_hJob, m_hProcess);
-        }
-
-        m_running = true;
-        m_readThread = std::thread(&TerminalProcess::readLoop, this);
-        m_writeThread = std::thread(&TerminalProcess::writeLoop, this);
-        return true;
 #else
         // The shell is given a console of its own.
         //
@@ -262,13 +174,282 @@ namespace vrutti::core::terminal {
         close(slave);
         m_master = master;
         m_pid = pid;
+#endif
 
         m_running = true;
         m_readThread = std::thread(&TerminalProcess::readLoop, this);
         m_writeThread = std::thread(&TerminalProcess::writeLoop, this);
         return true;
-#endif
     }
+
+#ifdef _WIN32
+
+    // The folder the shell starts in, as windows wants it.
+    //
+    // A folder that is not there is not given: the shell then starts in
+    // the root of the drive of the system.
+    static std::wstring shellFolderOf(const std::string& cwd) {
+        std::string folder = cwd;
+        if (!folder.empty()) {
+            std::error_code ec;
+            std::filesystem::path path(folder);
+            if (!std::filesystem::is_directory(path, ec) || ec) folder.clear();
+        }
+        if (folder.empty()) return defaultShellFolder();
+
+        int size_needed = MultiByteToWideChar(CP_UTF8, 0, folder.data(),
+                                               (int)folder.size(), NULL, 0);
+        if (size_needed <= 0) return std::wstring();
+        std::wstring wide;
+        wide.resize(size_needed, 0);
+        MultiByteToWideChar(CP_UTF8, 0, folder.data(), (int)folder.size(),
+                            &wide[0], size_needed);
+        return wide;
+    }
+
+    // The shell of the user on windows.
+    //
+    // The shell of powershell is the one of the system. It is the shell of
+    // the user, so it writes its colours and its prompt the way the user
+    // expects them.
+    static std::wstring shellCommandOf() {
+        return L"powershell.exe -NoLogo";
+    }
+
+    // Starts the shell with a console of its own.
+    //
+    // The console of windows that lives in a pipe is made, the shell is
+    // given it, and the editor keeps the two ends of the pipes that join
+    // them: the one it writes the keys of the user into, and the one it
+    // reads the words of the shell out of.
+    bool TerminalProcess::startWithConsole(const std::string& cwd, std::string& error) {
+        // The pipes that join the console and the editor.
+        SECURITY_ATTRIBUTES saAttr;
+        saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
+        saAttr.bInheritHandle = TRUE;
+        saAttr.lpSecurityDescriptor = NULL;
+
+        HANDLE inputRead = NULL, inputWrite = NULL, outputRead = NULL, outputWrite = NULL;
+        if (!CreatePipe(&inputRead, &inputWrite, &saAttr, 0) ||
+            !CreatePipe(&outputRead, &outputWrite, &saAttr, 0)) {
+            error = "the pipes of the console could not be made";
+            if (inputRead) CloseHandle(inputRead);
+            if (inputWrite) CloseHandle(inputWrite);
+            if (outputRead) CloseHandle(outputRead);
+            if (outputWrite) CloseHandle(outputWrite);
+            return false;
+        }
+
+        // The console itself.
+        COORD size;
+        size.X = static_cast<SHORT>(m_cols > 0 ? m_cols : 80);
+        size.Y = static_cast<SHORT>(m_rows > 0 ? m_rows : 30);
+
+        HPCON console = nullptr;
+        const HRESULT made = CreatePseudoConsole(size, inputRead, outputWrite, 0, &console);
+        if (FAILED(made) || !console) {
+            error = "the console of the shell could not be made";
+            CloseHandle(inputRead);
+            CloseHandle(inputWrite);
+            CloseHandle(outputRead);
+            CloseHandle(outputWrite);
+            return false;
+        }
+
+        // The console holds the ends of the pipes that it needs. The ends
+        // that the editor keeps are the other two.
+        //
+        // The ends that the editor keeps are not given to the shell: the
+        // shell would hold them open, and the console would never know
+        // that the user is done.
+        SetHandleInformation(inputWrite, HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(outputRead, HANDLE_FLAG_INHERIT, 0);
+        CloseHandle(inputRead);
+        CloseHandle(outputWrite);
+
+        // The room of the command has to hold the whole path of the shell:
+        // windows writes that path into the room of the command.
+        wchar_t cmd[512];
+        _snwprintf_s(cmd, sizeof(cmd) / sizeof(cmd[0]), _TRUNCATE, L"%s",
+                     shellCommandOf().c_str());
+
+        // The folder of the workspace.
+        const std::wstring wCwd = shellFolderOf(cwd);
+        LPCWSTR pCwd = wCwd.empty() ? NULL : wCwd.c_str();
+
+        // The room of the child. It is the room with the list of the things
+        // that the child inherits, and the console is one of them: the
+        // child is told that its console is this console and not the
+        // console of the editor.
+        STARTUPINFOEXW si;
+        ZeroMemory(&si, sizeof(si));
+        si.StartupInfo.cb = sizeof(si);
+
+        // The child must not keep the words of the editor.
+        //
+        // When the child inherits the standard handles of the editor, it
+        // writes its prompt into them and not into the console: the prompt
+        // goes past the terminal, the console stays empty, and the command
+        // that the user types is never run. The handles are therefore given
+        // as empty ones, and the console of the editor takes their place.
+        si.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
+        si.StartupInfo.hStdInput = NULL;
+        si.StartupInfo.hStdOutput = NULL;
+        si.StartupInfo.hStdError = NULL;
+
+        // The list of the things that the child inherits.
+        SIZE_T attributeSize = 0;
+        InitializeProcThreadAttributeList(NULL, 1, 0, &attributeSize);
+        LPPROC_THREAD_ATTRIBUTE_LIST attributes =
+            static_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(
+                HeapAlloc(GetProcessHeap(), 0, attributeSize));
+        if (!attributes) {
+            error = "the list of the things of the console could not be made";
+            ClosePseudoConsole(console);
+            CloseHandle(inputWrite);
+            CloseHandle(outputRead);
+            return false;
+        }
+        if (!InitializeProcThreadAttributeList(attributes, 1, 0, &attributeSize) ||
+            !UpdateProcThreadAttribute(attributes, 0,
+                                       PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
+                                       console, sizeof(console), NULL, NULL)) {
+            DeleteProcThreadAttributeList(attributes);
+            HeapFree(GetProcessHeap(), 0, attributes);
+            error = "the console could not be given to the shell";
+            ClosePseudoConsole(console);
+            CloseHandle(inputWrite);
+            CloseHandle(outputRead);
+            return false;
+        }
+        si.lpAttributeList = attributes;
+
+        PROCESS_INFORMATION piProcInfo;
+        ZeroMemory(&piProcInfo, sizeof(piProcInfo));
+
+        // The child is given the console and nothing else.
+        //
+        // The pipes are *not* given to it as its own words: the echo of the
+        // console and the words of the shell would fight over them, the
+        // keys of the user would be echoed and never reach the shell, and
+        // the command would be written on the screen and never run.
+        //
+        // The handles are not inherited either. The child keeps the ones it
+        // is given, and the ones of the editor would stay open in it: the
+        // console would wait for a writer that never comes.
+        const BOOL started = CreateProcessW(
+            NULL, cmd, NULL, NULL, FALSE,
+            CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT,
+            NULL, pCwd, &si.StartupInfo, &piProcInfo);
+
+        DeleteProcThreadAttributeList(attributes);
+        HeapFree(GetProcessHeap(), 0, attributes);
+
+        if (!started) {
+            error = "the shell of the editor could not be started";
+            ClosePseudoConsole(console);
+            CloseHandle(inputWrite);
+            CloseHandle(outputRead);
+            return false;
+        }
+
+        // The ends of the pipes that the editor keeps are now held in the
+        // members of the class: they stay open as long as the shell lives.
+        m_hIn_Wr = inputWrite;
+        m_hOut_Rd = outputRead;
+        m_console = console;
+        m_hasConsole = true;
+
+        m_hProcess = piProcInfo.hProcess;
+        CloseHandle(piProcInfo.hThread);
+
+        // The shell is taken away with everything it started.
+        m_hJob = CreateJobObject(NULL, NULL);
+        if (m_hJob) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli = { 0 };
+            jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(m_hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli));
+            AssignProcessToJobObject(m_hJob, m_hProcess);
+        }
+        return true;
+    }
+
+    // Starts the shell with plain pipes.
+    //
+    // This is the way of the systems of windows that have no console of the
+    // pseudoconsole. The shell reads the keys as they come and writes its
+    // words as it has them: a real shell, that runs the commands of the
+    // user. It has no colours and no cursor, though.
+    bool TerminalProcess::startWithPipes(const std::string& cwd, std::string& error) {
+        SECURITY_ATTRIBUTES saAttr;
+        saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
+        saAttr.bInheritHandle = TRUE;
+        saAttr.lpSecurityDescriptor = NULL;
+
+        HANDLE hInRd = NULL, hInWr = NULL, hOutRd = NULL, hOutWr = NULL;
+        if (!CreatePipe(&hInRd, &hInWr, &saAttr, 0) ||
+            !CreatePipe(&hOutRd, &hOutWr, &saAttr, 0)) {
+            error = "the pipes of the shell could not be made";
+            if (hInRd) CloseHandle(hInRd);
+            if (hInWr) CloseHandle(hInWr);
+            if (hOutRd) CloseHandle(hOutRd);
+            if (hOutWr) CloseHandle(hOutWr);
+            return false;
+        }
+
+        STARTUPINFOW si;
+        ZeroMemory(&si, sizeof(si));
+        si.cb = sizeof(si);
+        si.dwFlags |= STARTF_USESTDHANDLES;
+        si.hStdInput = hInRd;
+        si.hStdOutput = hOutWr;
+        si.hStdError = hOutWr;
+
+        wchar_t cmd[512];
+        _snwprintf_s(cmd, sizeof(cmd) / sizeof(cmd[0]), _TRUNCATE, L"%s",
+                     shellCommandOf().c_str());
+
+        const std::wstring wCwd = shellFolderOf(cwd);
+        LPCWSTR pCwd = wCwd.empty() ? NULL : wCwd.c_str();
+
+        PROCESS_INFORMATION piProcInfo;
+        ZeroMemory(&piProcInfo, sizeof(piProcInfo));
+
+        // The shell has to inherit the ends of the pipes: they are its own
+        // words.
+        BOOL bSuccess = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
+                                       CREATE_UNICODE_ENVIRONMENT, NULL, pCwd,
+                                       &si, &piProcInfo);
+        if (!bSuccess) {
+            error = "the shell of the editor could not be started";
+            CloseHandle(hInRd);
+            CloseHandle(hInWr);
+            CloseHandle(hOutRd);
+            CloseHandle(hOutWr);
+            return false;
+        }
+
+        m_hIn_Rd = hInRd;
+        m_hIn_Wr = hInWr;
+        m_hOut_Rd = hOutRd;
+        m_hOut_Wr = hOutWr;
+        m_hasConsole = false;
+
+        m_hProcess = piProcInfo.hProcess;
+        CloseHandle(piProcInfo.hThread);
+
+        // The shell is taken away with everything it started.
+        m_hJob = CreateJobObject(NULL, NULL);
+        if (m_hJob) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli = { 0 };
+            jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(m_hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli));
+            AssignProcessToJobObject(m_hJob, m_hProcess);
+        }
+        return true;
+    }
+
+#endif
 
     void TerminalProcess::stop() {
         if (!m_running) return;
@@ -289,6 +470,14 @@ namespace vrutti::core::terminal {
             CloseHandle(m_hJob);
             m_hJob = NULL;
         }
+
+        // The console is closed after the shell is gone: a console that is
+        // closed while the shell still writes into it makes the shell wait
+        // for ever.
+        if (m_console) {
+            ClosePseudoConsole(m_console);
+            m_console = nullptr;
+        }
 #else
         // The shell is taken away with everything it started: the shell is
         // the head of a group of its own, so the whole group is asked to
@@ -300,10 +489,9 @@ namespace vrutti::core::terminal {
         }
 #endif
 
-        // The threads of the terminal are waited for before the console is
-        // closed. A reader that waits for words of a console that was
-        // closed under it would wait for ever, and the editor would wait
-        // with it.
+        // The threads of the terminal are waited for before the editor is
+        // done with it. The console is closed above, so the reader sees the
+        // end of the words of the shell and comes back on its own.
         if (m_writeThread.joinable()) {
             m_writeThread.join();
         }
@@ -353,21 +541,33 @@ namespace vrutti::core::terminal {
     // The page sends the enter key as a carriage return, the way a
     // terminal on the web does it.
     //
-    // A shell that reads a stream of words ends a line with a line feed: a
-    // carriage return on its own is a key that moves the cursor to the
-    // first place of the line, and the shell waits for ever for the end of
-    // the command. That is the way the shell of windows is given its keys.
-    //
     // A shell that has a console of its own expects the carriage return,
     // the way the keyboard of the user sends it: the console turns it into
     // the end of the line itself. A carriage return that is followed by a
     // line feed is one key and not two, so the line feed is taken away.
-    std::string TerminalProcess::withEnterAsLineEnd(const std::string& input) {
+    //
+    // A shell that reads a stream of words ends a line with a line feed: a
+    // carriage return on its own is a key that moves the cursor to the
+    // first place of the line, and the shell waits for ever for the end of
+    // the command. That is the way the shell of windows is given its keys
+    // when it has no console.
+    std::string TerminalProcess::withEnterAsLineEnd(const std::string& input) const {
         std::string out;
         out.reserve(input.size());
         for (size_t i = 0; i < input.size(); ++i) {
             if (input[i] == '\r') {
 #ifdef _WIN32
+                if (m_hasConsole) {
+                    // A console wants the carriage return of the keyboard.
+                    if (i + 1 < input.size() && input[i + 1] == '\n') {
+                        // One key, not two: the line feed is taken away.
+                        out += '\r';
+                        ++i;
+                        continue;
+                    }
+                    out += '\r';
+                    continue;
+                }
                 // A carriage return that is already followed by a line feed
                 // is left alone.
                 if (i + 1 < input.size() && input[i + 1] == '\n') {
@@ -387,6 +587,15 @@ namespace vrutti::core::terminal {
                 continue;
 #endif
             }
+#ifdef _WIN32
+            // A console ends a line with the carriage return of the
+            // keyboard. A line feed on its own is a key that moves the
+            // cursor down and the shell never sees the end of the command.
+            if (m_hasConsole && input[i] == '\n') {
+                out += '\r';
+                continue;
+            }
+#endif
             out += input[i];
         }
         return out;
@@ -396,7 +605,16 @@ namespace vrutti::core::terminal {
         m_cols = cols;
         m_rows = rows;
 
-#ifndef _WIN32
+#ifdef _WIN32
+        // The console of the shell is told the size of the panel: the
+        // programs that want the whole screen ask for it.
+        if (m_console) {
+            COORD size;
+            size.X = static_cast<SHORT>(m_cols > 0 ? m_cols : 80);
+            size.Y = static_cast<SHORT>(m_rows > 0 ? m_rows : 30);
+            ResizePseudoConsole(m_console, size);
+        }
+#else
         // The shell has a console of its own: the size of the console is
         // told to it, and it is told that the size has changed.
         if (m_master >= 0) {
