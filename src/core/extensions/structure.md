@@ -1,13 +1,14 @@
 # extensions (src/core/extensions/)
 
 ## Purpose
-The extensions part of Vrutti.
+The extensions of the user: the ones that are installed, the ones that are
 
 ## Files
 - **ExtensionNls.cpp**: Implementation of the ExtensionNls component.
 - **ExtensionNls.h**: Header for the ExtensionNls component.
 - **ExtensionService.cpp**: Implementation of the ExtensionService component.
 - **ExtensionService.h**: Header for the ExtensionService component.
+- **TODO.md**: Open questions and planned work for this folder.
 
 ## Public Methods
 - **ExtensionNls ExtensionNls::forFolder(const std::filesystem::path&)**
