@@ -69,6 +69,14 @@ namespace {
         return node->boolValue;
     }
 
+    // The text of a field of an object. A field that is not there is empty.
+    std::string textField(const std::shared_ptr<JsonNode>& node, const char* name) {
+        if (!node || node->type != JsonNode::Type::Object) return "";
+        auto field = node->get(name);
+        if (!field || field->type != JsonNode::Type::String) return "";
+        return std::string(field->stringValue.data(), field->stringValue.length());
+    }
+
     // --- node builders ---------------------------------------------------------
 
     std::shared_ptr<JsonNode> makeString(std::string value) {
@@ -262,6 +270,10 @@ VSCodeProtocol::VSCodeProtocol(IPCClient* ipc)
           [this](const std::string& event,
                  std::function<void(bool)> onDone) {
               this->activateExtension(event, onDone);
+          }),
+      m_quickInput(
+          [this](const std::string& method, const std::shared_ptr<JsonNode>& params) {
+              this->emitToUi(method, params);
           }) {}
 
 VSCodeProtocol::~VSCodeProtocol() {}
@@ -586,14 +598,30 @@ void VSCodeProtocol::handleRequest(const IPCClient::RpcRequest& req) {
     auto asyncIt = m_asyncHandlers.find(key);
     if (asyncIt != m_asyncHandlers.end()) {
         const int reqId = req.reqId;
+        // The answer may come much later -- the user may take a minute to
+        // choose something in a picker of an extension -- and it may come
+        // from another thread: the picker that nobody answered is given up
+        // on by the thread of the service. The client is therefore taken by
+        // its address and not through this object, which may be gone by
+        // then.
+        IPCClient* ipc = m_ipc;
         try {
             asyncIt->second(
                 req.args,
-                [this, reqId](const std::shared_ptr<JsonNode>& value) {
-                    m_ipc->sendReply(reqId, value ? value : makeNull());
+                [ipc, reqId](const std::shared_ptr<JsonNode>& value) {
+                    if (!value) {
+                        // Nothing at all. The host reads the missing result
+                        // as `undefined`, which is not the same thing as
+                        // `null`: an extension that asked the user a
+                        // question expects `undefined` when the user chose
+                        // nothing.
+                        ipc->sendReplyUndefined(reqId);
+                        return;
+                    }
+                    ipc->sendReply(reqId, value);
                 },
-                [this, reqId](const std::string& message, const std::string& name) {
-                    m_ipc->sendReplyError(reqId, message, name);
+                [ipc, reqId](const std::string& message, const std::string& name) {
+                    ipc->sendReplyError(reqId, message, name);
                 });
         } catch (const std::exception& e) {
             m_ipc->sendReplyError(reqId, e.what(), "Error");
@@ -917,6 +945,24 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         }
         if (pageId.empty()) return;
         m_webviews.receiveMessage(pageId, message);
+        return;
+    }
+
+    if (method == "quickinput/answer") {
+        // The user chose something in a picker of an extension. The core
+        // gives the answer to the extension that is waiting for it.
+        int session = -1;
+        if (params && params->type == JsonNode::Type::Object) {
+            auto id = params->get("id");
+            if (id && id->type == JsonNode::Type::Number) {
+                session = static_cast<int>(id->numberValue);
+            }
+        }
+        if (session < 0) {
+            std::cerr << "[VSCodeProtocol] The page answered a picker that has no number\n";
+            return;
+        }
+        m_quickInput.answer(session, params);
         return;
     }
 
@@ -1465,6 +1511,94 @@ void VSCodeProtocol::registerHandlers() {
     m_handlers["MainThreadTerminalService.$stopLinkProvider"] = [this](const std::shared_ptr<JsonNode>&) -> HR {
         return okResult();
     };
+
+    // --- MainThreadQuickOpen ----------------------------------------------------
+    //
+    // The pickers of the extensions:
+    //
+    //     vscode.window.showQuickPick(items)   -> $show, $setItems, $setError
+    //     vscode.window.showInputBox(options)  -> $input
+    //
+    // The core cannot show them itself -- the page of the editor is what the
+    // user sees -- so the core asks the page and waits for the answer of the
+    // page. The calls are therefore answered later.
+    //
+    // The answer of a quick pick is the number of the thing that was chosen,
+    // the numbers of the things when more than one of them may be chosen at
+    // the same time, and nothing at all when the user chose nothing.
+
+    setAsyncHandler("MainThreadQuickOpen", "$show",
+        [this](const std::shared_ptr<JsonNode>& args,
+               std::function<void(const std::shared_ptr<JsonNode>&)> reply,
+               std::function<void(const std::string&, const std::string&)> fail) {
+            (void)fail;
+            const int instance = static_cast<int>(argNumber(args, 0));
+            auto options = argAt(args, 1);
+
+            QuickInputService::Options picker;
+            picker.title = textField(options, "title");
+            picker.placeHolder = textField(options, "placeHolder");
+            picker.prompt = textField(options, "prompt");
+            picker.canPickMany = optionBool(options, "canPickMany", false);
+            picker.matchOnDescription = optionBool(options, "matchOnDescription", true);
+            picker.matchOnDetail = optionBool(options, "matchOnDetail", true);
+
+            m_quickInput.showQuickPick(instance, picker,
+                [reply](const QuickInputService::Pick& pick) {
+                    if (pick.cancelled) {
+                        // Nothing was chosen. The host turns an empty answer
+                        // into "the user chose nothing".
+                        reply(nullptr);
+                        return;
+                    }
+                    if (!pick.indexes.empty()) {
+                        auto many = makeArray();
+                        for (int index : pick.indexes) {
+                            many->arrayElements.push_back(makeNumber(index));
+                        }
+                        reply(many);
+                        return;
+                    }
+                    reply(makeNumber(pick.index));
+                });
+        });
+
+    m_handlers["MainThreadQuickOpen.$setItems"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const int instance = static_cast<int>(argNumber(args, 0));
+        m_quickInput.setItems(instance, argAt(args, 1));
+        return okResult();
+    };
+
+    m_handlers["MainThreadQuickOpen.$setError"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const int instance = static_cast<int>(argNumber(args, 0));
+        m_quickInput.setError(instance, textField(argAt(args, 1), "message"));
+        return okResult();
+    };
+
+    setAsyncHandler("MainThreadQuickOpen", "$input",
+        [this](const std::shared_ptr<JsonNode>& args,
+               std::function<void(const std::shared_ptr<JsonNode>&)> reply,
+               std::function<void(const std::string&, const std::string&)> fail) {
+            (void)fail;
+            auto options = argAt(args, 0);
+
+            QuickInputService::Options box;
+            box.title = textField(options, "title");
+            box.placeHolder = textField(options, "placeHolder");
+            box.prompt = textField(options, "prompt");
+            box.value = textField(options, "value");
+            box.password = optionBool(options, "password", false);
+
+            m_quickInput.showInput(box,
+                [reply](const QuickInputService::Input& input) {
+                    if (input.cancelled) {
+                        // The box was closed without anything in it.
+                        reply(nullptr);
+                        return;
+                    }
+                    reply(makeString(input.text));
+                });
+        });
 
     // --- MainThreadClipboard ----------------------------------------------------
     m_handlers["MainThreadClipboard.$readText"] = [this](const std::shared_ptr<JsonNode>&) -> HR {
