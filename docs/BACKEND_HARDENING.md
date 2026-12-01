@@ -73,19 +73,19 @@ Priority order, by how likely an extension is to use them:
 | 1 | `MainThreadDocuments` | Opening, editing and saving the documents an extension works on. Without it no extension can do anything with a file. | done |
 | 2 | `MainThreadFileSystem` | Reading and writing files. | done |
 | 3 | `MainThreadWebviewViews`, `MainThreadWebviews` | The views of an extension: the words of the page, the title, the badge, the messages. | done |
-| 4 | `MainThreadEditor` | The visible state of an editor: selections, visible ranges. | |
+| 4 | `MainThreadTextEditors` | The visible state of an editor: selections, visible ranges. | |
 | 5 | `MainThreadLanguages` | Diagnostics, tokenization, the language of a document. | |
 | 6 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. | |
 | 7 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page; the shell itself is made by the compositor and not through the host. | |
 | 8 | `MainThreadTask` | Task providers and execution. | |
-| 9 | `MainThreadQuickInput` | Input boxes and pickers. | |
+| 9 | `MainThreadQuickOpen` | The files and the symbols the user can pick from. The page has a box for this -- `vrutti-quick-pick.ts` -- and the registry of the page can hold the providers of it, but the core does not answer the shape. | |
 | 10 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. | |
 | 11 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. | |
 | 12 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`plugins/search/`), but the extension host cannot use it. | |
 | 13 | `MainThreadWebviewPanels` | The panels of an extension, as opposed to the views. | |
 | 14 | `MainThreadConsole` | The output channel of an extension. | |
 
-Seventy shapes have no handler at all; they carry the other 410 methods and
+Sixty-six shapes have no handler at all; they carry the other 410 methods and
 are answered by the generated fallback table. Their names are in
 `src/core/ipc/TODO.md`.
 
