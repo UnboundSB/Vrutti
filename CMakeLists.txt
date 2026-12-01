@@ -48,6 +48,7 @@ add_library(vrutti_core STATIC
     src/core/editor/DocumentStore.cpp
     src/core/fs/URI.cpp
     src/core/fs/Path.cpp
+    src/core/fs/PathPolicy.cpp
     src/core/fs/Glob.cpp
     src/core/fs/Workspace.cpp
     src/core/fs/FileService.cpp
@@ -302,6 +303,17 @@ add_executable(vrutti_quick_input_test src/tests/integration/QuickInputTest.cpp)
 target_link_libraries(vrutti_quick_input_test PRIVATE vrutti_core)
 add_test(NAME QuickInputTest COMMAND vrutti_quick_input_test)
 set_tests_properties(QuickInputTest PROPERTIES TIMEOUT 300)
+
+# The paths that the page may reach. The page is not a trusted caller, and a
+# path that comes from it has to be inside a root that the editor owns. The
+# harness reads the source of the window as well: a binding that takes a path
+# without asking the policy would open the whole disk to the page.
+add_executable(vrutti_path_policy_test src/tests/integration/PathPolicyTest.cpp)
+target_link_libraries(vrutti_path_policy_test PRIVATE vrutti_core)
+target_compile_definitions(vrutti_path_policy_test PRIVATE
+    VRUTTI_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME PathPolicyTest COMMAND vrutti_path_policy_test)
+set_tests_properties(PathPolicyTest PROPERTIES TIMEOUT 300)
 
 
 
