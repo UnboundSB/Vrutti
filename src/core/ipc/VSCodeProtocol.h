@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 #include "IPCClient.h"
+#include "QuickInputService.h"
 #include "core/editor/DocumentStore.h"
 #include "core/extensions/ExtensionService.h"
 #include "core/fs/FileService.h"
@@ -255,6 +256,13 @@ private:
     // The webviews of the extensions: the views of the sidebar and the tabs
     // of the panel that an extension fills with a page of its own.
     vrutti::core::webviews::WebviewService m_webviews;
+
+    // The pickers of the extensions: the quick pick and the box in which
+    // something is written.
+    //
+    // The service is the last one that is made, because it needs the core to
+    // tell the page about the picker.
+    QuickInputService m_quickInput;
 
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;
