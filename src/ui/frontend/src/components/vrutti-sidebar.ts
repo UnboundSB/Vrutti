@@ -1,7 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { icon_close, icon_chevron_left, icon_chevron_right } from './codicons';
 import './vrutti-explorer-view';
 import './vrutti-search';
@@ -9,8 +8,10 @@ import './scm/vrutti-scm';
 import './vrutti-extensions';
 import './vrutti-debug-sidebar';
 import './vrutti-webview';
+import './vrutti-tree-view';
 import { registry, ActivityBarContribution, ViewContribution } from '../core/Registry';
 import { readFolderPath } from '../core/bridge';
+import { sanitizeSvg } from '../core/safe-svg';
 
 import { globalHoverStyle } from '../shared-styles';
 
@@ -436,7 +437,7 @@ export class VruttiSidebar extends LitElement {
         <div class="top-icons">
           ${this.activityBarItems.map(item => html`
             <button class="icon-button ${this.activeTab === item.id ? 'active' : ''}" @click="${() => this.selectTab(item.id)}" title="${item.title}">
-              ${item.iconContent ? unsafeSVG(item.iconContent) : html`<svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor"><path d="M1 3h14v10H1V3zm1 1v8h12V4H2zm3 2h6v1H5V6zm0 2h6v1H5V8z"/></svg>`}
+              ${item.iconContent ? unsafeSVG(sanitizeSvg(item.iconContent)) : html`<svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor"><path d="M1 3h14v10H1V3zm1 1v8h12V4H2zm3 2h6v1H5V6zm0 2h6v1H5V8z"/></svg>`}
             </button>
           `)}
         </div>
@@ -463,9 +464,9 @@ export class VruttiSidebar extends LitElement {
                         ${view.name}
                       </div>
                       <div class="custom-view-content" style="flex: 1; position: relative; min-height: 0;">
-                        ${view.component === 'vrutti-webview' ? html`<vrutti-webview .viewId=${view.id}></vrutti-webview>` : 
+                        ${view.component === 'vrutti-webview' ? html`<vrutti-webview .viewId=${view.id}></vrutti-webview>` :
                           view.component === 'vrutti-tree-view' ? html`<vrutti-tree-view .viewId=${view.id}></vrutti-tree-view>` :
-                          unsafeHTML(`<${view.component}></${view.component}>`)}
+                          html`<div style="padding: 15px; opacity: 0.5;">${view.name} view not yet implemented.</div>`}
                       </div>
                     </div>
                   `)}
