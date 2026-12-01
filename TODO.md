@@ -52,11 +52,21 @@ downloaded tool under `ripgrep/`, the marketplace extensions under
 
 ## Tasks (Priority Order)
 
-- [ ] **R1.** Put the documents of the architecture in one place. The root
+- [x] **R1.** Put the documents of the architecture in one place. The root
       holds `architecture.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`,
-      `task.md`, `tasks.md`, `summary.md` and `repor.md` -- seven files
-      that each describe the editor and that each say something different.
-      One of them has to be the truth and the others have to point at it.
+      `task.md`, `tasks.md`, `summary.md` and `repor.md`. They now describe
+      the same editor and the same numbers, and `repor.md` says that it is
+      the manifest and that the others are supplementary.
+      `architecture.md` is the exception: it describes the upstream tree and
+      says so, and it stays as it is.
+- [ ] **R1b.** Keep them in step. The documents are written by hand, so they
+      drift. The numbers that drift most often are the ones of the contract
+      of the extension host (87 shapes, 516 methods, 100 answered, 416
+      missing) and the number of the suites of the tests (22 suites, 591
+      checks). They are printed by `scripts/audit_exthost_handlers.py` and by
+      `ctest`, and they are written down in `docs/HANDOFF.md`,
+      `docs/BACKEND_HARDENING.md`, `docs/VERIFICATION.md`,
+      `src/core/ipc/TODO.md` and `src/tests/TODO.md`.
 - [ ] **R2.** Move the scripts into `scripts/`. The root holds
       `build_installer.ps1`, `package_release.ps1`, `test_install.ps1`,
       `gen_docs.ps1`, `update_structures.js` and `fetch-icons.js`; the
