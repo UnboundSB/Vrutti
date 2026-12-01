@@ -28,7 +28,8 @@ The parts of the page: every button, every panel, every list.
 | `vrutti-extensions.ts` | The extensions | Real |
 | `vrutti-extension-details.ts` | The page of one extension | Real |
 | `vrutti-settings.ts` | The settings | Real |
-| `vrutti-quick-pick.ts` | The box of the quick pick | Real |
+| `vrutti-quick-pick.ts` | The box of the quick pick of the page itself | Real |
+| `vrutti-quick-input.ts` | The pickers of the extensions: the quick pick and the box in which something is written | Real |
 | `vrutti-context-menu.ts` | The menu of the right button | Real |
 | `vrutti-menubar.ts` | The menu at the top | Real |
 | `vrutti-statusbar.ts` | The bar at the bottom | Real |
@@ -55,6 +56,10 @@ The parts of the page: every button, every panel, every list.
 - The search marks the matches in the line and lets the user open the file.
 - The source control refuses a picture that holds a script or an event
   handler, and draws it with `unsafeSVG`.
+- The pickers of the extensions are there: `vrutti-quick-input.ts` listens for
+  the messages of the core, shows the picker of the extension, and gives the
+  choice of the user back to the core. It is a part of its own, not a part of
+  the quick pick of the page.
 
 ## Tasks (Priority Order)
 
