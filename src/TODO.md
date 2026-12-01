@@ -23,7 +23,7 @@ plugins, the tests and the page.
   core and the plugins.
 - The page is built by `npm run build` in `src/ui/frontend`.
 - The tests are one command: `ctest --test-dir build --output-on-failure`
-  runs twenty-one suites of 553 checks.
+  runs twenty-two suites of 591 checks.
 
 ## Tasks (Priority Order)
 
