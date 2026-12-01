@@ -22,7 +22,8 @@ The generators, the checks and the tests that stand beside the code.
 | `build_exthost.js` | Bundles the entry point of the host with esbuild | Real |
 | `test_exthost_activation.js` | Activates an extension in the real host | Real |
 | `test_exthost_handshake.js` | The handshake of the host against the real core | Real |
-| `lib/` | The helpers of the two tests | Real |
+| `test_exthost_quick_pick.js` | An extension asks the user a question through the real host | Real |
+| `lib/` | The helpers of the three tests | Real |
 
 ## What works
 - Every generator can be asked whether its output is in step with its
@@ -43,11 +44,14 @@ python scripts/generate_structure_docs.py --check   # 59 folders
 python scripts/audit_exthost_handlers.py
 ```
 
-It says that of the 516 calls of the upstream protocol, 96 are answered and
-420 are not.
+It says that of the 516 calls of the upstream protocol, 100 are answered and
+416 are not.
 
 - The activation test runs a real extension in the real extension host and
   says whether it woke up and whether it made an error.
+- The quick pick test runs a real extension in the real extension host, lets
+  it ask the user a question, and says whether the answer of the user
+  reached the extension.
 
 ## Tasks (Priority Order)
 
@@ -58,8 +62,8 @@ It says that of the 516 calls of the upstream protocol, 96 are answered and
       the bundle of the host, and then the checks. Today the build of the
       page is a separate command and the release can be made with a page of
       the last month.
-- [ ] **SCR3.** Make one command that runs everything: the 21 suites of the
-      core, the two tests of the host, and the four checks of the
+- [ ] **SCR3.** Make one command that runs everything: the 22 suites of the
+      core, the three tests of the host, and the four checks of the
       generators.
 - [ ] **SCR4.** Check that no path is written down in the source. The page
       still reads a stylesheet from the disk of the reference editor, at
