@@ -33,7 +33,7 @@ still open.
       of which describes the editor, each of which says something different.
 - [ ] **DOC2.** Write `api-contract.md`: the catalogue of the methods of the
       IPC, with the direction of each one and the shape of its parameters.
-      The router in C++ holds the names of the 96 methods it answers and
+      The router in C++ holds the names of the 100 methods it answers and
       the list of the shapes it does not is in `src/core/ipc/TODO.md`.
 - [ ] **DOC3.** Write `release-process.md`: what has to be done to cut a
       release, and where the version lives. The version is in four places
@@ -42,7 +42,7 @@ still open.
       `VERIFICATION.md` -- the suites, the checks, the handlers -- are
       written by hand and go stale.
 - [ ] **DOC5.** Write down what the numbers mean, so that the next person
-      can measure them again. `VERIFICATION.md` says 553 checks over 21
+      can measure them again. `VERIFICATION.md` says 591 checks over 22
       suites; it does not say how they were counted.
 - [ ] **DOC6.** Say which of the documents is the truth about the
       architecture. `architecture.md` at the root and `component-model.md`
