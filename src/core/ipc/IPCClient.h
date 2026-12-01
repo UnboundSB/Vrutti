@@ -142,6 +142,14 @@ public:
     // Sends the result of an inbound request.
     void sendReply(int reqId, const std::shared_ptr<vrutti::core::utils::JsonNode>& result);
 
+    // Sends "nothing" as the result of an inbound request.
+    //
+    // The answer of a call that has no result is `undefined` and not `null`:
+    // the host tells the two apart, and an extension that asks the user a
+    // question expects `undefined` when the user chose nothing. The frame
+    // therefore carries no result at all.
+    void sendReplyUndefined(int reqId);
+
     // Sends a failure result for an inbound request.
     void sendReplyError(int reqId, const std::string& message, const std::string& name = "Error");
 
