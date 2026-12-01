@@ -65,12 +65,12 @@ page** and **42 answer with a fixed value**.
 | The work is carried to the page | 5 | 30 | `MainThreadCommands` (5), `MainThreadConfiguration` (2), `MainThreadTerminalService` (19), `MainThreadStatusBar` (2), `MainThreadWorkspace.$save` and `$saveAll` (2) |
 | The answer is fixed | 8 | 42 | `MainThreadClipboard` (2), `MainThreadErrors` (1), `MainThreadExtensionService` (8), `MainThreadLanguageModelTools` (1), `MainThreadLogger` (6), `MainThreadMessageService` (1), `MainThreadTelemetry` (2), `MainThreadWindow` (3), `MainThreadWorkspace` (18) |
 
-The seventy shapes that have **no handler at all** carry the other 410
+The sixty-six shapes that have **no handler at all** carry the other 410
 methods. They are answered by the generated fallback table with the benign
 default of their return type, so an extension does not break -- it simply
 does not work.
 
-The seventy shapes, with the number of methods of each:
+The sixty-six shapes, with the number of methods of each:
 
 `MainThreadAgentEditorComments` (4), `MainThreadAiEmbeddingVector` (2),
 `MainThreadAiRelatedInformation` (3), `MainThreadAiSettingsSearch` (3),
@@ -82,17 +82,17 @@ The seventy shapes, with the number of methods of each:
 `MainThreadChatSessions` (14), `MainThreadChatStatus` (2),
 `MainThreadCodeMapper` (3), `MainThreadComments` (9),
 `MainThreadConsole` (1), `MainThreadCustomEditors` (5),
-`MainThreadDataChannels` (0), `MainThreadDebugService` (21),
+`MainThreadDebugService` (21),
 `MainThreadDecorations` (3), `MainThreadDiagnostics` (2),
 `MainThreadDialogs` (2), `MainThreadDocumentContentProviders` (3),
 `MainThreadDocumentDiff` (1), `MainThreadDownloadService` (1),
 `MainThreadEditorInsets` (5), `MainThreadEditorTabs` (3),
 `MainThreadEmbeddings` (3), `MainThreadFileSystemEventService` (2),
-`MainThreadGitExtension` (1), `MainThreadInteractive` (0),
+`MainThreadGitExtension` (1),
 `MainThreadLabelService` (2), `MainThreadLanguageFeatures` (47),
 `MainThreadLanguageModels` (12), `MainThreadLanguages` (5),
 `MainThreadLocalization` (2), `MainThreadManagedSockets` (5),
-`MainThreadMcp` (10), `MainThreadMeteredConnection` (0),
+`MainThreadMcp` (10),
 `MainThreadNotebook` (5), `MainThreadNotebookDocuments` (3),
 `MainThreadNotebookEditors` (3), `MainThreadNotebookKernels` (18),
 `MainThreadNotebookRenderers` (1), `MainThreadOutputService` (5),
@@ -102,10 +102,15 @@ The seventy shapes, with the number of methods of each:
 `MainThreadSecretState` (4), `MainThreadShare` (2),
 `MainThreadSpeech` (5), `MainThreadStorage` (3), `MainThreadTask` (10),
 `MainThreadTerminalShellIntegration` (1), `MainThreadTesting` (21),
-`MainThreadTextEditors` (13), `MainThreadTheming` (0),
+`MainThreadTextEditors` (13),
 `MainThreadTimeline` (3), `MainThreadTreeViews` (9),
 `MainThreadTunnelService` (11), `MainThreadUriOpeners` (2),
 `MainThreadUrls` (3), `MainThreadWebviewPanels` (7).
+
+Four more shapes of the upstream registry carry no method at all:
+`MainThreadDataChannels`, `MainThreadInteractive`, `MainThreadMeteredConnection`
+and `MainThreadTheming`. There is nothing to answer, so they are not on the
+list.
 
 ## The extensions
 The extensions are installed by the service of the core, in
@@ -171,7 +176,8 @@ whose checksum does not match.
   - [x] `MainThreadWebviewViews` and `MainThreadWebviews` — the views of the
         extensions. The service lives in `src/core/webviews/WebviewService.cpp`
         and is proven by `WebviewServiceTest`.
-  - [ ] `MainThreadEditor` — the visible state of an editor.
+  - [ ] `MainThreadTextEditors` — the visible state of an editor: the
+        selections, the visible ranges, the editor that is in front.
   - [ ] `MainThreadLanguages` — diagnostics and the language of a document.
   - [ ] `MainThreadLanguageFeatures` — completion, hover, signature providers.
         Forty-seven methods, the largest shape that is not there.
@@ -180,7 +186,10 @@ whose checksum does not match.
         page, and the page makes the shell with the bridge of the compositor
         and not through the extension host.
   - [ ] `MainThreadTask` — task providers and execution.
-  - [ ] `MainThreadQuickInput` — input boxes and pickers.
+  - [ ] `MainThreadQuickOpen` — the files and the symbols that the user can
+        pick from. The page has a box for this -- `vrutti-quick-pick.ts` --
+        and the registry of the page can hold the providers of it, but the
+        core does not answer the shape, so an extension cannot use it.
   - [ ] `MainThreadNotification`, `MainThreadMessageService` — progress and
         messages. The one method of `MainThreadMessageService` writes
         `window/showMessage` to the page, and no code of the page listens for
