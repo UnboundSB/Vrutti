@@ -186,7 +186,7 @@ broken extension.
 |---|---|
 | **Protocol shapes** | 87 |
 | **Protocol methods** | 516 |
-| **Methods answered** | 96 of 516 |
+| **Methods answered** | 100 of 516 |
 | **Audit** | `python scripts/audit_exthost_handlers.py` prints the live backlog |
 
 The audit is part of the build, not a document that drifts. The same is true
