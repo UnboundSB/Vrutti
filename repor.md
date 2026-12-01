@@ -1,419 +1,308 @@
-# Vrutti IDE — Architecture Document
+# Vrutti IDE — Architecture Manifest
 
-**Scope:** This document describes the architecture of `vrutti_ide/` only. The parent `vrutti/` directory (upstream VS Code source) is left untouched.
+**Scope:** This document describes the architecture of `vrutti_ide/` only. The parent `vrutti/` directory is the upstream source tree; it is read-only reference material and is never modified.
 
-**Status:** Master architecture manifest. All future development within `vrutti_ide/` must adhere to the boundaries, tiers, and communication protocols defined here.
-
----
-
-## 1. Executive Summary
-
-Vrutti IDE is a high-performance, native-first development environment built from the ground up in `vrutti_ide/`. It intentionally diverges from the upstream VS Code architecture (parent `vrutti/`, which is Electron + TypeScript + Monaco) by using:
-
-- A **native C++ core** as the single source of truth for state, documents, filesystem, terminal, and process management.
-- A **Lit + Vite TypeScript frontend** rendered in a Webview/WebView2 compositor (not Electron).
-- A **separate Node.js Extension Host** process that runs VS Code-compatible extensions and bridges to the C++ core over JSON-RPC IPC via named pipes.
-
-Unlike VS Code, Vrutti does **not** bundle Monaco as its editor engine; the frontend uses CodeMirror backed by a C++ Piece Table document model. Unlike VS Code, Vrutti does **not** run the extension host inside the renderer; it runs as an independent Node process controlled by a C++ bootstrapper.
-
-This document exists because `vrutti_ide/` currently lacks a single source-of-truth architecture reference: the existing `architecture.md`, `structure.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`, `task.md`, and `summary.md` are scattered, partially redundant, and describe features at inconsistent abstraction levels. This document consolidates them, maps the gaps against the parent VS Code architecture, and defines the target state.
+**Status:** Master architecture manifest. Every future change inside `vrutti_ide/` must obey the boundaries, the tiers and the communication protocols described here.
 
 ---
 
-## 2. Architecture Comparison: VS Code (parent `vrutti/`) vs Vrutti (`vrutti_ide/`)
+## 1. Executive summary
 
-| Layer | VS Code (parent `vrutti/`) | Vrutti IDE (`vrutti_ide/`) | Gap / Delta |
-|-------|---------------------------|---------------------------|-------------|
-| **Process model** | Electron browser + renderer + utility + extension host processes | C++ main process + Node.js extension host + Webview compositor | Vrutti splits rendering into a native compositor; VS Code uses Chromium throughout |
-| **Main entry** | `src/main.ts` (Electron `app` lifecycle, portable, crash reporter, NLS, schemes) | `src/app/main.cpp` (C++ `main`, CWD fix, IPC client, spawns Node extHost, launches Window) | Vrutti lacks Electron's portable/crash/NLS/scheme infrastructure |
-| **UI shell** | `src/vr/workbench/` (parts: activitybar, sidebar, panel, editor groups, statusbar, titlebar; DI container `instantiation`) | `src/ui/frontend/` (Lit components, hand-rolled `Registry.ts` contribution registry) | Vrutti lacks a formal DI container, composite part model, and workbench part lifecycle |
-| **Editor engine** | Monaco (`src/vr/editor/`) — GPU-accelerated, webworker-based | CodeMirror 6 (frontend) + C++ Piece Table (`src/core/editor/`) | Vrutti editor backend is custom; no webworker, no GPU render path |
-| **Platform services** | `src/vr/platform/` (~100 modules: commands, keybindings, configuration, memento, theme, webview, terminal, git, SCM, lifecycle, update, telemetry, remote, sandbox, secrets, storage, etc.) | `src/core/{concurrency,config,editor,events,fs,ipc,memory,plugins,terminal,utils}` | Vrutti has far fewer platform services; no secret storage, telemetry, crash reporter, update, remote, sandbox |
-| **Extension model** | Extensions run in Extension Host (`extHost.ts`), JSON-RPC to main (`MainThreadShape`/`ExtHostShape`), contract in `vscode.d.ts` | Extensions run in Node.js (`src/ext/bootstrapper.js` → `extensionHostProcess`), IPC over named pipe to C++ | Vrutti reuses the upstream extHost binary but wraps it in C++ IPC; the `vscode.d.ts` API surface is only partially shimmed |
-| **Extension UI injection** | Extensions contribute via `package.json` `contributes` → workbench registers views, commands, menus | Frontend parses `extensions/injections` IPC and injects raw CSS/JS into DOM (XSS risk) | Vrutti lacks sandboxed extension iframes; direct DOM injection is insecure |
-| **Settings / config** | `configuration` service + `memento` + `storage`, sync across machines | `SettingsManager.cpp` (blocking `saveAsync().wait()`) + `localStorage` | Vrutti lacks config sync, memento, and async-safe persistence |
-| **Terminal** | `platform/terminal` + xterm.js in webview, PTY via Node | `core/terminal/` (PTY) + xterm.js frontend | Roughly equivalent, but Vrutti terminal has shutdown deadlock bugs |
-| **Search** | `platform/search` + ripgrep integration | `src/plugins/search/` native C++ plugin | Vrutti has native search plugin; not yet wired to UI |
-| **Debug** | `platform/debug` + DAP (`dap-client.js`) | `core/plugins/DebugAdapterService.cpp` (C++) + `src/ext/dap-client.js` (Node) — **split-brain duplicate** | Duplicate DAP implementations in C++ and Node |
-| **Language features** | `platform/languages` + LSP (`lsp-client.js`) | `core/plugins/LanguageFeatureService.cpp` + `src/ext/lsp-client.js` | LSP bridge partially present; no IntelliSense/UI wiring |
-| **Build system** | Gulp + TypeScript + Electron forge | CMake (C++) + Vite (frontend) + PowerShell installers | Vrutti build is fragmented across CMake/Vite/PS1 |
+Vrutti IDE is a native code editor built from the ground up in `vrutti_ide/`. It has three parts and two transports:
+
+| Part | Where | What it is |
+|---|---|---|
+| **The core** | `src/core/`, `src/app/` | C++20. The owner of the state: the documents, the files, the workspace, the terminal, the themes, the extensions. |
+| **The page** | `src/ui/frontend/` | Lit + TypeScript + Vite. Presentation only. It owns no application state. |
+| **The extension host** | `src/ext/exthost/` | Node.js. The real upstream extension host, running the real `vscode` API, so that an extension written against the reference editor runs here unchanged. |
+
+| Transport | Between | Format |
+|---|---|---|
+| **The bridge of the page** | the page ↔ the core | One JSON message per call over the webview. The rules live in `src/core/ipc/BridgeProtocol.cpp`. |
+| **The bridge of the host** | the core ↔ the extension host | Newline-delimited JSON over a private pipe, one per window. The format is called *VruttiJSONBridge*. |
+
+Two things are deliberately **not** what the reference editor does:
+
+* **The page is not Monaco.** It is CodeMirror 6, backed by the piece table of the core.
+* **The extension host is not inside the renderer.** It is a separate Node.js process, started by the core, speaking the upstream protocol over a pipe.
+
+> The wire format is **not** JSON-RPC 2.0. There is no `jsonrpc`, no `method`/`params` envelope and no `id` field. A frame is one JSON object on one line, with a `type` of its own. See `src/core/ipc/IPCClient.h`.
 
 ---
 
-## 3. Target Architecture (the "Architectural Matrix")
-
-Vrutti operates on a decoupled 3-tier architecture:
+## 2. The architecture matrix
 
 ```
-[ Lit UI / Vite (Webview2 compositor) ]
-        <-- Tauri-style IPC --> 
-[ C++ Backend Broker (native DLLs, single source of truth) ]
-        <-- JSON-RPC named-pipe --> 
-[ Node.js Extension Host (VS Code extHost, unmodified upstream) ]
+[ the page: Lit + Vite, in the webview of the compositor ]
+            <-- the bridge of the page: JSON over the webview -->
+[ the core: C++20, the owner of the state, the plugins of the core ]
+            <-- the bridge of the host: newline-delimited JSON over a private pipe -->
+[ the extension host: Node.js, the real upstream host, the real vscode API ]
 ```
 
-### 3.1 Tier 1 — Lit UI / Frontend (`src/ui/frontend/`)
+### 2.1 The page (`src/ui/frontend/`)
 
-Presentation layer only. Owns zero application state. Responsibilities:
+Presentation only. It owns zero application state.
 
-- Render shell: activity bar, sidebar, panel, editor layout, status bar, title bar, menus.
-- Render editor via CodeMirror 6; sync text with C++ Piece Table over IPC.
-- Register contributions via `Registry.ts` (activity bar, views, panels, status bar, menus, commands, keybindings, configurations, editors, quick pick).
-- Consume settings from C++ via IPC; emit setting changes back over IPC.
-- Display terminals (xterm.js), problems view, search results, git graph, extensions view.
+* Renders the shell: the activity bar, the sidebar, the panel, the editor, the status bar, the title bar, the menus.
+* Renders the editor with CodeMirror 6 and syncs the text with the piece table of the core.
+* Registers the contributions of the extensions in `Registry.ts`.
+* Asks the core for everything: the settings, the themes, the files, the terminal, the pickers.
 
-**Constraints:**
-- No direct filesystem access; all file operations go through C++ IPC.
-- No raw `eval`/`innerHTML` of untrusted extension content; extension CSS/JS must be sandboxed (iframe or CSP).
-- Event listeners must use arrow functions / explicit `this` binding to avoid leaks (see `problem.md` #13).
+**Constraints**
 
-### 3.2 Tier 2 — C++ Backend Broker (`src/core/`, `src/app/`)
+* No direct file-system access. Every file operation goes through the core.
+* Every message of the page is checked by the core before it is acted upon: the name of the method has to be a name, the method has to be one the core knows, and the parameters have to have the shape the core expects.
+* The style and the code of an extension are the one thing that still reaches the document of the page. They have to go into a frame with `sandbox`, and the two have to talk through a message channel. **Open.**
 
-The definitive owner of all application state. Composed of lazy-loaded DLL plugins managed by `PluginLoader`:
+### 2.2 The core (`src/core/`, `src/app/`)
 
-| Service DLL | Responsibility |
-|-------------|--------------|
-| `DocumentSyncService` | Single source of truth for text documents; Piece Table; debounced sync (50ms) to ExtHost and UI |
-| `FileSystemService` | Native `std::filesystem` ops; caching layer for frequently-requested configs |
-| `TerminalService` | Native PTY (ConPTY/forkpty); detached non-blocking threads streaming bytes to UI |
-| `DebugAdapterService` | Native DAP client; spawns debug adapters as OS processes |
-| `LanguageFeatureService` & `DiagnosticService` | IntelliSense bridge; routes autocomplete/hover/diagnostics between extensions and UI |
-| `VSCodeExtHostService` | Generates `IExtensionHostInitData` payload to trick extensions into activating |
-| `ExtensionLifecycleManager` | Extension install/uninstall/enable/disable lifecycle |
-| `ExtensionScanner` | Scans extension directories and reads `package.json` manifests |
-| `VSXRegistryService` | Queries Open VSX / marketplace for extension metadata |
-| `CommandHandlerService` | Routes commands from UI to ExtHost or native handlers |
-| `WorkspaceService` | Workspace folder topology; single source of truth for open folders |
-| `SettingsManager` | User settings persistence (must be fixed: async, no mutex-held disk wait) |
-| `PluginLoader` | `LoadLibrary`/`dlopen` of DLLs; `createPlugin`/`destroyPlugin` externs; **must be thread-safe** |
+The owner of the state. It is composed of services; the ones that are loaded at runtime as plugins sit in `src/core/plugins/` behind the `IPlugin` interface.
 
-**Constraints (from `SYSTEM_ARCHITECTURE.md` core mandates):**
-- Zero hardcoding: no hardcoded paths, themes, or workspace structures.
-- All heavy lifting (process spawning, PTYs, filesystem) done natively in C++; Node.js used only where the extension host requires it.
-- Memory efficiency: DLLs loaded/unloaded on demand; minimal RAM footprint.
-- Thread safety: all `std::thread` loops respect `std::atomic<bool> active`; graceful `shutdown()` joins threads before unload.
+| Folder | What it owns |
+|---|---|
+| `core/app` | The entry point: the pipe of the host, the start of the host, the window. |
+| `core/commands` | The registry of the named actions: save, undo, the commands of the extensions. |
+| `core/concurrency` | The thread pool and the async primitives. |
+| `core/config`, `core/configuration` | The settings of the user: the model, the merge rules, the writer. |
+| `core/di` | The container that builds the services and wires them together. |
+| `core/editor` | The piece table, the text buffer, the store of the documents. |
+| `core/events` | The bus of the events of the process. |
+| `core/extensions` | What is installed: the reader of the archive, the manifest, the version range, the list. |
+| `core/fs` | The files: read, write, create, delete, rename, copy, watch. |
+| `core/ipc` | The transport, the router of the upstream protocol, the rules of the bridge of the page. |
+| `core/memory` | The allocators and the shared buffers. |
+| `core/notifications` | The progress and the messages. |
+| `core/plugins` | The `IPlugin` interface, the loader, and the services that are loaded at runtime. |
+| `core/secrets` | The values that may not lie in the settings of the user. |
+| `core/storage` | The state of the workspace and of the editor on the disk. |
+| `core/telemetry` | The optional, opt-in reporting. |
+| `core/terminal` | The shell of the user: the process, its words, its colours. |
+| `core/theme` | The themes, the icons, the palette of the terminal. |
+| `core/updates` | The search for a newer version. |
+| `core/utils` | The JSON, the paths, the base64, the archive, the runner of the programs, the registry of the error codes. |
+| `core/webview`, `core/webviews` | The panel of the extensions, and the views they fill. |
+| `core/workspace` | The folder that is open. |
 
-### 3.3 Tier 3 — Node.js Extension Host (`src/ext/`, upstream `extHost`)
+**Constraints**
 
-Runs VS Code-compatible extensions. Responsibilities:
+* No hardcoded path: everything is resolved from the place of the program.
+* The heavy work — the processes, the terminal, the file system — is done in C++. Node.js is used only where the extension host needs it.
+* A plugin is shut down and given back before another one takes its name.
+* Every thread of the core respects a flag of its own, and the shutdown waits for it.
 
-- Load and activate extensions; provide the `vscode` API surface (shimmed where Vrutti diverges).
-- Run LSP clients (`lsp-client.js`), DAP clients (`dap-client.js`), TextMate engine (`textmate-engine.js`), theme resolver (`theme-resolver.js`).
-- Bridge to C++ core via `ipc.js` (JSON-RPC over named pipe).
-- Bootstrapped by `bootstrapper.js`, which spawns the upstream `extensionHostProcess` with the pipe name injected via env vars.
+### 2.3 The extension host (`src/ext/`)
 
-**Constraints:**
-- Must not orphan child processes on exit (hook `process.on('exit')` to kill language servers/debuggers).
-- Must resolve promises for every IPC request (no leaked pending promises).
-- Must not duplicate C++ services (remove the C++ DAP service; rely on Node DAP client).
+The real upstream extension host. It is built from the upstream tree into a single ES module, `src/ext/exthost/extensionHostProcess.mjs`, with esbuild, and it is not part of the repository: it is a build product that carries the code of a third party.
 
----
+* It loads and wakes the extensions up, and it gives them the real `vscode` API.
+* It keeps its own mirrors of the documents, of the editors and of the languages, and the core feeds them.
+* It answers the calls of the protocol.
 
-## 4. Communication Protocols
+**Constraints**
 
-### 4.1 Frontend ↔ C++ Core (IPC)
-- Transport: named pipe / Webview2 host messaging.
-- Framing: newline-delimited JSON-RPC 2.0.
-- Methods: `vrutti_*` commands (e.g., `vruttiGetSettings`, `vruttiUpdateSetting`, `vruttiOpenFolderDialog`, `vruttiInstallExtension`).
-- Requirement: every request must resolve its promise; C++ must call the webview's promise resolver after sending a reply (fixes `problem.md` #9).
-
-### 4.2 C++ Core ↔ Extension Host (JSON-RPC)
-- Transport: named pipe (`vrutti_pipe` → must be per-instance, e.g. `vrutti_pipe_<PID>`, fixing `problem.md` #11).
-- Protocol: VS Code's native `MainThreadShape`/`ExtHostShape` JSON-RPC.
-- Serialization: use a proper C++ JSON library (nlohmann/json) instead of string concatenation (fixes `problem.md` #16, #17).
-
-### 4.3 Extension → Extension Host
-- Standard VS Code Extension Host API (`vscode.d.ts` contract).
-- Extension contributions (`package.json` `contributes`) registered into the frontend `Registry.ts` via IPC notifications.
+* A feature that the core does not have is answered with the benign default of the type of the call. An error reply would look like a broken extension, not like a missing feature.
+* Every request the core sends has a deadline.
+* The host is never patched: the core speaks its protocol.
 
 ---
 
-## 5. State Ownership ("Single Source of Truth")
+## 3. The communication protocols
+
+### 3.1 The page ↔ the core — the bridge of the page
+
+* **Transport:** the webview of the compositor. The page calls `window.sendIpcMessage(method, payload)`; the core answers through `window.vruttiIpcMessage(base64)`.
+* **Shape:** the method is a name; the payload is a JSON text. A call that carries arguments sends them as a JSON list.
+* **Rules:** `src/core/ipc/BridgeProtocol.cpp` is the only place that knows them. A message that is too big, that is not JSON, that has the wrong shape or that names a method the core does not know is refused.
+* **Promise:** every call of the page is answered. The thirty calls of the protocol whose answer does not come back are the exception that is still open; the pickers of the extensions are the other exception, and there the answer does come back, because the user has to be asked first.
+
+### 3.2 The core ↔ the extension host — the bridge of the host
+
+* **Transport:** a named pipe on windows (`vrutti_pipe_<PID>`, one per window), a socket of the system on the other systems. The pipe is restricted to the user that owns the session.
+* **Shape:** one JSON object per line. `{"type":"request","reqId":N,"proxyId":P,"method":"M","args":[...]}` and the answers `{"type":"reply","reqId":N,"res":...}`, `{"type":"replyErr",...}`, `{"type":"ack",...}`, `{"type":"cancel",...}`, `{"type":"terminate"}`. The host says `{"type":"ready"}` when it is ready for the data of the start.
+* **The protocol itself** is the upstream one: the `MainThread*` and `ExtHost*` shapes, with the numeric proxy identifiers of `VsCodeProxyIds.generated.h`.
+* **The data of the start** (`{"type":"init","data":{...}}`) must carry an object.
+
+### 3.3 The extension ↔ the extension host
+
+The standard API of the reference editor. Nothing of it is reimplemented in Vrutti: the host is the real one.
+
+---
+
+## 4. The contract of the extension host
+
+This is the number that says how far the editor is from "an extension that works in the reference editor works in Vrutti".
+
+```
+upstream shapes:   87
+upstream methods:  516
+answered:          100
+missing:           416
+```
+
+Of the 100 that are answered: 24 do the work in the core, 34 carry the call to the page, and 42 answer with a fixed value.
+
+Sixty-five shapes have no handler at all; they carry the other 404 methods and are answered by the generated fallback table. The names are in `src/core/ipc/TODO.md`, and the live count is printed by `scripts/audit_exthost_handlers.py`.
+
+The shapes of the features Vrutti does not have — chat, agents, embeddings, browsers, authentication, notebooks — stay on the fallback answer. That is a decision, not an oversight.
+
+---
+
+## 5. The ownership of the state
 
 | State | Owner | Consumers |
-|-------|-------|-----------|
-| Text documents / Piece Table | C++ `DocumentSyncService` | UI (read), ExtHost (read via IPC) |
-| Workspace folders | C++ `WorkspaceService` | UI, ExtHost |
-| User settings | C++ `SettingsManager` | UI (read/write via IPC) |
-| Extension registry/state | ExtHost (Node) | C++ (via IPC notifications), UI (read) |
-| Terminal sessions | C++ `TerminalService` | UI (xterm.js) |
-| Diagnostics / problems | C++ `DiagnosticService` | UI (problems panel) |
-| UI layout / view visibility | Frontend (Lit state) | — (presentation only) |
+|---|---|---|
+| The text of the documents | The core (`core/editor`) | The page, the host (through the delta) |
+| The folder that is open | The core (`core/workspace`) | The page, the host |
+| The settings of the user | The core (`core/config`) | The page (read and write), the host (the configuration) |
+| What is installed | The core (`core/extensions`) | The page (the list), the host (the delta) |
+| The sessions of the terminal | The core (`core/terminal`) | The page (xterm.js) |
+| The colours of the terminal | The core (`core/theme/TerminalPalette.cpp`) | The page (`--vrutti-terminal-*`) |
+| The registry of the extensions | The host | The core (through the notifications) |
+| The layout of the page | The page | — |
 
-If a file is modified externally, C++ `Piece Table` / `WorkspaceService` resolves and pushes deltas to both UI and ExtHost simultaneously.
-
----
-
-## 6. Security Boundary
-
-| Threat | Location | Mitigation |
-|--------|----------|------------|
-| Command injection (RCE) via `_popen` | `Window.cpp` extension install / git / run handlers | Replace shell concat with `CreateProcess`/`execvp` arg arrays; `libcurl` + `libzip` for downloads |
-| Webview XSS via `eval` | `Window.cpp` IPC handlers | Escape all parameters; avoid `eval` |
-| Extension DOM injection (XSS) | `main.ts` `extensions/injections` | Sandboxed iframe + postMessage; no direct DOM `innerHTML` |
-| Lit `unsafeHTML` XSS | `vrutti-scm.ts` icons | `DOMPurify` sanitize before `unsafeHTML` |
-| Hardcoded pipe collision | `main.cpp` `vrutti_pipe` | Per-instance `vrutti_pipe_<PID>` |
-| Base64 UTF-8 corruption | `main.ts` `decodeURIComponent(escape(atob()))` | `TextDecoder` API |
+When a file changes under the editor, the piece table of the core decides and pushes the delta to the page and to the host at the same time.
 
 ---
 
-## 7. Detailed Tier Specifications
+## 6. The security boundary
 
-### 7.1 App Entry (`src/app/main.cpp`)
+| Threat | What is done | What is open |
+|---|---|---|
+| A command built out of a path | Every program is started without a shell. The source control asks git and nothing else; the address of an archive is an argument, never a part of a command. | — |
+| A link that names a program | Only `http`, `https` and `mailto` are opened. | — |
+| The code of an extension in the page | — | The style and the code of an extension go into the document of the page. They have to go into a frame with `sandbox`. |
+| The pipe of the host | The pipe is made with a security that only the user of the session and the system may open; the socket of the other systems belongs to the user alone. | — |
+| A name of a file that walks out of its folder | Every path of an installation, of a theme and of an extension has to stay inside its own root. | The paths of the workspace are not resolved inside the workspace yet. |
+| An archive that expands without end | The number of the files, the size of a file, the size of the archive and the ratio between the archive and its content all have a limit; the checksum of every file is checked. | — |
+| A message of the page that lies | The size, the name of the method, the method itself and the shape of the parameters are all checked, in one place. | — |
+| A frame of the host that lies | The frame has a limit; a frame that is broken is dropped and the connection continues. | — |
+| A program that never ends | It is put in a group of its own, so that stopping it stops everything it started, and it is stopped after two minutes. | — |
+| The settings of the user | The file is written in one go and then put in place; a broken file is never written. | — |
+| The output of the terminal on windows | The child is started with its own handles and without inheriting anything, so the shell writes into the pipe of the terminal and not into the console of the editor. | — |
+| A letter outside Latin-1 in the terminal | — | The page encodes the input with `btoa`, which throws above U+00FF. |
 
-Responsibilities: process bootstrap, argument parsing, CWD resolution to the install dir, IPC client initialization, VSCodeProtocol wiring, spawning the Node.js Extension Host, and launching the native compositor window.
-
-Current issues to fix:
-- Hardcoded pipe name `vrutti_pipe` → per-instance `vrutti_pipe_<PID>` (multi-instance collision).
-- Hardcoded relative path `src\\ext\\bin\\node.exe` → resolve dynamically from executable directory.
-- `CreateProcessA` called but handles closed immediately without tracking the process for graceful shutdown → track `PROCESS_INFORMATION` and terminate on exit.
-
-### 7.2 Core Engine (`src/core/`)
-
-Native C++ framework. Each subsystem below must expose a C `createPlugin`/`destroyPlugin` extern and be loadable/unloadable by `PluginLoader`.
-
-| Subsystem | Files | Current State | Required Fix |
-|-----------|-------|---------------|--------------|
-| `concurrency/` | thread pools, async tasks | Present | None known |
-| `config/` | `SettingsManager.cpp/h` | Blocking `saveAsync().wait()` while holding mutex | Push writes to a dedicated background worker thread queue; never block the caller on disk I/O |
-| `editor/` | `PieceTable.cpp/h` | Piece Table document model present | Wire to CodeMirror sync over IPC; debounce 50ms |
-| `events/` | Event bus | Present | None known |
-| `fs/` | Filesystem ops | Listed in structure.md; verify implementation exists | Resolve paths dynamically relative to exe dir |
-| `ipc/` | `IPCClient.cpp/h`, `VSCodeProtocol.cpp/h` | Naive string-concatenated JSON; string-match parsing | Integrate nlohmann/json for serialize/deserialize |
-| `memory/` | `ArenaAllocator.cpp/h`, `Disposable.h` | Custom allocators present | None known |
-| `plugins/` | ~16 service DLLs + `PluginLoader.cpp/h` | `PluginLoader` modifies `m_loadedPlugins` without mutex | Add `std::mutex` + `lock_guard` around map accesses |
-| `terminal/` | `TerminalProcess.cpp/h`, `ReplProcess.cpp/h` | `stop()` joins a thread blocked on `ReadFile` → shutdown deadlock | Use `CancelIoEx` or async detach; remove dead sessions from `m_sessions` to stop leaks |
-
-### 7.3 Native Plugins (`src/plugins/`)
-
-Independent high-performance DLLs loaded at runtime.
-
-| Plugin | Status |
-|--------|--------|
-| `search/` | Native regex/plain-text code scanner; present but not yet wired to frontend search UI |
-
-### 7.4 Extension Host (`src/ext/`)
-
-Node.js environment loading VS Code extensions.
-
-| File | Role | Issues |
-|------|------|--------|
-| `bootstrapper.js` | Spawns upstream `extensionHostProcess` with pipe env | On C++ core exit, calls `process.exit(0)` without killing children → orphaned language servers/debuggers |
-| `ipc.js` | JSON-RPC client over named pipe | Connection `end`/`error` calls `process.exit(0)`; pending promises never resolved on disconnect |
-| `dap-client.js` | DAP client | Regex `Content-Length: (\d+)` expects exactly one space → use `\s*` |
-| `lsp-client.js` | LSP client | Present; verify wiring to `LanguageFeatureService` |
-| `textmate-engine.js` | TextMate grammar tokenizer | Present |
-| `theme-resolver.js` | VS Code theme → IDE color mapping | Present |
-
-Duplicate to remove: `src/core/plugins/DebugAdapterService.cpp` duplicates `src/ext/dap-client.js`. Deprecate and delete the C++ DAP service; rely purely on the Extension Host.
-
-### 7.5 User Interface (`src/ui/`)
-
-| Subsystem | Files | Role |
-|-----------|-------|------|
-| `compositor/` | `Window.cpp/h` | Native Win32/WebView2 window; IPC bindings; **contains security flaws** (_popen, eval, string-concatenated JS) |
-| `frontend/` | Lit + Vite TS app | Presentation; hand-rolled `Registry.ts` contribution registry; CodeMirror editor; xterm.js terminal |
-| `vendor/` | Third-party assets | Codicons, xterm CSS |
-
-UI components already built: sidebar, statusbar, menubar, panel, editor-layout, quick-pick, extension-details, tree-view, search, scm, debug-console, debug-sidebar, diff-editor, output-view, problems-view, settings, terminal-view, terminal, webview, task-manager, git-graph.
-
-Missing UI subsystems (not yet implemented): minimap, breadcrumbs, LSP diagnostics inline, notebook editor, merge editor, remote explorer, source control timeline.
+The proof of the parts that hold data is `src/tests/integration/CoreHardeningTest.cpp`.
 
 ---
 
-## 8. Gap Analysis: What `vrutti_ide/` Lacks vs VS Code (parent `vrutti/`)
+## 7. The details of the tiers
 
-This is the core answer to "what our app lacks." The gaps are grouped by subsystem.
+### 7.1 The entry point (`src/app/main.cpp`)
 
-### 8.1 Platform Services Missing Entirely
+Resolves the paths from the place of the program, makes the name of the pipe of the host out of the number of the process, starts the extension host, wires the protocol and opens the window.
 
-VS Code `src/vr/platform/` has ~100 modules. Vrutti has none of the following as first-class services:
+### 7.2 The window (`src/ui/compositor/Window.cpp`)
 
-- **Secret storage / credentials** (`secrets/`) — no keytar/credential-manager integration for extension auth tokens (GitHub, Azure, etc.).
-- **Telemetry & crash reporting** (`telemetry/`, crash reporter) — no telemetry pipeline, no crash dump capture, no App Center integration.
-- **Auto-update** (`update/`) — no update check/download/installer mechanism.
-- **Remote development** (`remote/`, `remoteTunnel/`, `tunnel/`) — no SSH/WSL/remote tunnel support.
-- **Sandboxing** (`sandbox/`) — no renderer sandbox, no process isolation for extensions beyond a single Node process.
-- **User data sync / profiles** (`userDataSync/`, `userDataProfile/`) — no roaming settings, no profile switching.
-- **Accessibility** (`accessibility/`) — no screen-reader announcements, ARIA management, high-contrast forced modes.
-- **Authentication** (`authProvider`, `authSession`) — no OAuth provider framework for extensions.
-- **Encryption** (`encryption/`) — no at-rest encryption of credentials/storage.
-- **Network filter / proxy** (`networkFilter/`) — no proxy configuration pipeline.
-- **Opener / URI handling** (`opener/`, `uriIdentity/`) — no registered URI scheme handler (`vrutti://`).
-- **Native dialogs** (`dialogs/`) — limited; open folder/file dialogs exist but no save-as dialog (currently `window.alert('Save As not implemented')`).
-- **Notifications** (`notification/`) — no toast/notifications API for extensions.
-- **Progress** (`progress/`) — no progress bar/service for long operations.
-- **Quick input** (`quickinput/`) — quick pick exists but no input box/password prompt.
-- **Markdown** (`markdown/`) — no markdown previewer.
-- **Backup** (`backup/`) — no unsaved-edits backup/recovery.
-- **History / undo-redo across workbench** (`undoRedo/`) — editor-level only, no workbench-level command history.
-- **Labels / URI identity** (`label/`, `uriIdentity/`) — no consistent URI/label formatting service.
-- **Lifecycle** (`lifecycle/`) — no shutdown veto / startup event sequencing beyond a 2500ms timeout.
+The native window and the webview: WebView2 on windows, WebKitGTK on the systems of the family of linux. It holds the bindings of the page, it forwards the messages of the page to the core, and it forwards the events of the core to the page. The workers of the window are held by the window and are waited for before it goes away.
 
-### 8.2 Workbench Shell Missing vs VS Code
+### 7.3 The transport (`src/core/ipc/`)
 
-VS Code `src/vr/workbench/` is built on a formal DI container (`instantiation/`) and a composite part model (`parts/`). Vrutti's `Registry.ts` is a hand-rolled event emitter without:
+| File | What it does |
+|---|---|
+| `IPCClient.cpp` | The pipe and the socket: the frames, the deadlines, the answers, the table of the open calls. |
+| `VSCodeProtocol.cpp` | The router of the upstream protocol: the 100 methods that are answered, and the handshake of the start. |
+| `BridgeProtocol.cpp` | The rules of the messages that travel between the page and the core. |
+| `QuickInputService.cpp` | The pickers of the extensions: the sessions, the wait, the answer of the user. |
+| `VsCodeProxyIds.generated.h` | The number of every shape. Generated from the upstream tree. |
+| `VsCodeProxyFallbacks.generated.h` | The benign answer of every call that is not implemented. Generated from the upstream signatures. |
 
-- **Service dependency injection** — no `ServiceCollection`, no `createDecorator`, no lazy service instantiation.
-- **Composite parts** (`paneCompositePart`, `compositePart`) — no split-pane editor groups with drag-to-rearrange; editor layout is fixed (single editor + bottom terminal panel).
-- **Part lifecycle** (`part.ts`, `workbench.contribution.ts`) — no `WorkbenchContribution` registration/startup ordering.
-- **Title bar parts** — custom frameless title bar exists but lacks window management integration (snap, restore, RDP display tracking).
-- **Activity bar / sidebar / panel / status bar services** — registered via `Registry.ts` but no `viewContainer` service managing visibility, collapsed state, persistence.
-- **Editor groups** — no split editors (roadmap item: "Split Editors: Exists, Dynamic: Yes" but not verified in code); no editor group drag-and-drop.
-- **Zen mode / center layout** — not present.
-- **Welcome page** — not present.
+### 7.4 The plugins of the core (`src/core/plugins/`)
 
-### 8.3 Editor Engine Missing vs Monaco
+The services that are loaded at runtime as libraries: `CommandHandlerService`, `DebugAdapterService`, `DiagnosticService`, `DocumentSyncService`, `ExtensionLifecycleManager`, `ExtensionManager`, `ExtensionScanner`, `FileSystemService`, `LanguageFeatureService`, `MediaController`, `TerminalService`, `ThemeService`, `VSCodeExtHostService`, `VSXRegistryService`, `WorkspaceService`.
 
-VS Code uses Monaco (`src/vr/editor/`) with:
-- GPU-accelerated rendering (`editor/gpu/`), webworker-based language features (`editor.worker.start.ts`), observable model (`observableCodeEditor.ts`), stable scroll, find/replace widget, inline comments, insets, peek views, peek editors.
+Eight of them are dead: the real work is done in `src/core/commands/`, `src/core/extensions/`, `src/core/fs/`, `src/core/theme/` and `src/core/terminal/`. They are listed in `src/core/plugins/TODO.md`.
 
-Vrutti uses CodeMirror 6 (frontend) + C++ Piece Table (backend). Missing:
-- **Webworker language features** — language services run on the main thread or C++ DLLs; no isolated worker sandbox.
-- **GPU render path** — none.
-- **Find/replace widget** — `vrutti-search.ts` exists but find-in-editor widget not confirmed.
-- **Peek editor / inline comments** — not present.
-- **Minimap** — roadmap says "Minimap & Breadcrumbs: Exists: No".
-- **Breadcrumbs** — not present.
-- **Diff editor** — `vrutti-diff-editor.ts` exists as a component stub; not wired to a diff service.
-- **Notebook editor** — not present.
+### 7.5 The page (`src/ui/frontend/src/`)
 
-### 8.4 Extension Ecosystem Gaps
+The components are in `src/ui/frontend/src/components/`: the sidebar, the explorer, the editor, the layout of the editor, the menubar, the panel, the terminal and the view of the terminal, the search, the problems, the output, the source control, the debug console and the debug sidebar, the diff editor, the settings, the extensions and their details, the tree view, the webview, the task manager, the context menu, the quick pick and the quick input.
 
-VS Code extensions rely on the full `vscode.d.ts` API surface (179 proposed `.d.ts` files in parent `src/vscode-dts/`). Vrutti shims only a subset:
-
-- **Extension contributions** — `contributes` partially handled (activitybar views, views, statusbar, menus). Missing: `commands`, `keybindings`, `breakpoints`, `languages`, `grammars`, `snippets`, `themes`, `problemMatchers`, `debuggers`, `typescript`, `jsonValidation`, `customEditors`, `notebookRenderer`, `remoteSolvers`, `terminalProfiles`, `walkthroughs`, `welcomePage`.
-- **Extension host API surface** — only a fraction of `vscode` API methods are proxied over IPC; most will throw "not implemented".
-- **Extension marketplace** — Open VSX URL hardcoded in frontend; no `VSXRegistryService` wiring confirmed; no extension install/uninstall flow that isn't RCE-vulnerable.
-- **Extension sandbox** — extensions inject raw CSS/JS into the main DOM; no iframe sandbox.
-
-### 8.5 Security & Correctness Gaps (from `problem.md`)
-
-27 cataloged issues. Critical unmitigated:
-1. RCE via `_popen` in extension installer — **unfixed**.
-2. RCE via git/run command string concat — **unfixed**.
-3. XSS via `eval` in IPC — **unfixed**.
-4. Extension DOM injection XSS — **unfixed**.
-5. Lit `unsafeHTML` XSS — **unfixed**.
-6. Terminal shutdown deadlock — **unfixed**.
-7. Thread sync leaks in services — **unfixed**.
-8. Blocking disk I/O in `SettingsManager` — **unfixed**.
-9. Leaked pending IPC promises — **unfixed**.
-10. Orphaned child processes — **unfixed**.
-11. Hardcoded pipe collision — **unfixed**.
-12. `PluginLoader` race — **unfixed**.
-13. Lit listener `this` leaks — **unfixed**.
-14. Split-brain extension manager (C++ `Window.cpp` vs Node `ExtensionManager`) — **unfixed**.
-15. Split-brain DAP (C++ `DebugAdapterService` vs Node `dap-client.js`) — **unfixed**.
-16-17. Brittle string-concatenated JSON IPC — **unfixed**.
-18-23. Hardcoded paths/URLs/colors/UTF-8/base64 — **partially unfixed**.
-
-### 8.6 Feature Roadmap Gaps (from `structure.md`)
-
-| Feature | Status |
-|---------|--------|
-| Problems / Diagnostics Panel | Exists: Yes, Dynamic: Yes |
-| Split Editors | Exists: Yes, Dynamic: Yes (unverified in code) |
-| Search & Replace | Exists: Yes, Dynamic: Yes |
-| LSP | Exists: No |
-| Diff Editor | Exists: No |
-| Minimap & Breadcrumbs | Exists: No |
-
-Additional missing: notebook editor, merge editor, remote explorer, source control timeline, welcome page, settings sync, auto-update.
+There is no suite of the page. The parts of the page that are seen and not measured are listed in `docs/VERIFICATION.md`.
 
 ---
 
-## 9. Remediation Roadmap (Priority Order)
+## 8. What is missing, against the reference editor
 
-### Phase 1 — Security (critical, unmitigated RCE/XSS)
-1. Replace `_popen` shell concat with `CreateProcess`/`execvp` arg arrays + `libcurl`/`libzip` for extension install.
-2. Remove `eval`; escape all IPC parameters into JS string literals.
-3. Sandbox extension CSS/JS injections (iframe + postMessage); remove direct `innerHTML`/`script.innerHTML`.
-4. Sanitize all `unsafeHTML` inputs with `DOMPurify`.
-5. Fix base64 UTF-8 decoding → `TextDecoder`.
-6. Fix DAP `Content-Length` regex → `\s*`.
-
-### Phase 2 — Stability (deadlocks, leaks, races)
-7. Fix terminal `stop()` deadlock (`CancelIoEx` / async detach).
-8. Fix service thread shutdown (condition variables; remove dead sessions).
-9. Fix `SettingsManager` blocking disk I/O (background worker queue).
-10. Resolve pending IPC promises on every response.
-11. Hook `process.on('exit')` in bootstrapper to kill child processes.
-12. Per-instance pipe name `vrutti_pipe_<PID>`.
-13. Add `std::mutex` to `PluginLoader`.
-14. Fix Lit listener `this` binding (arrow functions).
-15. Resolve all paths dynamically from executable directory.
-
-### Phase 3 — Architecture schizophrenia
-16. Remove C++ shell-script extension management; route all extension ops over IPC to Node `ExtensionManager`.
-17. Delete C++ `DebugAdapterService`; rely on Node `dap-client.js`.
-18. Use nlohmann/json for IPC serialization (replace string concat).
-
-### Phase 4 — Missing platform services
-19. Secret storage, telemetry, crash reporter, auto-update.
-20. Notifications, progress, quick input, dialogs (save-as).
-21. Remote development, profiles, user data sync.
-
-### Phase 5 — Missing editor/workbench features
-22. Split editor groups, minimap, breadcrumbs, diff editor wiring, notebook editor, welcome page, zen mode.
+| Area | The state |
+|---|---|
+| **The shapes of the protocol** | 100 of the 516 methods are answered. The backlog, in the order in which it is worth doing, is in `docs/BACKEND_HARDENING.md` and in `src/core/ipc/TODO.md`. |
+| **The answer of the calls that are carried to the page** | The commands, the configuration and the state of the terminal are carried to the page, and the host is told that the call succeeded whatever the page does with it. |
+| **The code of an extension in the page** | It goes into the document of the page instead of a frame of its own. |
+| **The service layer** | There is no secret storage that an extension can use, no notification that reaches the page, no progress, no telemetry that is turned on, no update that is applied. The folders exist; the work is not done. |
+| **The editor** | There is no minimap, no breadcrumb, no find widget in the editor, no notebook editor and no merge editor. The diff editor is a component without a diff service behind it. |
+| **The page** | The layout is one editor and one panel at the bottom; there are no editor groups that can be dragged apart. |
+| **The remote** | There is no remote development, no tunnel, no profile, no roaming of the settings. |
+| **The measurement** | The page has no suite of its own. |
 
 ---
 
-## Appendix A — IPC Message Catalog (Reference)
+## 9. The order of the work
 
-| Direction | Method | Params | Purpose |
-|-----------|--------|--------|---------|
-| UI → C++ | `extensions/activateEvent` | `{ event: '*' \| 'onStartupFinished' }` | Activate extensions on startup event |
-| UI → C++ | `theme/set` | `{ name }` | Apply color theme |
-| UI → C++ | `icon_theme/set` | `{ name }` | Apply icon theme |
-| UI → C++ | `extensions/installed` | `[]` | Register extension views/activity bar |
-| UI → C++ | `command/execute` | `{ command }` | Execute a registry command |
-| C++ → UI | `extensions/injections` | `[{type:'css'|'js', content}]` | Inject extension CSS/JS (secure only after sandboxing) |
-| C++ → UI | `run/output` | `{ text }` | Terminal/run output stream |
-| C++ → UI | `menu/action` | `{ command \| action }` | Menu action triggered from backend |
-| C++ → UI | `statusbar/show\|update\|hide` | `{ id, text, tooltip, alignment, priority }` | Status bar item lifecycle |
-| C++ → UI | `treeview/register` | `{ id }` | Register a tree view |
+The plan is in `docs/BACKEND_HARDENING.md`. In short:
 
-All messages are newline-delimited JSON-RPC 2.0. Every request carries an `id`; C++ must resolve the matching frontend promise.
+| Phase | What | State |
+|---|---|---|
+| **P0** | The contract of the extension host: a missing feature is never an error, and the gap is known. | done, and the gap keeps shrinking |
+| **P1** | Nothing may hang: the deadlines, the cancelled reply, the shutdown of the terminal, the writer of the settings. | everything but the cancelled reply |
+| **P2** | Nothing may crash: the JSON layer, the frames, the handlers. | done |
+| **P3** | Nothing may leak: the table of the open calls, the plugins that are not used, the buffers of a document that is closed. | the table only |
+| **P4** | Nothing may be reached that should not be: the pipe, the webview, the paths of the workspace. | everything but the paths of the workspace |
 
----
+After that, the shapes of the protocol that an ordinary extension touches, in the order of `docs/BACKEND_HARDENING.md`.
 
-## Appendix B — Build & Deployment Mapping (`vrutti_ide/` only)
-
-| Artifact | Path | Purpose |
-|----------|------|---------|
-| C++ core build | `CMakeLists.txt`, `Makefile`, `build/`, `build-linux/`, `build_ucrt64/` | Compiles native core DLLs + `vrutti_app.exe` |
-| Frontend build | `src/ui/frontend/vite.config.ts`, `package.json` | Vite + TypeScript build of Lit app |
-| Installer | `build_installer.ps1` | Inno Setup 6 → `Vrutti_Alpha_0.0.3_SleepyRabbit_Setup.exe` |
-| Portable ZIP | `package_release.ps1` | Bundles core + frontend into ZIP |
-| Product config | `product.json` | App identity (name, data folder, mutex, URL protocol) |
-| Test harness | `test_scanner.cpp`, `test_scanner.exe`, `test_install.ps1` | Search plugin + installer validation |
-| Docker frontend | `docker-compose.frontend.yml`, `Dockerfile.frontend` | Frontend containerized build |
+**The rule that drives every increment:** the backend comes first. A feature lands as a C++ service → a method of the protocol → a component of the page. No work on the page before the service and the method exist.
 
 ---
 
-## Appendix C — File-to-Tier Index (`vrutti_ide/` only)
+## Appendix A — The messages of the bridge of the page
 
-| Tier | Directory | Key Files |
-|------|-----------|-----------|
-| App Entry | `src/app/` | `main.cpp`, `structure.md`, `vrutti_app.rc` |
-| Core Engine | `src/core/` | `concurrency/`, `config/`, `editor/`, `events/`, `fs/`, `ipc/`, `memory/`, `plugins/`, `terminal/`, `utils/` |
-| Native Plugins | `src/plugins/` | `search/`, `CommandHandlerService.*`, `DebugAdapterService.*`, `DiagnosticService.*`, `DocumentSyncService.*`, `ExtensionLifecycleManager.*`, `ExtensionManager.*`, `ExtensionScanner.*`, `FileSystemService.*`, `LanguageFeatureService.*`, `MediaController.*`, `PluginLoader.*`, `TerminalService.*`, `VSCodeExtHostService.*`, `VSXRegistryService.*`, `WorkspaceService.*` |
-| Extension Host | `src/ext/` | `bootstrapper.js`, `crypto-polyfill.js`, `dap-client.js`, `ipc.js`, `lsp-client.js`, `textmate-engine.js`, `theme-resolver.js`, `bootstrapper/` legacy, `builtin-themes/`, `bin/`, `node_modules/` |
-| UI | `src/ui/` | `compositor/Window.cpp`, `frontend/src/` (Lit app), `vendor/` |
-| Config | Root | `product.json`, `package.json`, `CMakeLists.txt`, `Makefile` |
+The list of the methods the page may send is in `src/core/ipc/BridgeProtocol.cpp`; it is the contract, and nothing else is allowed. The ones that matter most:
 
----
+| Direction | Method | What it does |
+|---|---|---|
+| Page → core | `extensions/request_installed` | The list of the extensions that are installed. |
+| Page → core | `extensions/install`, `extensions/uninstall`, `extensions/enable`, `extensions/disable` | The life of an extension. The core does the work and tells the host about it. |
+| Page → core | `extensions/activateEvent` | The event that wakes an extension up. |
+| Page → core | `theme/set`, `icon_theme/set` | The theme that is chosen. |
+| Page → core | `command/execute` | A command of the registry. |
+| Page → core | `quickinput/answer` | The answer of the user to a picker. |
+| Page → core | `webviewView/resolve`, `webview/receiveMessage` | The messages of the views of the extensions. |
+| Core → page | `extensions/installed` | The list of the extensions, for the sidebar. |
+| Core → page | `quickinput/show`, `quickinput/items`, `quickinput/error` | The picker of the extensions. |
+| Core → page | `window/showMessage` | A message of the host. **Nothing listens for it yet.** |
 
-## Appendix D — Governance & Change Control
+## Appendix B — The build
 
-This `architecture.md` is the single source of truth for `vrutti_ide/`. The `SYSTEM_ARCHITECTURE.md` core mandates remain in force:
+| Artifact | Where |
+|---|---|
+| The core and its tests | `CMakeLists.txt`, `Makefile`, `build/`, `build-linux/` |
+| The page | `src/ui/frontend/` (Vite + TypeScript) |
+| The extension host | `src/ext/exthost/extensionHostProcess.mjs`, built from the upstream tree with `npm run build:exthost` |
+| The container | `Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml` |
+| The portable archive | `package_release.ps1` |
+| The installer | `build_installer.ps1`, Inno Setup 6 |
 
-1. **Zero hardcoding** — no hardcoded environment paths, themes, or workspace structures.
-2. **No Node.js backend services** — except the extension host process; all heavy lifting is native C++.
-3. **Memory efficiency** — DLLs loaded/unloaded on demand; minimal RAM footprint.
-4. **Graceful termination** — all threads respect `std::atomic<bool> active`; `shutdown()` joins threads before unload.
+## Appendix C — The index of the folders
 
-Any PR that modifies tier boundaries, adds a platform service, or changes the IPC protocol must update this document. Scattered architecture notes (`structure.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`, `task.md`, `summary.md`) remain as supplementary references but do not override this document.
+| Tier | Folder |
+|---|---|
+| The entry point | `src/app/` |
+| The core | `src/core/` |
+| The plugins of the core | `src/core/plugins/`, `src/plugins/` |
+| The extension host | `src/ext/` |
+| The page | `src/ui/frontend/` |
+| The window | `src/ui/compositor/` |
+| The scripts | `scripts/` |
+| The container | `docker/` |
+| The documents | `docs/` |
 
-End of architecture.md.
+## Appendix D — The governance
+
+1. **Nothing is hardcoded.** Every path, every theme and every workspace is found at run time.
+2. **Node.js is not a backend service.** The extension host is the only exception.
+3. **The memory is watched.** The plugins are loaded and given back on demand.
+4. **The termination is graceful.** Every thread of the core respects a flag of its own, and the shutdown waits for it.
+
+Any change that moves a boundary between the tiers, adds a service or changes the protocol has to change this document too. The other documents — `docs/HANDOFF.md`, `docs/BACKEND_HARDENING.md`, `docs/VERIFICATION.md`, `SYSTEM_ARCHITECTURE.md`, `problem.md`, `task.md`, `tasks.md` — are supplementary; they do not overrule it.
+
+End of the manifest.
