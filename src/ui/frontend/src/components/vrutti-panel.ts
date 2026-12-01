@@ -1,6 +1,5 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import './vrutti-terminal-view';
 import './vrutti-output-view';
 import './vrutti-debug-console';
@@ -214,6 +213,32 @@ export class VruttiPanel extends LitElement {
     }
   `;
 
+  // The body of a tab of the panel.
+  //
+  // The name of a component is not drawn as it is: a name that came from
+  // outside would be a way to put a program of a stranger into the page of
+  // the editor. Only the names that are known here are drawn.
+  private panelBody(tab: PanelTabContribution) {
+    switch (tab.component) {
+      case 'vrutti-webview':
+        return html`<div style="flex: 1; display: flex; flex-direction: column; background: var(--vscode-editor-background, #1a1b26);">
+          <vrutti-webview .webviewId=${this.activePanelTab}></vrutti-webview>
+        </div>`;
+      case 'vrutti-output-view':
+        return html`<vrutti-output-view .channel=${this.activeOutputChannel}></vrutti-output-view>`;
+      case 'vrutti-problems-view':
+        return html`<vrutti-problems-view></vrutti-problems-view>`;
+      case 'vrutti-debug-console':
+        return html`<vrutti-debug-console></vrutti-debug-console>`;
+      case 'vrutti-terminal-view':
+        return html`<vrutti-terminal-view></vrutti-terminal-view>`;
+      default:
+        return html`<div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #717cb4; font-size: 13px;">
+          ${tab.title} panel not yet implemented.
+        </div>`;
+    }
+  }
+
   render() {
     return html`
       <div class="panel-header">
@@ -272,20 +297,7 @@ export class VruttiPanel extends LitElement {
         ${(() => {
           const tab = this.panelTabs.find(p => p.id === this.activePanelTab);
           if (!tab) return html`<div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #717cb4; font-size: 13px;">Panel not found.</div>`;
-
-          if (tab.component === 'vrutti-webview') {
-             return html`<div style="flex: 1; display: flex; flex-direction: column; background: var(--vscode-editor-background, #1a1b26);">
-               <vrutti-webview .webviewId=${this.activePanelTab}></vrutti-webview>
-             </div>`;
-          } else if (tab.component === 'vrutti-output-view') {
-             return html`<vrutti-output-view .channel=${this.activeOutputChannel}></vrutti-output-view>`;
-          } else if (tab.component) {
-             return html`${unsafeHTML('<' + tab.component + '></' + tab.component + '>')}`;
-          } else {
-             return html`<div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #717cb4; font-size: 13px;">
-               ${tab.title} panel not yet implemented.
-             </div>`;
-          }
+          return this.panelBody(tab);
         })()}
       </div>
     `;
