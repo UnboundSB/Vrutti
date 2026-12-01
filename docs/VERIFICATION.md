@@ -27,13 +27,14 @@ machine, the linux column by running the same suites inside the image.
 
 | | Windows | Linux (container) |
 |---|---|---|
-| Suites of the tests | 21 | 21 |
-| Suites that passed | 21 | 21 |
-| Checks inside the suites | 553 | 553 |
+| Suites of the tests | 22 | 21 |
+| Suites that passed | 22 | 21 |
+| Checks inside the suites | 591 | 553 |
 | Checks that failed | 0 | 0 |
 
 The whole run takes about ten seconds on linux and about twenty seconds on
-windows.
+windows. The linux column was measured before the suite of the pickers was
+added; the container has to be rebuilt to measure it again.
 
 ---
 
@@ -62,6 +63,7 @@ windows.
 | `ExtensionNlsTest` | the words of the extensions are in the language of the user | 22 |
 | `WebviewServiceTest` | an extension may show a view of its own | 28 |
 | `TerminalPaletteTest` | the terminal takes the colours of the theme that is chosen: the background, the foreground, the cursor, the selection and the sixteen colours of the terminal | 20 |
+| `QuickInputTest` | an extension can ask the user a question: the quick pick and the box in which something is written, the answer of the user, the picker that was closed, the picker that nobody answered | 38 |
 
 ---
 
@@ -131,8 +133,8 @@ are the places where the editor is less than it wants to be.
 |---|---|
 | **The page has no suite of its own** | the panel that takes the room, the buttons of the terminal, the graph of git and the rest of the page are checked by the build and by reading the code, not by a suite of the tests. They are the parts that are seen and not measured. |
 | **A letter outside Latin-1 cannot be typed in the terminal** | the page encodes the input of the terminal with `btoa`, which throws on any character above U+00FF. The shell itself is fine; it is the way the keystrokes are sent that is not. |
-| **The answers of thirty calls of the protocol do not come back** | the core carries the commands, the configuration and the state of the terminal to the page, and tells the host that the call succeeded whatever the page does with it. |
-| **The methods of the protocol that the core does not answer** | 96 of 516 are answered by the core. The other 420 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
+| **The answers of thirty calls of the protocol do not come back** | the core carries the commands, the configuration and the state of the terminal to the page, and tells the host that the call succeeded whatever the page does with it. The pickers are the exception: their answer comes back, because the user has to be asked first. |
+| **The methods of the protocol that the core does not answer** | 100 of 516 are answered by the core. The other 416 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
 | **The code of an extension is put into the page** | the style and the code of an extension go into the document of the page. They have to go into a frame of their own. |
 | **The window of the container** | the editor is a program with a window. Without a screen of the host the image makes a virtual one with Xvfb: the editor starts and keeps running, and nobody sees it. On windows a server of X11 (VcXsrv) has to be running to see the window. |
 | **The bundle of the extension host** | it is not in the repository: it is built from the upstream tree with `npm run build:exthost`. Without it the editor runs, and no extension is loaded. The image carries the bundle, so the container does have one. |
