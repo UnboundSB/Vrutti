@@ -64,20 +64,21 @@ Integration tests: they exercise the services through their public interfaces.
 - **std::string makeBufferArgument(const std::string&)**
 - **std::string decodeBufferResult(const std::shared_ptr<JsonNode>&)**
 - **HostileRunner::~HostileRunner()**
-- **std::lock_guard<std::mutex> HostileRunner::lock(m_mutex)**
-- **m_signal. notify_all()**
+- **std::lock_guard<std::mutex> HostileRunner::lock(m_state->mutex)**
+- **m_state->signal. notify_all()**
 - **HostileRunner(const HostileRunner&)**
 - **push(std::function<void()>)**
-- **std::lock_guard<std::mutex> lock(m_mutex)**
-- **m_jobs. push_back(std::move(work))**
-- **m_signal. notify_one()**
+- **std::lock_guard<std::mutex> lock(m_state->mutex)**
+- **m_state->jobs. push_back(std::move(work))**
+- **m_state->signal. notify_one()**
 - **bool waitIdle(int)**
 - **size_t done()**
 - **size_t started()**
-- **run()**
-- **m_jobs. pop_front()**
-- **m_started. fetch_add(1)**
+- **State::run()**
+- **jobs. pop_front()**
+- **started. fetch_add(1)**
 - **job()**
+- **signal. notify_all()**
 - **int processId()**
 - **uint64_t tickCount()**
 - **setEnvironment(const std::string&, const std::string&)**
