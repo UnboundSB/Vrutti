@@ -1,266 +1,113 @@
-# Vrutti IDE — VS Code Extension Compatibility Mandate
+# Vrutti IDE — the compatibility of the extensions
 
-**Status:** Architectural Decision Record (ADR) — Hard Requirement  
-**Scope:** `vrutti_ide/` only. Parent `vrutti/` never touched.
+**Status:** Architectural Decision Record (ADR) — a hard requirement
+**Scope:** `vrutti_ide/` only. The parent `vrutti/` is never touched.
 
-## The Mandate
+## The requirement
 
-**If a VS Code-compatible extension works in VS Code, it must work in Vrutti.**  
-This is non-negotiable. It means Vrutti must implement the full `vscode` API surface that extensions rely on, not a subset.
+> **An extension that works in the reference editor works in Vrutti.**
 
-This changes the priority order completely. The Extension Host bridge and `vscode` API shim are **Tier 0 foundation**, not Tier 5 nice-to-haves. The editor, terminal, settings, and UI all exist to serve extensions.
-
----
-
-## What VS Code Extensions Actually Need
-
-Extensions are written against the `vscode` API contract defined in `vscode.d.ts` (parent `vrutti/src/vscode-dts/`, 179 proposed `.d.ts` files). They expect:
-
-| API Surface | Extension Use Case | Vrutti Status |
-|-------------|-------------------|---------------|
-| `vscode.window` | showInformationMessage, createTerminal, createWebviewPanel, showQuickPick | ❌ Not shimmed |
-| `vscode.workspace` | getWorkspaceFolder, openTextDocument, findFiles, saveAll | ⚠️ Partial (WorkspaceService stub) |
-| `vscode.commands` | registerCommand, executeCommand | ⚠️ Partial (CommandHandlerService stub) |
-| `vscode.extensions` | getExtension, all | ❌ Not shimmed |
-| `vscode.languages` | registerCompletionItemProvider, registerHoverProvider | ❌ Not shimmed |
-| `vscode.debug` | startDebugging, registerDebugAdapterDescriptorFactory | ❌ Not shimmed |
-| `vscode.uri` | file(), joinPath(), parse() | ❌ Not shimmed |
-| `vscode.Configuration` | get(), has(), update() | ⚠️ Partial (SettingsManager stub) |
-| `vscode.Memento` | get(), set(), keys() | ❌ Not implemented |
-| `vscode.SecretStorage` | get(), store(), delete() | ❌ Not implemented |
-| `vscode.WebviewPanel` | Custom extension UIs (gitlens, etc.) | ❌ Not implemented |
-| `vscode.Terminal` | sendText(), show(), hide(), create() | ⚠️ Partial (TerminalService stub) |
-| `vscode.TextDocument` | uri, lineCount, positionAt, getText() | ⚠️ Partial (DocumentSyncService) |
-| `vscode.Decoration` | Text editor decorations | ❌ Not implemented |
-| `vscode.StatusBarItem` | show(), hide(), text, command | ⚠️ Partial (Registry.ts) |
-| `vscode.TreeView` | Custom tree views (explorer, scm, debug) | ❌ Not implemented |
-| `vscode.ThemeColor` / `vscode.ThemeIcon` | Theming | ❌ Not implemented |
-
-Extensions also depend on `package.json` `contributes`:
-- `commands`, `keybindings`, `menus` — ⚠️ Partial
-- `views`, `viewsContainers` — ⚠️ Partial
-- `languages`, `grammars` — ❌ Not implemented
-- `themes`, `iconThemes` — ❌ Not implemented
-- `debuggers` — ❌ Not implemented
-- `problemMatchers` — ❌ Not implemented
-- `typescript`, `jsonValidation` — ❌ Not implemented
-- `customEditors` — ❌ Not implemented
-- `notebookRenderer` — ❌ Not implemented
-- `walkthroughs`, `welcomePage` — ❌ Not implemented
+This is not a goal, it is a contract. It changes the priority order completely: the extension host and the protocol of the extension host are **Tier 0 foundation**, not a nice-to-have at the end. The editor, the terminal, the settings and the page all exist to serve the extensions.
 
 ---
 
-## What Vrutti Already Has (The Foundation)
+## How the requirement is met
 
-These are real and can be leveraged:
+The requirement is **not** met by writing a shim of the `vscode` API. A shim is a promise to keep in step with an API that changes, and it is a wall of code that answers calls it does not really understand.
 
-| Asset | How it helps extension compatibility |
-|-------|-------------------------------------|
-| `src/ext/bootstrapper.js` | Spawns upstream VS Code `extHostProcess.js` — extensions run in the real Extension Host |
-| `src/ext/ipc.js` | JSON-RPC client over named pipe to C++ core |
-| `src/core/ipc/VSCodeProtocol.cpp` | Receives `MainThreadShape` messages from ExtHost |
-| `src/core/plugins/VSCodeExtHostService.cpp` | Builds `IExtensionHostInitData` (partial) |
-| `src/core/plugins/ExtensionScanner.cpp` | Reads extension `package.json` manifests |
-| `src/core/plugins/VSXRegistryService.cpp` | Open VSX search |
-| `src/core/editor/PieceTable.cpp` | Text document model |
-| `src/ui/frontend/src/core/Registry.ts` | Contribution registry for UI parts |
-| `vscode-dts/` (parent) | The API contract definition (read-only reference) |
+Vrutti meets it the other way round:
+
+* **The extension host is the real upstream host.** It is bundled from the upstream tree into `src/ext/exthost/extensionHostProcess.mjs` with esbuild, and it is never patched. An extension gets the whole `vscode` API, exactly as it would in the reference editor.
+* **The core speaks the upstream protocol.** The `MainThread*` and `ExtHost*` shapes, with the numeric proxy identifiers of the upstream tree.
+* **A feature the core does not have is answered with the benign default of its type.** The host turns an error reply into a rejected promise; most of those calls are not awaited, so the rejection becomes an unhandled rejection and the host reports the extension as broken. An extension that uses a feature Vrutti does not have must look *limited*, not *broken*.
+
+So the surface that has to be built is **the protocol of the extension host**, not a copy of the API. The API is already there.
 
 ---
 
-## What Must Be Built (Extension Compatibility Layer)
+## The numbers that say how far it is
 
-### 1. Complete `vscode` API Shim Layer (`src/ext/api/`)
+```
+upstream shapes:   87
+upstream methods:  516
+answered:          100
+missing:           416
+```
 
-Extensions call `vscode.window.showInformationMessage()`. This shim must intercept that call, convert it to an IPC message, send it to the C++ core, and return a Promise.
+Of the 100 that are answered: 24 do the work in the core, 34 carry the call to the page, and 42 answer with a fixed value.
 
-| Shim File | `vscode` API to Cover | IPC Method |
-|-----------|----------------------|------------|
-| `window-api.js` | `showInformationMessage`, `showWarningMessage`, `showErrorMessage`, `showQuickPick`, `showInputBox`, `createTerminal`, `createWebviewPanel`, `setStatusBarMessage` | `notification/show`, `terminal/create`, `webview/create` |
-| `workspace-api.js` | `getWorkspaceFolder`, `workspaceFolders`, `openTextDocument`, `saveAll`, `findFiles`, `getConfiguration` | `workspace/folders`, `document/open`, `configuration/get` |
-| `commands-api.js` | `registerCommand`, `executeCommand`, `getCommands` | `command/register`, `command/execute`, `command/get` |
-| `extensions-api.js` | `getExtension`, `all`, `extensionPath` | `extensions/list`, `extensions/get` |
-| `languages-api.js` | `registerCompletionItemProvider`, `registerHoverProvider`, `registerDefinitionProvider` | `language/completion`, `language/hover` |
-| `debug-api.js` | `startDebugging`, `registerDebugAdapterDescriptorFactory` | `debug/start`, `dap/start` |
-| `uri-api.js` | `file()`, `joinPath()`, `parse()` | Local URI manipulation (no IPC needed) |
-| `configuration-api.js` | `get()`, `has()`, `update()` | `configuration/get`, `configuration/set` |
-| `memento-api.js` | `get()`, `set()`, `keys()` | `memento/get`, `memento/set` |
-| `secret-storage-api.js` | `get()`, `store()`, `delete()` | `secrets/get`, `secrets/store` |
-| `webview-api.js` | `createWebviewPanel`, `webview.html`, `webview.onDidMessage` | `webview/create`, `webview/message` |
-| `terminal-api.js` | `sendText()`, `show()`, `hide()`, `create()` | `terminal/write`, `terminal/show` |
-| `textdocument-api.js` | `uri`, `lineCount`, `positionAt`, `getText()` | `document/get` |
-| `decoration-api.js` | Text editor decorations | `editor/decoration/set` |
-| `treeview-api.js` | `createTreeView` | `treeview/register` |
+Sixty-five shapes have no handler at all; they carry the other 404 methods and are answered by the generated fallback table. The live count is printed by `scripts/audit_exthost_handlers.py`; the names are in `src/core/ipc/TODO.md`.
 
-### 2. Complete JSON-RPC Protocol (`src/ext/protocols/`)
-
-`methods.json` must define every IPC method with:
-- Direction (C++→Node, Node→C++, bi-di)
-- Params schema (JSON Schema)
-- Result schema
-- Example payload
-
-This is the single source of truth. C++ `VSCodeProtocol` and Node `ipc.js` must both implement from this.
-
-### 3. Complete `IExtensionHostInitData` (`VSCodeExtHostService.cpp`)
-
-The current init data is partial. It must include:
-- `workspace` — full workspace folder list with URIs
-- `environment` — appRoot, globalStorageHome, workspaceStorageHome, logsLocation
-- `extensions` — all installed extensions with their `package.json` `contributes`
-- `telemetryInfo` — sessionId, machineId
-- `languageStatus` — registered languages
-- `configuration` — initial settings snapshot
-
-### 4. WebView Panel Support (`src/core/webview/` — NEW DIRECTORY)
-
-Extensions like GitLens create custom webviews. Vrutti needs:
-- C++ `WebViewPanelService` — creates native WebView2 windows for extension webviews
-- IPC methods: `webview/create`, `webview/setHtml`, `webview/postMessage`, `webview/onDidMessage`
-- Frontend `vrutti-webview` component already exists but needs wiring
-
-### 5. Extension `contributes` Processing
-
-When an extension is installed, its `package.json` `contributes` must be translated into Vrutti concepts:
-
-| `contributes` | Vrutti Mapping |
-|--------------|----------------|
-| `commands` | Register in `CommandHandlerService` + frontend `Registry.ts` |
-| `keybindings` | Register in frontend keybinding registry |
-| `menus` | Register in frontend menu registry |
-| `views` / `viewsContainers` | Register views in sidebar/panel/activitybar |
-| `languages` | Register language ID for syntax highlighting |
-| `grammars` | Register TextMate grammar with `textmate-engine.js` |
-| `themes` | Register theme with `core/theme/` |
-| `debuggers` | Register DAP adapter with `dap-client.js` |
-| `problemMatchers` | Register problem matcher for terminal output |
+The fallback table is generated from the upstream signatures by `scripts/generate_exthost_fallbacks.py`, and the numbers of the shapes by `scripts/generate_proxy_ids.py`. Neither can drift apart from the tree it was derived from.
 
 ---
 
-## Reprioritized Build Order (Extension Compatibility First)
+## The state of the surfaces an extension touches
 
-### Phase 0 — Foundation (ALREADY CODED, NOT COMPILED)
-Same as before — `nlohmann/json`, `SettingsManager`, `PluginLoader` mutex, per-instance pipe, dynamic `node.exe` path. **Must compile before anything else.**
+| Surface | What an extension expects | State |
+|---|---|---|
+| `vscode.workspace` | the folders, the file system, the text documents, the configuration | **the real API.** The parts the core owns are done: `workspace.fs` (stat, read, write, create, delete, rename, copy) and `workspace.openTextDocument()` (open, create, save). The delta of the documents keeps the mirror of the host in step. |
+| `vscode.window` | the messages, the pickers, the terminals, the panels of the webview | **the real API.** The pickers are done: `showQuickPick()` and `showInputBox()` reach the page and the answer of the user comes back. The picker that the extension owns — `createQuickPick()` — is not. The terminals are made by the compositor and not through the host, so `createTerminal()` is answered with the default until the shape of the terminal is done. |
+| `vscode.commands` | registering a command, running a command | **the real API.** The registry of the core is in `core/commands`. The answer of a command that is carried to the page does not come back yet. |
+| `vscode.extensions` | the list, one extension, the path of an extension | **the real API.** The core owns the list, in `core/extensions`, and the host learns about a change through `$deltaExtensions`. |
+| `vscode.languages` | the providers of the completion, of the hover, of the definition | **the real API.** The shapes of the host are not answered yet: `MainThreadLanguages` and `MainThreadLanguageFeatures`. |
+| `vscode.debug` | starting a session, the factories of the adapters | **the real API.** The shape of the debug service is not answered yet. |
+| `vscode.ui` | the panel of a webview, the view of a webview | **the real API.** The views are done and are proved by `WebviewServiceTest`. The panels are not: `MainThreadWebviewPanels` is open. |
+| `vscode.Configuration` | reading and writing a setting | **the real API.** The settings live in the core, in `core/config`, and the writer does not block the caller. |
+| `vscode.Memento` | the state of the extension | **the real API.** The storage of the core is in `core/storage`; the shape that carries it is open. |
+| `vscode.SecretStorage` | the tokens of the extension | **the real API.** The folder `core/secrets` is there; the work is not done. |
+| `vscode.TextDocument`, `vscode.TextEditor` | the text and the visible state of an editor | **the real API.** The text is done; the visible state — the selections, the visible ranges — is the shape `MainThreadTextEditors`, and it is open. |
+| `vscode.StatusBarItem` | an item of the status bar | **the real API.** The registry of the page holds the items; the shape that carries them is open. |
+| `vscode.TreeView` | a tree of its own | **the real API.** The component is there; the shape is open. |
+| `vscode.ThemeColor`, `vscode.ThemeIcon` | the colours and the icons | **the real API.** The themes are native, in `core/theme`; the shape that carries them to the host is open. |
 
-### Phase 1 — Extension API Shim (NEW TOP PRIORITY)
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 1.1 | Build `src/ext/protocols/methods.json` — complete IPC method catalog | `src/ext/protocols/` |
-| 1.2 | Build `src/ext/api/vscode-shim.js` — main `vscode` object with all API entry points | `src/ext/api/` |
-| 1.3 | Build `src/ext/api/window-api.js` — `vscode.window` shim | `src/ext/api/` |
-| 1.4 | Build `src/ext/api/workspace-api.js` — `vscode.workspace` shim | `src/ext/api/` |
-| 1.5 | Build `src/ext/api/commands-api.js` — `vscode.commands` shim | `src/ext/api/` |
-| 1.6 | Build `src/ext/api/extensions-api.js` — `vscode.extensions` shim | `src/ext/api/` |
-| 1.7 | Build `src/ext/api/languages-api.js` — `vscode.languages` shim | `src/ext/api/` |
-| 1.8 | Build `src/ext/api/debug-api.js` — `vscode.debug` shim | `src/ext/api/` |
-| 1.9 | Build `src/ext/api/configuration-api.js` — `vscode.Configuration` shim | `src/ext/api/` |
-| 1.10 | Build `src/ext/api/memento-api.js` — `vscode.Memento` shim | `src/ext/api/` |
-| 1.11 | Build `src/ext/api/secret-storage-api.js` — `vscode.SecretStorage` shim | `src/ext/api/` |
-| 1.12 | Build `src/ext/api/webview-api.js` — `vscode.WebviewPanel` shim | `src/ext/api/` |
-| 1.13 | Build `src/ext/api/terminal-api.js` — `vscode.Terminal` shim | `src/ext/api/` |
-| 1.14 | Build `src/ext/api/textdocument-api.js` — `vscode.TextDocument` shim | `src/ext/api/` |
-| 1.15 | Build `src/ext/api/decoration-api.js` — `vscode.Decoration` shim | `src/ext/api/` |
-| 1.16 | Build `src/ext/api/treeview-api.js` — `vscode.TreeView` shim | `src/ext/api/` |
-| 1.17 | Build `src/ext/api/unimplemented.js` — graceful fallback for any API not yet implemented | `src/ext/api/` |
-
-**Exit criterion:** A test extension can call `vscode.window.showInformationMessage('hello')` and see a toast in Vrutti.
-
-### Phase 2 — Protocol & Init Data Parity
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 2.1 | Complete `VSCodeProtocol.cpp` — full `MainThreadShape` router | `src/core/ipc/` |
-| 2.2 | Complete `IExtensionHostInitData` in `VSCodeExtHostService.cpp` | `src/core/plugins/` |
-| 2.3 | Wire `ipc.js` pending-request resolution on disconnect | `src/ext/` |
-| 2.4 | Fix DAP `Content-Length` regex (`\\s*:\\s*(\\d+)`) | `src/ext/dap-client.js` |
-| 2.5 | Remove duplicate C++ `DebugAdapterService` | `src/core/plugins/` |
-
-### Phase 3 — WebView Panel (Extension Custom UIs)
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 3.1 | Create `src/core/webview/` directory + `WebViewPanelService.cpp` | `src/core/webview/` |
-| 3.2 | Implement WebView2 panel creation via IPC | `src/core/webview/` |
-| 3.3 | Wire frontend `vrutti-webview.ts` to IPC `webview/*` methods | `src/ui/frontend/src/components/` |
-
-### Phase 4 — Extension `contributes` Processing
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 4.1 | Process `contributes.commands` → register in CommandHandlerService + Registry.ts | `src/core/plugins/ExtensionManager.cpp` |
-| 4.2 | Process `contributes.keybindings` → frontend keybinding registry | `src/ui/frontend/src/core/Registry.ts` |
-| 4.3 | Process `contributes.menus` → frontend menu registry | `src/ui/frontend/src/core/Registry.ts` |
-| 4.4 | Process `contributes.views` / `viewsContainers` → sidebar/panel/activitybar | `src/ui/frontend/src/components/layout/` |
-| 4.5 | Process `contributes.languages` + `grammars` → TextMate engine | `src/ext/textmate-engine.js` |
-| 4.6 | Process `contributes.themes` → core theme service | `src/core/theme/` |
-| 4.7 | Process `contributes.debuggers` → DAP adapter registration | `src/ext/dap-client.js` |
-
-### Phase 5 — Backend Services (for extension support)
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 5.1 | Real PTY terminal | `src/core/terminal/` |
-| 5.2 | Real filesystem content | `src/core/plugins/FileSystemService.cpp` |
-| 5.3 | Real workspace folders | `src/core/plugins/WorkspaceService.cpp` |
-| 5.4 | Real language features (LSP wiring) | `src/core/plugins/LanguageFeatureService.cpp` |
-| 5.5 | Real diagnostics | `src/core/plugins/DiagnosticService.cpp` |
-| 5.6 | Extension lifecycle (install/uninstall/activate) | `src/core/plugins/ExtensionManager.cpp` |
-
-### Phase 6 — Frontend Shell
-
-| # | Task | File/Dir |
-|---|------|----------|
-| 6.1 | Layout parts (activitybar, sidebar, panel, editor groups, statusbar, titlebar) | `src/ui/frontend/src/components/layout/` |
-| 6.2 | Workbench shell composition | `src/ui/frontend/src/components/workbench/` |
-| 6.3 | Real editor sync (CodeMirror ↔ Piece Table) | `src/ui/frontend/src/components/vrutti-editor.ts` |
-| 6.4 | Split editor groups | `vrutti-editor-layout.ts` |
-| 6.5 | Save-as dialog | Frontend |
-| 6.6 | Search & replace UI | `vrutti-search.ts` |
-| 6.7 | Problems panel | `vrutti-problems-view.ts` |
-
-### Phase 7 — Advanced Features & Packaging
-
-Minimap, breadcrumbs, diff editor, telemetry, crash reporter, auto-update, secrets, notifications, welcome page, Inno Setup installer.
+**Every row says the same thing: the API is the upstream one. What is missing is the answer of the core to the shapes that carry it.**
 
 ---
 
-## Extension Compatibility Test Suite
+## The `contributes` of an extension
 
-Every release must pass these tests:
-
-| Test | Description |
-|------|-------------|
-| **EC1** | `vscode.window.showInformationMessage()` → toast appears |
-| **EC2** | `vscode.workspace.workspaceFolders` → returns correct folders |
-| **EC3** | `vscode.commands.registerCommand()` + `executeCommand()` → command runs |
-| **EC4** | `vscode.extensions.getExtension('publisher.name')` → returns extension object |
-| **EC5** | `vscode.languages.registerCompletionItemProvider()` → completions appear |
-| **EC6** | `vscode.debug.startDebugging()` → DAP session starts |
-| **EC7** | `vscode.window.createWebviewPanel()` → webview panel opens |
-| **EC8** | `vscode.Terminal` → `sendText()` writes to PTY |
-| **EC9** | Extension `package.json` `contributes.views` → appears in sidebar |
-| **EC10** | Extension `package.json` `contributes.themes` → theme selectable |
-
-A test extension (in `src/ext/test_exts/`) should exercise all 10 tests on every release.
+| `contributes` | State |
+|---|---|
+| `views`, `viewsContainers` | partly: the views reach the sidebar and the activity bar |
+| `commands`, `menus`, `keybindings` | partly: the registry of the page holds them |
+| `statusBar` | partly |
+| `themes`, `iconThemes` | the themes are resolved natively, in `core/theme` |
+| `languages`, `grammars` | open: the engine of the grammars is there, nothing calls it |
+| `debuggers`, `problemMatchers` | open |
+| `customEditors`, `notebookRenderer`, `walkthroughs`, `welcomePage` | open |
 
 ---
 
-## Hard Constraints
+## The rules
 
-1. **Parent `vrutti/` is never touched.** All extension compatibility code lives in `vrutti_ide/`.
-2. **Backend → IPC → Frontend.** No API shim method is exposed until its C++ IPC handler exists.
-3. **Graceful degradation.** Unimplemented `vscode` APIs must log a warning and return a sensible default (undefined, empty array, etc.) — never crash.
-4. **Single protocol source of truth.** `src/ext/protocols/methods.json` governs both C++ and Node implementations.
+1. **The parent `vrutti/` is never touched.** The compatibility work lives in `vrutti_ide/`.
+2. **The backend comes first.** No shape is answered until the C++ that does the work exists.
+3. **The degradation is graceful.** A shape that is not implemented is answered with the default of its type. Never with an error.
+4. **One truth.** The protocol lives in the C++ router and in the generated tables. There is no second catalogue that could say something else.
 
 ---
 
-## Immediate Next Steps
+## How it is verified
 
-1. Write `src/ext/protocols/methods.json` (the IPC method catalog).
-2. Write `src/ext/api/vscode-shim.js` (main entry point).
-3. Write `src/ext/api/window-api.js` (first real API shim).
-4. Complete `VSCodeProtocol.cpp` router (C++ side).
-5. Write `EC1` test: `showInformationMessage` end-to-end.
+| Check | Command |
+|---|---|
+| The gap, printed | `python scripts/audit_exthost_handlers.py` |
+| The table of the answers matches the signatures | `python scripts/generate_exthost_fallbacks.py --check` |
+| The numbers of the shapes match the tree | `python scripts/generate_proxy_ids.py --check` |
+| The host wakes an extension up | `node scripts/test_exthost_activation.js` |
+| An extension asks the user a question | `node scripts/test_exthost_quick_pick.js` |
+| The file system of the extensions | `build/vrutti_exthost_fs_test.exe` |
+| The documents of the extensions | `build/vrutti_documents_test.exe` |
+| The installation of an extension is safe | `build/vrutti_installer_test.exe` |
+| An installed extension reaches the host | `build/vrutti_install_protocol_test.exe` |
+| An installed extension really runs | `build/vrutti_install_e2e_test.exe` |
+| The views of an extension | `build/vrutti_webview_service_test.exe` |
+| The pickers of an extension | `build/vrutti_quick_input_test.exe` |
+| A missing feature is never an error | `build/vrutti_protocol_fallback_test.exe` |
 
-All work stays inside `vrutti_ide/`.
+---
+
+## The order of the work
+
+The queue is in `docs/BACKEND_HARDENING.md` and in `src/core/ipc/TODO.md`. In short: the shapes an ordinary extension touches first — the editors, the languages, the language features, the terminal, the task, the pickers that the extension owns, the notifications, the debug service, the search, the panels of the webview, the output channel — and then the thirty calls whose answer does not come back.
