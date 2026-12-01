@@ -353,16 +353,19 @@ they cannot go stale.
 
 | | |
 |---|---|
-| **[architecture.md](architecture.md)** | How the pieces fit together |
-| **[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)** | The system level view |
+| **[repor.md](repor.md)** | The manifest of the tiers: how the pieces fit together |
+| **[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)** | The rules of the system: the mandates, the boundaries, the protocol |
+| **[architecture.md](architecture.md)** | The architecture of the upstream tree, which is the reference and is never modified |
 | **[docs/EXTENSION_COMPATIBILITY.md](docs/EXTENSION_COMPATIBILITY.md)** | The extension contract and the plan to satisfy it |
 | **[docs/BACKEND_HARDENING.md](docs/BACKEND_HARDENING.md)** | The prioritized plan that makes the backend airtight |
 | **[docs/DOCKER.md](docs/DOCKER.md)** | Running the whole editor in a container |
 | **[docs/VERIFICATION.md](docs/VERIFICATION.md)** | What works, what does not, and how it was shown |
-| **[docs/component-model.md](docs/component-model.md)** | How native plugins are written and loaded |
+| **[docs/component-model.md](docs/component-model.md)** | The decision about the component model, and why there is no framework of its own |
 | **[docs/HANDOFF.md](docs/HANDOFF.md)** | The handoff: the state of the work and the queue behind it |
+| **[problem.md](problem.md)** | The catalogue of the problems, and what became of every one of them |
 | **[errcode.md](errcode.md)** | Every error code in the application, in one table |
 | **[tasks.md](tasks.md)** | The release roadmap |
+| **[task.md](task.md)** | Where the project stands |
 
 ---
 
