@@ -19,6 +19,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **MainThreadDocumentsTest.cpp**: MainThreadDocumentsTest -- proves that an extension can open, create and save a text document.
 - **ProcessRunnerTest.cpp**: The runner of programs and the splitter of a command line.
 - **ProtocolFallbackTest.cpp**: ProtocolFallbackTest -- proves the contract of the extension host router.
+- **QuickInputTest.cpp**: QuickInputTest -- proves that an extension can ask the user a question.
 - **SearchPluginTest.cpp**: A small harness that drives the search plugin the way the window does.
 - **TerminalPaletteTest.cpp**: Integration test for the palette of the terminal.
 - **TerminalProcessTest.cpp**: Integration test for the terminal of the editor.
