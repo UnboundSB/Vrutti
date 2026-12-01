@@ -36,6 +36,20 @@ core cannot answer must therefore never become an error reply -- see
 * An error reply means "the call you made is broken", not "I do not have that
   feature".
 
+## The frame that is written while the host is on its way
+The peer connects and the frame is written before the thread that listens has
+accepted the connection: the frame would be lost, and the call would fail
+with "the extension host is not connected" while the host was right there.
+The socket of the systems of the family of linux made this window wider than
+the pipe of windows, and the suite of the installation of an extension failed
+now and then with it.
+
+The frame therefore waits a little for the peer -- half a second -- before it
+is given up on, and the connection is published under the lock of the pipe so
+that the frame and the connection cannot disagree. The wait is short: a peer
+that is not there at all must not hold the caller up, and the suite of the
+hostile input checks that a call without a host is given up on at once.
+
 ## How the audit counts
 The audit counts a method as handled when a handler is registered for it. A
 handler that only answers with the default of the return type is a
