@@ -12,6 +12,7 @@ Build, generation and test scripts used by the development workflow.
 - **generate_structure_docs.py**: Python script: generate structure docs.
 - **test_exthost_activation.js**: End-to-end activation test for the Vrutti <-> VS Code Extension Host link.
 - **test_exthost_handshake.js**: Integration test for the Vrutti <-> VS Code Extension Host handshake.
+- **test_exthost_quick_pick.js**: End-to-end test for the pickers of the extensions.
 - **test_json.cpp**: Round-trip tests for the JSON layer.
 - **TODO.md**: Open questions and planned work for this folder.
 
