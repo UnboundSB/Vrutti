@@ -618,6 +618,15 @@ void IPCClient::sendReply(int reqId, const std::shared_ptr<JsonNode>& result) {
     sendRaw(serializeJson(frame) + "\n");
 }
 
+void IPCClient::sendReplyUndefined(int reqId) {
+    // The frame carries no result: the host reads the missing result as
+    // `undefined`, which is not the same thing as `null`.
+    auto frame = std::make_shared<JsonNode>(JsonNode::Type::Object);
+    frame->objectProperties.emplace_back("type", strNode("reply"));
+    frame->objectProperties.emplace_back("reqId", numNode(static_cast<double>(reqId)));
+    sendRaw(serializeJson(frame) + "\n");
+}
+
 void IPCClient::sendReplyError(int reqId, const std::string& message, const std::string& name) {
     // `$isError` makes the Extension Host rebuild a real Error object
     // (see RPCProtocol._receiveReplyErr) instead of handing the extension a
