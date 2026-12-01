@@ -108,11 +108,11 @@ host talk to the core over a **private named pipe**, one per window
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:           96
-missing:           420
+answered:          100
+missing:           416
 ```
 
-Of the 96 that are answered: 24 do the work in the core, 30 carry the call
+Of the 100 that are answered: 24 do the work in the core, 34 carry the call
 to the page, and 42 answer with a fixed value.
 
 ---
@@ -133,16 +133,17 @@ Work down this list. Each one is a shape of the upstream protocol.
 | 3 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. |
 | 4 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page, and the page makes the shell with the bridge of the compositor and not through the extension host. |
 | 5 | `MainThreadTask` | Task providers and execution. |
-| 6 | `MainThreadQuickOpen` | The files and the symbols the user can pick from. The page has a box for this -- `vrutti-quick-pick.ts` -- and the registry of the page can hold the providers of it, but the core does not answer the shape. |
+| 6 | `MainThreadQuickOpen` | The picker of the extensions: the quick pick and the box in which something is written. The four methods of `showQuickPick` and `showInputBox` are done; the two methods of the picker that the extension owns -- `createQuickPick()` -- are not. |
 | 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. |
 | 8 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. |
 | 9 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`src/plugins/search/`), but the extension host cannot use it. |
 | 10 | `MainThreadWebviewPanels` | The panels of the extensions, as opposed to the views. `MainThreadWebviewViews` and `MainThreadWebviews` are done. |
 | 11 | `MainThreadConsole` | The output channel of an extension. |
 
-`MainThreadFileSystem`, `MainThreadDocuments`, `MainThreadWebviewViews` and
-`MainThreadWebviews` are done. The sixty-six shapes that have no handler at
-all carry the other 410 methods; their names are in `src/core/ipc/TODO.md`.
+`MainThreadFileSystem`, `MainThreadDocuments`, `MainThreadWebviewViews`,
+`MainThreadWebviews` and the four methods of `MainThreadQuickOpen` are done.
+The sixty-five shapes that have no handler at all carry the other 404
+methods; their names are in `src/core/ipc/TODO.md`.
 The shapes that belong to features Vrutti does not have — chat, agents,
 embeddings, browsers, authentication, notebooks — stay on the fallback
 answer. That is a documented decision, not an oversight.
@@ -321,7 +322,7 @@ harness truncates a long log.
 ctest --test-dir build --output-on-failure
 ```
 
-There are twenty-one suites: the integration test, the theme service, the
+There are twenty-two suites: the integration test, the theme service, the
 protocol fallback contract, the file system surface, the document surface,
 the three extension-installation suites, the two hostile-input suites (the
 JSON layer and the pipe), the hardening suite for the parts that hold data,
@@ -329,13 +330,21 @@ the suite of the bridge of the page, the suite of the calls of the page, the
 suite of the search plugin, the suite of the process runner, the two suites
 of the terminal (the shell itself and the palette of the theme), the suite
 of the folder that is open, the suite of the choice of the theme, the suite
-of the words of the extensions and the suite of the views of the
-extensions. They hold 553 checks between them and the whole run takes about
-twenty-four seconds.
+of the words of the extensions, the suite of the views of the
+extensions and the suite of the pickers of the extensions. They hold 591
+checks between them and the whole run takes about twenty-six seconds.
 
 ```
 ctest --test-dir build --output-on-failure     # the suites
 ctest --test-dir build -V                       # the same, with the checks
+```
+
+There are two tests of the extension host that are not part of the suites,
+because they need the host of node and the extension itself:
+
+```
+node scripts/test_exthost_activation.js         # the extension wakes up
+node scripts/test_exthost_quick_pick.js         # the extension asks the user
 ```
 
 ### Check the generators
