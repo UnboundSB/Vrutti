@@ -16,7 +16,7 @@ namespace {
     //
     // A method that is not on the list is dropped. The page is not a
     // trusted caller, and a name that is not on the list has no meaning.
-    constexpr std::array<const char*, 20> kAllowedMethods = {{
+    constexpr std::array<const char*, 21> kAllowedMethods = {{
         // The extensions.
         "extensions/activateEvent",
         "extensions/request_installed",
@@ -31,6 +31,8 @@ namespace {
         "icon_theme/set",
         // The commands.
         "command/execute",
+        // The pickers of the extensions.
+        "quickinput/answer",
         // The debugger.
         "debug/evaluate",
         "debuggers/available",
@@ -67,6 +69,30 @@ namespace {
         auto field = params->get(name);
         if (!field) return true;
         return field->type == JsonNode::Type::Object;
+    }
+
+    // Tells whether a field of the parameters is a number.
+    bool saneNumberField(const std::shared_ptr<JsonNode>& params,
+                         const char* name) {
+        if (!params) return true;
+        auto field = params->get(name);
+        if (!field) return true;
+        return field->type == JsonNode::Type::Number;
+    }
+
+    // Tells whether a field of the parameters is a number or a list of
+    // numbers.
+    bool sanePickField(const std::shared_ptr<JsonNode>& params,
+                       const char* name) {
+        if (!params) return true;
+        auto field = params->get(name);
+        if (!field) return true;
+        if (field->type == JsonNode::Type::Number) return true;
+        if (field->type != JsonNode::Type::Array) return false;
+        for (const auto& item : field->arrayElements) {
+            if (!item || item->type != JsonNode::Type::Number) return false;
+        }
+        return true;
     }
 
 } // namespace
@@ -172,6 +198,14 @@ bool checkBridgeParams(const std::string& method,
 
     if (method == "command/execute") {
         return saneTextField(params, "command");
+    }
+
+    if (method == "quickinput/answer") {
+        // The answer of a picker of an extension: the number of the picker,
+        // and what the user chose in it.
+        return saneNumberField(params, "id") &&
+               sanePickField(params, "picked") &&
+               saneTextField(params, "text");
     }
 
     if (method == "debug/evaluate") {
