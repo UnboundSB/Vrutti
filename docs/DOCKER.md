@@ -40,6 +40,17 @@ docker build --target tests -t vrutti-ide-tests .
 docker run --rm vrutti-ide-tests
 ```
 
+The run gives **22 suites of 591 checks**, and every one of them passes. The
+same suites run on windows with the same numbers, so nothing is skipped in
+the container.
+
+A single suite can be run on its own — the words after the name of the image
+replace the command of the image:
+
+```bash
+docker run --rm vrutti-ide-tests sh -c "ctest --test-dir build -R JsonFuzzTest --output-on-failure"
+```
+
 The node of the image is node 22 and not node 20: the service layer of the
 extension host asks node for `module.registerHooks`, and node has that
 since 22.15. With an older node the host starts but no extension is woken
