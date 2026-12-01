@@ -96,6 +96,15 @@ public:
     // editor: the thread that reads the frames is the same one.
     static constexpr int kWriteTimeoutMs = 10000;
 
+    // How long a frame waits for the peer that is on its way.
+    //
+    // The peer connects and the frame is written before the thread that
+    // listens has accepted the connection: the frame would be lost, and the
+    // call would fail with "the extension host is not connected" while the
+    // host is right there. The frame therefore waits a little for the
+    // connection, and is only given up on when the peer really is not there.
+    static constexpr int kConnectWaitMs = 500;
+
     // An inbound RPC request from the Extension Host.
     struct RpcRequest {
         int reqId = 0;
@@ -232,6 +241,16 @@ private:
     };
 
     WriteResult sendRaw(const std::string& payload);
+
+    // Waits for the peer to be there.
+    //
+    // Returns true when the peer is connected. The wait is short: a peer
+    // that is not there at all must not hold the caller up.
+    bool waitForConnection(int timeoutMs);
+
+    // Whether the peer is connected. The lock of the pipe must be held.
+    bool connectedLocked() const;
+
     void listenLoop();
     void watchPendingCalls();
     std::string serializeJson(const std::shared_ptr<vrutti::core::utils::JsonNode>& node);
@@ -254,6 +273,12 @@ private:
     // Platform-specific connection handle (e.g. HANDLE for Windows Named Pipes)
     void* m_connectionHandle;
     std::mutex m_pipeMutex;
+
+    // Woken up when the connection comes and when it goes.
+    //
+    // A frame that is written while the peer is on its way waits for it
+    // instead of being lost.
+    std::condition_variable m_connectionSignal;
 
 #ifdef _WIN32
     void* m_stopEvent;
