@@ -13,7 +13,7 @@ The folder has no source yet. It holds this TODO and the structure of it.
 ## Where the protocol actually lives
 The protocol is in C++, in `src/core/ipc/`:
 
-- `VSCodeProtocol.cpp` holds the router and the names of the 96 methods it
+- `VSCodeProtocol.cpp` holds the router and the names of the 100 methods it
   answers.
 - `BridgeProtocol.cpp` holds the rules of the messages that travel between
   the page and the core.
