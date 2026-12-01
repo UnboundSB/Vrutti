@@ -95,12 +95,12 @@ downloaded tool under `ripgrep/`, the marketplace extensions under
 
 ## The three things that cross everything
 - **The shape of the protocol.** Of the 516 calls of the upstream
-  protocol, 96 are answered and 420 are not. The list is in
+  protocol, 100 are answered and 416 are not. The list is in
   `src/core/ipc/TODO.md`.
 - **The extensions of the user in the page.** The style and the code of an
   extension go into the document of the page. They have to go into a frame
   of their own.
-- **The tests of the page.** The core has 553 checks; the page has none.
+- **The tests of the page.** The core has 591 checks; the page has none.
 
 ## Related
 - `src/TODO.md` — the source tree
