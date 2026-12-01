@@ -6,6 +6,7 @@ import './components/vrutti-menubar';
 import './components/vrutti-panel';
 import './components/vrutti-editor-layout';
 import './components/vrutti-quick-pick';
+import './components/vrutti-quick-input';
 import './components/vrutti-extension-details';
 import './components/vrutti-tree-view';
 import { VruttiTaskManager } from './components/vrutti-task-manager';
@@ -1230,6 +1231,10 @@ export class VruttiApp extends LitElement {
           ${this.showQuickPick ? html`
             <vrutti-quick-pick .initialPrefix=${this.quickPickPrefix} @close-quick-pick=${() => this.showQuickPick = false}></vrutti-quick-pick>
           ` : ''}
+
+          <!-- The pickers of the extensions. The component listens for the
+               messages of the core by itself, so it is always there. -->
+          <vrutti-quick-input></vrutti-quick-input>
         </div>
       </div>
       ${this.contextMenu ? html`
