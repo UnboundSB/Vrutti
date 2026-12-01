@@ -15,6 +15,14 @@
 // the way the first version of the fuzz tests died: the flag that said "the
 // work is done" was on the stack of the caller and was read after it was
 // gone.
+//
+// The state of the runner lives in a piece that is shared with the thread, and
+// not in the runner itself. The thread outlives the runner -- it is left
+// alone and it ends with the process -- and it must not touch a thing that is
+// gone. The first version kept the mutex, the signal and the counters in the
+// runner, so the thread woke up after the runner was destroyed, locked a
+// mutex that was no longer there, and the suite died with a signal that
+// looked like the fault of the code under test.
 // -----------------------------------------------------------------------------
 #pragma once
 
@@ -23,6 +31,7 @@
 #include <condition_variable>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
 
@@ -30,20 +39,24 @@ namespace vrutti::tests {
 
 class HostileRunner {
 public:
-    HostileRunner() : m_done(0), m_started(0), m_stop(false) {
-        m_thread = std::thread([this]() { this->run(); });
+    HostileRunner() : m_state(std::make_shared<State>()) {
+        // The thread keeps the state alive by itself: it holds a copy of the
+        // pointer, so the state outlives the runner.
+        std::shared_ptr<State> state = m_state;
+        m_thread = std::thread([state]() { state->run(); });
     }
 
     ~HostileRunner() {
         {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_stop = true;
+            std::lock_guard<std::mutex> lock(m_state->mutex);
+            m_state->stop = true;
         }
-        m_signal.notify_all();
+        m_state->signal.notify_all();
         if (m_thread.joinable()) {
             // The thread may be inside a piece of work that never finishes.
             // It cannot be joined without waiting for it, so it is left to
-            // end with the process.
+            // end with the process. What it works on is not the runner: the
+            // state is shared and lives as long as the thread needs it.
             m_thread.detach();
         }
     }
@@ -57,10 +70,10 @@ public:
     // captured by the caller. The work must not outlive what it captures.
     void push(std::function<void()> work) {
         {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            m_jobs.push_back(std::move(work));
+            std::lock_guard<std::mutex> lock(m_state->mutex);
+            m_state->jobs.push_back(std::move(work));
         }
-        m_signal.notify_one();
+        m_state->signal.notify_one();
     }
 
     // Waits until every piece of work that was handed over is done.
@@ -70,9 +83,9 @@ public:
     bool waitIdle(int timeoutMs) {
         const auto deadline = std::chrono::steady_clock::now() +
                               std::chrono::milliseconds(timeoutMs);
-        std::unique_lock<std::mutex> lock(m_mutex);
-        while (!m_jobs.empty() || m_working) {
-            if (m_signal.wait_until(lock, deadline) == std::cv_status::timeout) {
+        std::unique_lock<std::mutex> lock(m_state->mutex);
+        while (!m_state->jobs.empty() || m_state->working) {
+            if (m_state->signal.wait_until(lock, deadline) == std::cv_status::timeout) {
                 return false;
             }
         }
@@ -80,47 +93,55 @@ public:
     }
 
     // How many pieces of work were done.
-    size_t done() const { return m_done.load(); }
+    size_t done() const { return m_state->done.load(); }
 
     // How many pieces of work were started. The one that hangs is the one
     // with the number `started() - 1`.
-    size_t started() const { return m_started.load(); }
+    size_t started() const { return m_state->started.load(); }
 
 private:
-    void run() {
-        for (;;) {
-            std::function<void()> job;
-            {
-                std::unique_lock<std::mutex> lock(m_mutex);
-                m_signal.wait(lock, [this]() { return m_stop || !m_jobs.empty(); });
-                if (m_jobs.empty()) {
-                    if (m_stop) return;
-                    continue;
+    // The state of the runner and of its thread.
+    //
+    // It is shared and not owned by the runner alone, because the thread may
+    // still be running when the runner is gone.
+    struct State {
+        void run() {
+            for (;;) {
+                std::function<void()> job;
+                {
+                    std::unique_lock<std::mutex> lock(mutex);
+                    signal.wait(lock, [this]() { return stop || !jobs.empty(); });
+                    if (jobs.empty()) {
+                        if (stop) return;
+                        continue;
+                    }
+                    job = std::move(jobs.front());
+                    jobs.pop_front();
+                    working = true;
+                    started.fetch_add(1);
                 }
-                job = std::move(m_jobs.front());
-                m_jobs.pop_front();
-                m_working = true;
-                m_started.fetch_add(1);
-            }
 
-            job();
+                job();
 
-            {
-                std::lock_guard<std::mutex> lock(m_mutex);
-                m_working = false;
-                m_done.fetch_add(1);
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    working = false;
+                    done.fetch_add(1);
+                }
+                signal.notify_all();
             }
-            m_signal.notify_all();
         }
-    }
 
-    mutable std::mutex m_mutex;
-    std::condition_variable m_signal;
-    std::deque<std::function<void()>> m_jobs;
-    bool m_working = false;
-    std::atomic<size_t> m_done;
-    std::atomic<size_t> m_started;
-    bool m_stop = false;
+        mutable std::mutex mutex;
+        std::condition_variable signal;
+        std::deque<std::function<void()>> jobs;
+        bool working = false;
+        std::atomic<size_t> done{0};
+        std::atomic<size_t> started{0};
+        bool stop = false;
+    };
+
+    std::shared_ptr<State> m_state;
     std::thread m_thread;
 };
 
