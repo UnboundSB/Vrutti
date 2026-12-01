@@ -46,11 +46,11 @@ current state:
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:           96
-missing:           420
+answered:          100
+missing:           416
 ```
 
-Of the 96 that are answered: 24 do the work in the core, 30 carry the call
+Of the 100 that are answered: 24 do the work in the core, 34 carry the call
 to the page, and 42 answer with a fixed value.
 
 A missing call is a missing feature, not a failure -- but it is a gap, and
@@ -78,14 +78,14 @@ Priority order, by how likely an extension is to use them:
 | 6 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. | |
 | 7 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page; the shell itself is made by the compositor and not through the host. | |
 | 8 | `MainThreadTask` | Task providers and execution. | |
-| 9 | `MainThreadQuickOpen` | The files and the symbols the user can pick from. The page has a box for this -- `vrutti-quick-pick.ts` -- and the registry of the page can hold the providers of it, but the core does not answer the shape. | |
+| 9 | `MainThreadQuickOpen` | The picker of the extensions: the quick pick and the box in which something is written. The four methods of `showQuickPick` and `showInputBox` are done; the two methods of the picker that the extension owns -- `createQuickPick()` -- are not. | partly |
 | 10 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. | |
 | 11 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. | |
 | 12 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`plugins/search/`), but the extension host cannot use it. | |
 | 13 | `MainThreadWebviewPanels` | The panels of an extension, as opposed to the views. | |
 | 14 | `MainThreadConsole` | The output channel of an extension. | |
 
-Sixty-six shapes have no handler at all; they carry the other 410 methods and
+Sixty-five shapes have no handler at all; they carry the other 404 methods and
 are answered by the generated fallback table. Their names are in
 `src/core/ipc/TODO.md`.
 
@@ -281,7 +281,7 @@ The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
 
 ## How it is verified
 
-Twenty-one suites, 553 checks. The whole run takes about twenty-four
+Twenty-two suites, 591 checks. The whole run takes about twenty-six
 seconds.
 
 | Check | Command |
@@ -292,6 +292,8 @@ seconds.
 | The error code registry is in sync | `python scripts/generate_error_codes.py --check` |
 | Every folder is documented | `python scripts/generate_structure_docs.py --check` |
 | The extension host activates | `node scripts/test_exthost_activation.js` |
+| An extension can ask the user a question | `node scripts/test_exthost_quick_pick.js` |
+| The pickers of the extensions work | `build/vrutti_quick_input_test.exe` |
 | The JSON layer is correct | `build/vrutti_json_fuzz_test.exe` |
 | The theme service is correct | `build/vrutti_theme_test.exe` |
 | The choice of the theme is remembered | `build/vrutti_theme_settings_test.exe` |
