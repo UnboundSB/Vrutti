@@ -64,6 +64,7 @@ add_library(vrutti_core STATIC
     src/core/extensions/ExtensionNls.cpp
     src/core/ipc/IPCClient.cpp
     src/core/ipc/VSCodeProtocol.cpp
+    src/core/ipc/QuickInputService.cpp
     src/core/ipc/BridgeProtocol.cpp
     src/core/ipc/ExtensionHostSpawner.cpp
     src/core/config/SettingsManager.cpp
@@ -294,6 +295,13 @@ add_executable(vrutti_terminal_palette_test src/tests/integration/TerminalPalett
 target_link_libraries(vrutti_terminal_palette_test PRIVATE vrutti_core)
 add_test(NAME TerminalPaletteTest COMMAND vrutti_terminal_palette_test)
 set_tests_properties(TerminalPaletteTest PROPERTIES TIMEOUT 300)
+
+# The pickers of the extensions: the quick pick and the box in which something
+# is written. The core asks the page and waits for the answer of the user.
+add_executable(vrutti_quick_input_test src/tests/integration/QuickInputTest.cpp)
+target_link_libraries(vrutti_quick_input_test PRIVATE vrutti_core)
+add_test(NAME QuickInputTest COMMAND vrutti_quick_input_test)
+set_tests_properties(QuickInputTest PROPERTIES TIMEOUT 300)
 
 
 
