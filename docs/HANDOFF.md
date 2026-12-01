@@ -128,12 +128,12 @@ Work down this list. Each one is a shape of the upstream protocol.
 
 | # | Shape | Why it matters |
 |---|---|---|
-| 1 | `MainThreadEditor` | The visible state of an editor: selections, visible ranges. |
+| 1 | `MainThreadTextEditors` | The visible state of an editor: selections, visible ranges. |
 | 2 | `MainThreadLanguages` | Diagnostics, tokenization, the language of a document. |
 | 3 | `MainThreadLanguageFeatures` | The completion, hover and signature providers an extension registers. Forty-seven methods, the largest shape that is not there. |
 | 4 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page, and the page makes the shell with the bridge of the compositor and not through the extension host. |
 | 5 | `MainThreadTask` | Task providers and execution. |
-| 6 | `MainThreadQuickInput` | Input boxes and pickers. |
+| 6 | `MainThreadQuickOpen` | The files and the symbols the user can pick from. The page has a box for this -- `vrutti-quick-pick.ts` -- and the registry of the page can hold the providers of it, but the core does not answer the shape. |
 | 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. |
 | 8 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. |
 | 9 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`src/plugins/search/`), but the extension host cannot use it. |
@@ -141,7 +141,7 @@ Work down this list. Each one is a shape of the upstream protocol.
 | 11 | `MainThreadConsole` | The output channel of an extension. |
 
 `MainThreadFileSystem`, `MainThreadDocuments`, `MainThreadWebviewViews` and
-`MainThreadWebviews` are done. The seventy shapes that have no handler at
+`MainThreadWebviews` are done. The sixty-six shapes that have no handler at
 all carry the other 410 methods; their names are in `src/core/ipc/TODO.md`.
 The shapes that belong to features Vrutti does not have — chat, agents,
 embeddings, browsers, authentication, notebooks — stay on the fallback
