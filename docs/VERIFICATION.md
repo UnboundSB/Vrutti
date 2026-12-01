@@ -27,14 +27,14 @@ machine, the linux column by running the same suites inside the image.
 
 | | Windows | Linux (container) |
 |---|---|---|
-| Suites of the tests | 22 | 21 |
-| Suites that passed | 22 | 21 |
-| Checks inside the suites | 591 | 553 |
+| Suites of the tests | 22 | 22 |
+| Suites that passed | 22 | 22 |
+| Checks inside the suites | 591 | 591 |
 | Checks that failed | 0 | 0 |
 
 The whole run takes about ten seconds on linux and about twenty seconds on
-windows. The linux column was measured before the suite of the pickers was
-added; the container has to be rebuilt to measure it again.
+windows. Both columns hold the same suites: the suite of the pickers of the
+extensions is in the image as well.
 
 ---
 
