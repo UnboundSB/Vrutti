@@ -22,18 +22,18 @@ here.
 
 ### The numbers
 
-The numbers of the windows column were measured in this round, by running
-the suites and counting the checks of each one. The numbers of the linux
-column are from the round before: the container was not running in this
-round, so the suite that was added -- `TerminalPaletteTest` -- and the two
-extra checks of `TerminalProcessTest` have not been run there yet.
+Both columns were measured: the windows column by running the suites on the
+machine, the linux column by running the same suites inside the image.
 
 | | Windows | Linux (container) |
 |---|---|---|
-| Suites of the tests | 21 | 20 |
-| Suites that passed | 21 | 20 |
-| Checks inside the suites | 553 | 531 |
+| Suites of the tests | 21 | 21 |
+| Suites that passed | 21 | 21 |
+| Checks inside the suites | 553 | 553 |
 | Checks that failed | 0 | 0 |
+
+The whole run takes about ten seconds on linux and about twenty seconds on
+windows.
 
 ---
 
@@ -91,7 +91,6 @@ extra checks of `TerminalProcessTest` have not been run there yet.
 | **The state of the workspace** | the folder that is open, its name, closing it | `WorkspaceStateTest` | works |
 | **The source control** | the page may ask git, and only git | the binding of the window refuses any other program; the bar of the state now reads the answer of git the right way | works |
 | **The editor in a container** | the whole editor in one image, with a screen | the image builds, the editor starts in it, the host of the extensions shakes hands | works |
-
 ---
 
 ## 4. The edge cases that were looked at
@@ -117,6 +116,9 @@ extra checks of `TerminalProcessTest` have not been run there yet.
 | **A tree of folders with a name of a shell** | the path that is built stays inside the folder | works |
 | **The editor is started from another folder** | the page, the themes and the plugins are found by the place of the program | works |
 | **Two editors at the same time** | the name of the pipe of the host has the number of the process in it, so they never share it | works |
+| **The container has no screen of the host** | the entry point of the container makes a virtual screen and waits for the socket of it; the editor starts by itself and its log is on the terminal of the container | works |
+| **The signal of readiness of the screen is lost** | `xvfb-run` waits for Xvfb to say that it is ready with a signal, and the signal is sometimes lost: the screen comes up, the editor is never started, and the container says nothing. The entry point starts Xvfb itself and waits for the socket of it, so there is no signal to lose. | fixed |
+| **The screen of the host is named `X0` and not `0`** | the socket of a screen is named with an `X` in front of the number of it. The entry point looked for `/tmp/.X11-unix/0`, which is never there, so the path of the screen of the host could never be taken. | fixed |
 
 ---
 
@@ -133,7 +135,7 @@ are the places where the editor is less than it wants to be.
 | **The methods of the protocol that the core does not answer** | 96 of 516 are answered by the core. The other 420 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
 | **The code of an extension is put into the page** | the style and the code of an extension go into the document of the page. They have to go into a frame of their own. |
 | **The window of the container** | the editor is a program with a window. Without a screen of the host the image makes a virtual one with Xvfb: the editor starts and keeps running, and nobody sees it. On windows a server of X11 (VcXsrv) has to be running to see the window. |
-| **The bundle of the extension host** | it is not in the repository: it is built from the upstream tree with `npm run build:exthost`. Without it the editor runs, and no extension is loaded. |
+| **The bundle of the extension host** | it is not in the repository: it is built from the upstream tree with `npm run build:exthost`. Without it the editor runs, and no extension is loaded. The image carries the bundle, so the container does have one. |
 | **The installer** | `package_release.ps1` makes the portable zip. The installer of the releases is made by `build_installer.ps1`, which needs Inno Setup; it was not made in this round. |
 
 ---
@@ -201,4 +203,18 @@ python scripts/audit_exthost_handlers.py
 
 # an extension in the real host
 node scripts/test_exthost_activation.js
+```
+
+### The same on linux
+
+The image holds the editor of linux and the suites of the core:
+
+```bash
+# the suites
+docker build --target tests -t vrutti-ide-tests .
+docker run --rm vrutti-ide-tests
+
+# the editor itself
+docker build -t vrutti-ide .
+docker run --rm -v "$PWD:/workspace" vrutti-ide /workspace
 ```
