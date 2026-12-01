@@ -31,6 +31,7 @@ runs them one by one.
 | `JsonFuzzTest.cpp` | The parser of the core survives anything |
 | `MainThreadDocumentsTest.cpp` | A document opens, changes and is saved |
 | `ProcessRunnerTest.cpp` | The programs are started without a shell |
+| `QuickInputTest.cpp` | An extension can ask the user a question, and the answer of the user comes back |
 | `ProtocolFallbackTest.cpp` | The safe answer of a call that is not implemented |
 | `SearchPluginTest.cpp` | The search answers what the page expects |
 | `TerminalPaletteTest.cpp` | The terminal takes the colours of the theme |
@@ -77,6 +78,10 @@ runs them one by one.
 - [ ] **INT6.** Close the editor in a test and check that no process is left
       behind.
 - [ ] **INT7.** Run the tests from another working directory.
+- [x] **INT13.** The pickers of the extensions are proved by
+      `QuickInputTest.cpp`: the core asks the page, waits for the user, and
+      gives the answer to the host. The test plays both parts -- the host and
+      the page -- over the real pipe.
 - [ ] **INT11.** Put the hostile themes into `CoreHardeningTest.cpp`. The
       themes have their own test, `ThemeServiceTest.cpp`, but the file that
       holds the hostile input of the core does not hold the hostile themes.
