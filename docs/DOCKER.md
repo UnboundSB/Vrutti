@@ -63,6 +63,13 @@ there and keeps running. The log of the editor — the handshake with the
 extension host, the extensions that are loaded — is on the terminal of the
 container.
 
+The screen is made by the entry point of the container and not by
+`xvfb-run`. `xvfb-run` waits for Xvfb to say that it is ready with a signal,
+and the signal is sometimes lost: the screen comes up, the editor is never
+started, and the container says nothing at all. The entry point starts Xvfb
+itself and waits for the socket of it — `/tmp/.X11-unix/X99` — to be there,
+which is the thing the editor connects to.
+
 ### The screen of the host (the window is visible)
 
 On Linux the socket of the system windowing is enough:
@@ -74,6 +81,10 @@ docker run --rm \
     -v "$PWD:/workspace" \
     vrutti-ide /workspace
 ```
+
+The socket of a screen is named with an `X` in front of the number of it —
+the first screen of a machine is `/tmp/.X11-unix/X0` — and the entry point
+looks for that name.
 
 On Windows and macOS a server of X11 has to be running on the host
 (VcXsrv on Windows, XQuartz on macOS) and it has to allow the connection of
