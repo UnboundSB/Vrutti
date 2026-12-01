@@ -258,6 +258,10 @@ void IPCClient::stop() {
     const bool wasRunning = m_running;
     m_running = false;
 
+    // The frames that wait for the peer are woken up: the peer will never
+    // come now.
+    m_connectionSignal.notify_all();
+
     // The listen thread is woken up first: it is waiting for the pipe or for
     // a frame, and it has to know that the client is going away.
 #ifdef _WIN32
@@ -365,11 +369,15 @@ bool IPCClient::takeFrames(std::vector<std::string>& frames) {
 IPCClient::WriteResult IPCClient::sendRaw(const std::string& payload) {
     if (!m_running) return WriteResult::NotConnected;
 
+    // The peer may have connected a moment ago: the thread that listens has
+    // not accepted the connection yet, and the frame would be lost. The frame
+    // waits a little for the peer before it is given up on.
+    waitForConnection(kConnectWaitMs);
+
 #ifdef _WIN32
     {
         std::lock_guard<std::mutex> lock(m_pipeMutex);
-        if (!m_connectionHandle || m_connectionHandle == INVALID_HANDLE_VALUE ||
-            !m_isConnected) {
+        if (!connectedLocked()) {
             return WriteResult::NotConnected;
         }
 
@@ -427,9 +435,15 @@ IPCClient::WriteResult IPCClient::sendRaw(const std::string& payload) {
         return WriteResult::Sent;
     }
 #else
-    if (!m_connectionHandle) return WriteResult::NotConnected;
+    int fd = -1;
     {
-        int fd = static_cast<int>(reinterpret_cast<intptr_t>(m_connectionHandle));
+        // The handle is read under the lock of the pipe: the thread that
+        // listens may be taking it away at the same time.
+        std::lock_guard<std::mutex> lock(m_pipeMutex);
+        if (!connectedLocked()) return WriteResult::NotConnected;
+        fd = static_cast<int>(reinterpret_cast<intptr_t>(m_connectionHandle));
+    }
+    {
         // The write may be cut short: the peer may be gone. A frame that was
         // only partly written would confuse the peer, so the failure is
         // reported.
@@ -456,6 +470,23 @@ IPCClient::WriteResult IPCClient::sendRaw(const std::string& payload) {
         return WriteResult::Sent;
     }
 #endif
+}
+
+bool IPCClient::connectedLocked() const {
+#ifdef _WIN32
+    return m_connectionHandle != nullptr && m_connectionHandle != INVALID_HANDLE_VALUE &&
+           m_isConnected;
+#else
+    return m_connectionHandle != nullptr && m_isConnected;
+#endif
+}
+
+bool IPCClient::waitForConnection(int timeoutMs) {
+    std::unique_lock<std::mutex> lock(m_pipeMutex);
+    if (connectedLocked()) return true;
+    m_connectionSignal.wait_for(lock, std::chrono::milliseconds(timeoutMs > 0 ? timeoutMs : 0),
+                                [this]() { return !m_running || connectedLocked(); });
+    return connectedLocked();
 }
 
 // -----------------------------------------------------------------------------
@@ -941,7 +972,11 @@ void IPCClient::listenLoop() {
         }
 
         if (connected && m_running) {
-            m_isConnected = true;
+            {
+                std::lock_guard<std::mutex> lock(m_pipeMutex);
+                m_isConnected = true;
+            }
+            m_connectionSignal.notify_all();
             std::cout << "[IPC] Extension Host connected\n";
             if (m_onConnected) {
                 m_onConnected();
@@ -994,7 +1029,6 @@ void IPCClient::listenLoop() {
                 ResetEvent(olRead.hEvent);
             }
             CloseHandle(olRead.hEvent);
-            m_isConnected = false;
         }
 
         CloseHandle(olConnect.hEvent);
@@ -1005,12 +1039,14 @@ void IPCClient::listenLoop() {
         // that belongs to somebody else.
         {
             std::lock_guard<std::mutex> lock(m_pipeMutex);
+            m_isConnected = false;
             if (m_connectionHandle == hPipe) {
                 DisconnectNamedPipe(hPipe);
                 CloseHandle(hPipe);
                 m_connectionHandle = nullptr;
             }
         }
+        m_connectionSignal.notify_all();
     }
 
     freePipeSecurity(pipeSecurity);
@@ -1034,8 +1070,9 @@ void IPCClient::listenLoop() {
         {
             std::lock_guard<std::mutex> lock(m_pipeMutex);
             m_connectionHandle = reinterpret_cast<void*>(static_cast<intptr_t>(client_fd));
+            m_isConnected = true;
         }
-        m_isConnected = true;
+        m_connectionSignal.notify_all();
         std::cout << "[IPC] Extension Host connected\n";
         if (m_onConnected) m_onConnected();
 
@@ -1061,7 +1098,6 @@ void IPCClient::listenLoop() {
                 if (!frame.empty()) handleIncomingMessage(frame);
             }
         }
-        m_isConnected = false;
         close(client_fd);
         {
             std::lock_guard<std::mutex> lock(m_pipeMutex);
@@ -1069,7 +1105,9 @@ void IPCClient::listenLoop() {
                 reinterpret_cast<void*>(static_cast<intptr_t>(client_fd))) {
                 m_connectionHandle = nullptr;
             }
+            m_isConnected = false;
         }
+        m_connectionSignal.notify_all();
     }
 
     if (server_fd >= 0) {
