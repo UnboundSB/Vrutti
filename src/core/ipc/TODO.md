@@ -18,7 +18,8 @@ core cannot answer must therefore never become an error reply -- see
 | File | What it does | State |
 |------|--------------|-------|
 | `IPCClient.cpp/.h` | The pipe transport, the decoding of the frames, the table of the calls that wait | Working |
-| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 96 handlers |
+| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 100 handlers |
+| `QuickInputService.cpp/.h` | The pickers of the extensions: the quick pick and the box in which something is written | Working |
 | `BridgeProtocol.cpp/.h` | The rules of the bridge between the page and the core | Working |
 | `ExtensionHostSpawner.cpp/.h` | Starts the Node.js extension host | Working |
 | `VsCodeProxyIds.generated.h` | The numeric proxy id of every shape | Generated |
@@ -52,25 +53,25 @@ python scripts/audit_exthost_handlers.py
 ```
 [audit] upstream shapes: 87
 [audit] upstream methods: 516
-[audit] handled by Vrutti: 96
-[audit] missing: 420
+[audit] handled by Vrutti: 100
+[audit] missing: 416
 ```
 
-Of the 96 that are answered, **24 do the work**, **30 carry the call to the
+Of the 100 that are answered, **24 do the work**, **34 carry the call to the
 page** and **42 answer with a fixed value**.
 
 | | Shapes | Methods | What they do |
 |---|--------|---------|--------------|
 | The work is done in the core | 4 | 24 | `MainThreadDocuments` (3), `MainThreadFileSystem` (12), `MainThreadWebviewViews` (6), `MainThreadWebviews` (3) |
-| The work is carried to the page | 5 | 30 | `MainThreadCommands` (5), `MainThreadConfiguration` (2), `MainThreadTerminalService` (19), `MainThreadStatusBar` (2), `MainThreadWorkspace.$save` and `$saveAll` (2) |
+| The work is carried to the page | 6 | 34 | `MainThreadCommands` (5), `MainThreadConfiguration` (2), `MainThreadQuickOpen` (4), `MainThreadTerminalService` (19), `MainThreadStatusBar` (2), `MainThreadWorkspace.$save` and `$saveAll` (2) |
 | The answer is fixed | 8 | 42 | `MainThreadClipboard` (2), `MainThreadErrors` (1), `MainThreadExtensionService` (8), `MainThreadLanguageModelTools` (1), `MainThreadLogger` (6), `MainThreadMessageService` (1), `MainThreadTelemetry` (2), `MainThreadWindow` (3), `MainThreadWorkspace` (18) |
 
-The sixty-six shapes that have **no handler at all** carry the other 410
+The sixty-five shapes that have **no handler at all** carry the other 404
 methods. They are answered by the generated fallback table with the benign
 default of their return type, so an extension does not break -- it simply
 does not work.
 
-The sixty-six shapes, with the number of methods of each:
+The sixty-five shapes, with the number of methods of each:
 
 `MainThreadAgentEditorComments` (4), `MainThreadAiEmbeddingVector` (2),
 `MainThreadAiRelatedInformation` (3), `MainThreadAiSettingsSearch` (3),
@@ -98,7 +99,7 @@ The sixty-six shapes, with the number of methods of each:
 `MainThreadNotebookRenderers` (1), `MainThreadOutputService` (5),
 `MainThreadPower` (7), `MainThreadProfileContentHandlers` (2),
 `MainThreadProgress` (3), `MainThreadQuickDiff` (4),
-`MainThreadQuickOpen` (6), `MainThreadSCM` (17), `MainThreadSearch` (8),
+`MainThreadSCM` (17), `MainThreadSearch` (8),
 `MainThreadSecretState` (4), `MainThreadShare` (2),
 `MainThreadSpeech` (5), `MainThreadStorage` (3), `MainThreadTask` (10),
 `MainThreadTerminalShellIntegration` (1), `MainThreadTesting` (21),
@@ -111,6 +112,40 @@ Four more shapes of the upstream registry carry no method at all:
 `MainThreadDataChannels`, `MainThreadInteractive`, `MainThreadMeteredConnection`
 and `MainThreadTheming`. There is nothing to answer, so they are not on the
 list.
+
+## The pickers of the extensions
+The extension host asks the core to show something to the user and waits for
+the answer:
+
+| The call of the extension | The call of the protocol |
+|---------------------------|--------------------------|
+| `vscode.window.showQuickPick(items)` | `MainThreadQuickOpen.$show`, then `$setItems` |
+| `vscode.window.showInputBox(options)` | `MainThreadQuickOpen.$input` |
+
+The core cannot show them itself -- the page of the editor is what the user
+sees -- so the core asks the page and waits for the answer of the page. The
+service is in `src/core/ipc/QuickInputService.cpp`.
+
+The two sides speak in two numbers. The *instance* is the number the host gave
+to the picker; the host uses it in the calls that follow, so the core keeps
+it. The *session* is the number the core gave to the page; the page uses it
+when it answers. The two counters of the host are apart -- the picker of
+`showQuickPick` and the picker of `createQuickPick` have counters of their
+own -- so the core keeps the two kinds apart as well.
+
+The answer of a picker that was closed is `undefined` and not `null`: the
+host tells the two apart, and an extension that asked the user a question
+expects `undefined` when the user chose nothing. The frame of the reply
+therefore carries no result at all (`IPCClient::sendReplyUndefined`).
+
+A picker that nobody answers is given up on after five minutes: a page that
+never answers -- a message that was lost, a page that was closed -- would
+leave the extension waiting for ever.
+
+| Test | What it proves |
+|------|----------------|
+| `QuickInputTest` | The core asks the page, waits for the user and gives the answer to the host. The test plays both parts over the real pipe. |
+| `scripts/test_exthost_quick_pick.js` | A real extension in the real host asks the user a question, and the answer reaches the extension. |
 
 ## The extensions
 The extensions are installed by the service of the core, in
@@ -156,8 +191,8 @@ whose checksum does not match.
       `scripts/generate_exthost_fallbacks.py`, so it cannot drift.
 - [x] **P0.2.** Know the gap. `scripts/audit_exthost_handlers.py` compares the
       upstream protocol with the registered handlers and prints the backlog.
-      Current state: 87 shapes, 516 methods, 96 answered, 420 missing. Of the
-      96, 24 do the work, 30 carry the call to the page and 42 answer with a
+      Current state: 87 shapes, 516 methods, 100 answered, 416 missing. Of the
+      100, 24 do the work, 34 carry the call to the page and 42 answer with a
       fixed value.
 - [ ] **P0.3.** Implement the shapes an ordinary extension touches, in this
       order:
@@ -186,10 +221,15 @@ whose checksum does not match.
         page, and the page makes the shell with the bridge of the compositor
         and not through the extension host.
   - [ ] `MainThreadTask` — task providers and execution.
-  - [ ] `MainThreadQuickOpen` — the files and the symbols that the user can
-        pick from. The page has a box for this -- `vrutti-quick-pick.ts` --
-        and the registry of the page can hold the providers of it, but the
-        core does not answer the shape, so an extension cannot use it.
+  - [x] `MainThreadQuickOpen` — the picker of the extensions: the quick pick
+        and the box in which something is written. The core asks the page and
+        waits for the answer of the user; the service is in
+        `src/core/ipc/QuickInputService.cpp` and the page is in
+        `src/ui/frontend/src/components/vrutti-quick-input.ts`. Proven by
+        `QuickInputTest` and by `scripts/test_exthost_quick_pick.js`, which
+        runs a real extension in the real host. The two methods of the picker
+        that the extension owns -- `$createOrUpdate` and `$dispose`, the way
+        `vscode.window.createQuickPick()` works -- are not there yet.
   - [ ] `MainThreadNotification`, `MainThreadMessageService` — progress and
         messages. The one method of `MainThreadMessageService` writes
         `window/showMessage` to the page, and no code of the page listens for
@@ -265,11 +305,12 @@ whose checksum does not match.
       theme and of an extension are resolved inside their own root; the paths
       of the workspace are not yet.
 - [ ] **P4.6.** Carry the answer of a call back to the extension host. The
-      thirty calls that are carried to the page do not come back: the page
-      does the work and the host is told that the call succeeded. The commands
-      of the extensions are the clearest case -- `$executeCommand` writes
-      `commands/execute` to the page and answers "success" whatever the page
-      does with it.
+      thirty-four calls that are carried to the page do not all come back: the
+      page does the work and the host is told that the call succeeded. The
+      commands of the extensions are the clearest case -- `$executeCommand`
+      writes `commands/execute` to the page and answers "success" whatever the
+      page does with it. The pickers are the exception: their answer comes
+      back, because the user has to be asked first.
 
 ## The hardening of the parts that hold data
 
