@@ -10,6 +10,8 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **ExtensionHostSpawner.h**: Header for the ExtensionHostSpawner component.
 - **IPCClient.cpp**: The security of the pipe is built with the text form of a descriptor, so the helper of the system is needed.
 - **IPCClient.h**: Header for the IPCClient component.
+- **QuickInputService.cpp**: Implementation of the QuickInputService component.
+- **QuickInputService.h**: Header for the QuickInputService component.
 - **TODO.md**: Open questions and planned work for this folder.
 - **VSCodeProtocol.cpp**: Implementation of the VSCodeProtocol component.
 - **VSCodeProtocol.h**: Header for the VSCodeProtocol component.
@@ -37,6 +39,7 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **IPCClient::sendInitData(const std::shared_ptr<vrutti::core::utils::JsonNode>&)**
 - **int IPCClient::sendRequest(int, const std::string&, const std::shared_ptr<vrutti::core::utils::JsonNode>&, std::function<void(const std::shared_ptr<vrutti::core::utils::JsonNode>&)>, std::function<void(const std::string&, const std::string&)>, int, bool)**
 - **IPCClient::sendReply(int, const std::shared_ptr<vrutti::core::utils::JsonNode>&)**
+- **IPCClient::sendReplyUndefined(int)**
 - **IPCClient::sendReplyError(int, const std::string&, const std::string&)**
 - **IPCClient::sendAck(int)**
 - **IPCClient::sendCancel(int)**
@@ -53,6 +56,15 @@ Inter-process communication: the pipe transport and the protocol that connects t
 - **IPCClient::handleIncomingMessage(const std::string&)**
 - **bool IPCClient::decodeVSBuffer(const std::shared_ptr<vrutti::core::utils::JsonNode>&, std::vector<uint8_t>&)**
 - **std::shared_ptr<vrutti::core::utils::JsonNode> IPCClient::encodeVSBuffer(const std::vector<uint8_t>&)**
+- **QuickInputService::QuickInputService(PageCall, std::chrono::milliseconds)**
+- **QuickInputService::~QuickInputService()**
+- **QuickInputService::QuickInputService(const QuickInputService&)**
+- **QuickInputService::showQuickPick(int, const Options&, std::function<void(const Pick&)>)**
+- **QuickInputService::setItems(int, const std::shared_ptr<JsonNode>&)**
+- **QuickInputService::setError(int, const std::string&)**
+- **QuickInputService::showInput(const Options&, std::function<void(const Input&)>)**
+- **QuickInputService::answer(int, const std::shared_ptr<JsonNode>&)**
+- **size_t QuickInputService::waiting()**
 - **VSCodeProtocol::VSCodeProtocol(IPCClient*)**
 - **VSCodeProtocol::~VSCodeProtocol()**
 - **VSCodeProtocol::initialize()**
