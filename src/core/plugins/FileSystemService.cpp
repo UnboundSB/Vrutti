@@ -1,4 +1,5 @@
 #include "FileSystemService.h"
+#include "../fs/PathPolicy.h"
 #include "../utils/Json.h"
 #include <iostream>
 #include <fstream>
@@ -6,7 +7,12 @@
 
 using namespace vrutti::core::plugins;
 using namespace vrutti::core::utils;
-namespace fs = std::filesystem;
+
+// The name of the file system is written out in full here.
+//
+// The short name "fs" would be the folder of the core -- `vrutti::core::fs`
+// -- because the members of a service look their names up in the folders
+// that hold them before they look at the global ones.
 
 bool FileSystemService::initialize() {
     std::cout << "[FileSystemService] Initialized native filesystem bridge." << std::endl;
@@ -55,15 +61,20 @@ std::string FileSystemService::handleStat(const std::string& payload) {
     
     if (path.empty()) return "{\"status\": \"error\"}";
 
+    // The path has to be one that the page may reach: the service is called
+    // by the page, and the page does not choose what is on the disk.
+    const std::filesystem::path allowed = vrutti::core::fs::PathPolicy::resolveForRead(path);
+    if (allowed.empty()) return "{\"status\": \"error\"}";
+
     try {
-        fs::path p(path);
-        if (!fs::exists(p)) {
+        std::filesystem::path p(allowed);
+        if (!std::filesystem::exists(p)) {
             return "{\"status\": \"error\", \"message\": \"File not found\"}";
         }
-        
-        auto ftime = fs::last_write_time(p);
-        auto size = fs::is_regular_file(p) ? fs::file_size(p) : 0;
-        int type = fs::is_directory(p) ? 2 : 1; // 2 = Directory, 1 = File (VS Code FileType enum)
+
+        auto ftime = std::filesystem::last_write_time(p);
+        auto size = std::filesystem::is_regular_file(p) ? std::filesystem::file_size(p) : 0;
+        int type = std::filesystem::is_directory(p) ? 2 : 1; // 2 = Directory, 1 = File (VS Code FileType enum)
         
         return "{\"status\": \"success\", \"type\": " + std::to_string(type) + ", \"size\": " + std::to_string(size) + "}";
     } catch (const std::exception& e) {
@@ -84,9 +95,13 @@ std::string FileSystemService::handleReadFile(const std::string& payload) {
     
     if (path.empty()) return "{\"status\": \"error\"}";
 
+    // The file has to be one that the page may read.
+    const std::filesystem::path allowed = vrutti::core::fs::PathPolicy::resolveForRead(path);
+    if (allowed.empty()) return "{\"status\": \"error\"}";
+
     try {
-        fs::path p(path);
-        if (!fs::exists(p) || !fs::is_regular_file(p)) {
+        std::filesystem::path p(allowed);
+        if (!std::filesystem::exists(p) || !std::filesystem::is_regular_file(p)) {
             return "{\"status\": \"error\"}";
         }
 
@@ -130,8 +145,12 @@ std::string FileSystemService::handleWriteFile(const std::string& payload) {
     }
     
     if (path.empty()) return "{\"status\": \"error\"}";
-    
-    emitFileChanged(path);
+
+    // The file has to be one that the page may write.
+    const std::filesystem::path allowed = vrutti::core::fs::PathPolicy::resolveForWrite(path);
+    if (allowed.empty()) return "{\"status\": \"error\"}";
+
+    emitFileChanged(allowed.string());
     return "{\"status\": \"success\"}";
 }
 
@@ -148,15 +167,19 @@ std::string FileSystemService::handleReadDirectory(const std::string& payload) {
     
     if (path.empty()) return "{\"status\": \"error\"}";
 
+    // The folder has to be one that the page may read.
+    const std::filesystem::path allowed = vrutti::core::fs::PathPolicy::resolveForRead(path);
+    if (allowed.empty()) return "{\"status\": \"error\"}";
+
     try {
-        fs::path p(path);
-        if (!fs::exists(p) || !fs::is_directory(p)) {
+        std::filesystem::path p(allowed);
+        if (!std::filesystem::exists(p) || !std::filesystem::is_directory(p)) {
             return "{\"status\": \"error\"}";
         }
 
         std::string result = "{\"status\": \"success\", \"entries\": [";
         bool first = true;
-        for (const auto& entry : fs::directory_iterator(p)) {
+        for (const auto& entry : std::filesystem::directory_iterator(p)) {
             if (!first) result += ", ";
             int type = entry.is_directory() ? 2 : 1;
             result += "{\"name\": \"" + entry.path().filename().string() + "\", \"type\": " + std::to_string(type) + "}";
