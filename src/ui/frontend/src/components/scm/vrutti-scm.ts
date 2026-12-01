@@ -4,6 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { globalHoverStyle } from '../../shared-styles';
 import { registry } from '../../core/Registry';
+import { sanitizeSvg } from '../../core/safe-svg';
 import { 
     icon_check, 
     icon_add, 
@@ -367,14 +368,13 @@ export class VruttiScm extends LitElement {
     // into the page as markup.
     //
     // The text comes from the registry of the editor. A text that does not
-    // look like a drawing is shown as the text it is, and a text that
-    // holds a script is not shown at all.
+    // look like a drawing is shown as the text it is, and a drawing that
+    // may carry a program is cleaned before it is drawn.
     private renderIcon(content: string) {
         if (!content) return '';
         const text = content.trim();
         if (!text.startsWith('<svg')) return content;
-        if (text.includes('<script') || /\son\w+\s*=/i.test(text)) return '';
-        return unsafeSVG(text);
+        return unsafeSVG(sanitizeSvg(text));
     }
 
     render() {
