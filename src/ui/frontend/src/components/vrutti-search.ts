@@ -1,10 +1,10 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { globalHoverStyle } from '../shared-styles';
 import { icon_chevron_down } from './codicons';
 import { registry } from '../core/Registry';
+import { sanitizeSvg } from '../core/safe-svg';
 
 interface SearchResult {
     file: string;
@@ -497,7 +497,7 @@ export class VruttiSearch extends LitElement {
                                     <div class="action-btn ${this.isActionActive(item.command) ? 'active' : ''}" 
                                          @click=${() => registry.executeCommand(item.command || '')} 
                                          title="${item.label}">
-                                        ${item.iconContent ? (item.iconContent.startsWith('<svg') ? unsafeHTML(item.iconContent) : item.iconContent) : ''}
+                                        ${item.iconContent ? (item.iconContent.startsWith('<svg') ? unsafeSVG(sanitizeSvg(item.iconContent)) : item.iconContent) : ''}
                                     </div>
                                 `)}
                             </div>
@@ -515,7 +515,7 @@ export class VruttiSearch extends LitElement {
                                 <div class="input-actions">
                                     ${(registry.getMenu('search/replaceActions')?.items || []).map(item => html`
                                         <div class="action-btn" @click=${() => registry.executeCommand(item.command || '')} title="${item.label}">
-                                            ${item.iconContent ? (item.iconContent.startsWith('<svg') ? unsafeHTML(item.iconContent) : item.iconContent) : ''}
+                                            ${item.iconContent ? (item.iconContent.startsWith('<svg') ? unsafeSVG(sanitizeSvg(item.iconContent)) : item.iconContent) : ''}
                                         </div>
                                     `)}
                                 </div>
