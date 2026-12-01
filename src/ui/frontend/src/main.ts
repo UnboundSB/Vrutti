@@ -17,10 +17,7 @@ import { notifyInPage } from './core/dialogs';
 import { registerCoreContributions } from './core/core-contributions';
 
 import { globalHoverStyle } from './shared-styles';
-import { installDomBridge } from './dom-bridge';
 
-// Install DOM proxies for VS Code extension compatibility
-installDomBridge();
 @customElement('vrutti-app')
 export class VruttiApp extends LitElement {
   @state()
@@ -102,18 +99,6 @@ export class VruttiApp extends LitElement {
       window.dispatchEvent(new CustomEvent('vrutti-output-write', { detail: { channel, text } }));
     };
 
-    // Load mock VS Code UI CSS for extensions like Live Wallpaper/Shizuku
-    if ((window as any).vruttiReadFile) {
-      (window as any).vruttiReadFile('d:/vrutti/out/vs/workbench/workbench.desktop.main.css').then((css: string) => {
-        if (css && css.trim().length > 0 && css.trim() !== '/* MOCK CSS */') {
-          const style = document.createElement('style');
-          style.innerHTML = css;
-          document.head.appendChild(style);
-          console.log('[Theme] Injected mock workbench CSS for extension compatibility.');
-        }
-      }).catch((e: any) => console.log('Mock CSS not found:', e));
-    }
-
     // Extension contributed CSS is tracked per extension and replaced, never
     // accumulated. A stale sheet keeps its theme variables alive and would
     // leak them into the next theme.
@@ -145,7 +130,12 @@ export class VruttiApp extends LitElement {
 
     (window as any).vruttiIpcMessage = (b64: string) => {
       try {
-        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        // The payload of the core is UTF-8. The old way of reading it -- the
+        // way of a book from before the war, with the escape and the
+        // atob -- throws on a byte that is not a letter of the alphabet of
+        // the page, and one bad byte would stop every message of the core.
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        const jsonStr = new TextDecoder('utf-8').decode(bytes);
         const msg = JSON.parse(jsonStr);
         
         // Dispatch event so other components can listen to it
