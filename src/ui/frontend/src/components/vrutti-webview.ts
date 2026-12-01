@@ -26,6 +26,34 @@ const PRELOAD_SCRIPT = `
 </script>
 `;
 
+// The rules of the page of an extension.
+//
+// The page of an extension is a stranger's page: it is drawn by the code of
+// an extension, and it is put into the page of the editor. The rules say
+// what it may not do:
+//
+//   * it may not reach the network. The rules of the reference editor are the
+//     same: a webview talks to its extension and to nothing else,
+//   * it may not load a program from somewhere else,
+//   * it may not put a form that sends something away.
+//
+// The scripts of the page have to be inside the page itself: a script that
+// comes from the network would be a program of a stranger that runs with the
+// name of the editor.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'none'",
+  "img-src https: data: blob:",
+  "media-src https: data: blob:",
+  "font-src https: data:",
+  "style-src 'unsafe-inline'",
+  "script-src 'unsafe-inline'",
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
 @customElement('vrutti-webview')
 export class VruttiWebview extends LitElement {
   @property({ type: String })
@@ -102,7 +130,7 @@ export class VruttiWebview extends LitElement {
 
     // The words of the page.
     if (msg.method === 'webview/setHtml' && msg.params.id === this.webviewId) {
-      this._html = this.withBridge(String(msg.params.html ?? ''));
+      this._html = this.withRules(this.withBridge(String(msg.params.html ?? '')));
       return;
     }
 
@@ -121,6 +149,22 @@ export class VruttiWebview extends LitElement {
       return html.slice(0, at) + PRELOAD_SCRIPT + html.slice(at);
     }
     return PRELOAD_SCRIPT + html;
+  }
+
+  // The words of the page, with the rules of the page in them.
+  //
+  // The rules are put into the page itself, because a page that is put into
+  // the page of the editor with `srcdoc` has no address of its own that
+  // could carry them.
+  private withRules(html: string): string {
+    if (!html) return html;
+    const meta = `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">`;
+    const head = /<head[^>]*>/i.exec(html);
+    if (head) {
+      const at = head.index + head[0].length;
+      return html.slice(0, at) + meta + html.slice(at);
+    }
+    return meta + html;
   }
 
   // Gives a message of the extension to the page.
@@ -154,9 +198,21 @@ export class VruttiWebview extends LitElement {
   };
 
   render() {
+    // The sandbox of the page of an extension.
+    //
+    // The flag "allow-same-origin" is not there, and it is the flag that
+    // matters. A page that is put into the page of the editor with
+    // "srcdoc" has the origin of the editor, and with "allow-scripts" as
+    // well it could take the sandbox off itself and reach the whole of the
+    // page: the files of the user, the commands, the terminal. Without the
+    // flag the page has an origin of its own that belongs to nobody, and it
+    // cannot reach the page of the editor at all.
+    //
+    // The bridge of the editor still works: a page may send a message to its
+    // parent whatever the origin of it is.
     return html`
       <iframe
-        sandbox="allow-scripts allow-forms allow-same-origin allow-downloads"
+        sandbox="allow-scripts allow-forms allow-downloads allow-popups"
         srcdoc=${this._html}
       ></iframe>
     `;
