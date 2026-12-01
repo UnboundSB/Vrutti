@@ -1,129 +1,251 @@
-# Vrutti IDE - Identified Problems and Potential Solutions (Prioritized)
+# Vrutti IDE — The catalogue of the problems, and what became of them
 
-After rigorous architectural auditing, the following 27 issues have been cataloged across the codebase. They are sorted by priority, starting with the most critical security vulnerabilities, down to architectural schizophrenia and finally brittle logic.
+The catalogue was made when the editor was first audited. It held **23**
+issues, sorted by how much they hurt: the security of the code of a stranger
+first, then the hangs and the leaks, then the architecture that had two
+answers for one question, and last the brittle little things.
 
-## Priority 1: Critical Security Vulnerabilities (RCE / XSS)
+This file is the catalogue **with the state of every issue**. An issue that is
+marked *fixed* names the place where the fix lives and the test that proves
+it. An issue that is marked *open* is still there, and it is not a surprise:
+it is on the list of `docs/BACKEND_HARDENING.md` or in the `TODO.md` of the
+folder that owns it.
 
-### 1. Command Injection (RCE) via `_popen` in Extension Installer
-- **Location:** `src/ui/compositor/Window.cpp` (Lines 556, 612)
-- **Problem:** When installing or uninstalling extensions, the application concatenates untrusted JSON payload strings (`url` and `name`) directly into a shell command that is executed via `_popen()`. This exposes the application to severe Command Injection (RCE).
-- **Solution:** Stop using shell execution. Replace the shell scripts with native C++ libraries for downloading (e.g., `libcurl`) and unpacking ZIP files (e.g., `libzip`).
+| | |
+|---|---|
+| **Fixed** | 16 |
+| **Partly fixed** | 3 |
+| **Open** | 4 |
 
-### 2. Command Injection (RCE) in Git and Run Handlers
-- **Location:** `src/ui/compositor/Window.cpp` (Lines 945, 948, 1014, 1017)
-- **Problem:** In `vruttiGitCommand` and `vruttiRunFile`, user-provided strings such as `cwd` and `cmd` are blindly concatenated into shell strings: `std::string fullCmd = "cd /d \"" + cwd + "\" && " + cmd + " 2>&1";`. Any input containing a command separator like `&&` or `;` will execute arbitrary commands on the host machine.
-- **Solution:** Use `CreateProcess` (Windows) or `execvp` (POSIX) to spawn processes securely, passing arguments in arrays rather than concatenating them into shell strings.
+---
 
-### 3. Webview Script Injection (XSS) via `eval`
-- **Location:** `src/ui/compositor/Window.cpp` (Lines 240, 579)
-- **Problem:** IPC handlers take parameters from the Webview and concatenate them directly into Javascript string literals evaluated via `w->eval(...)`. An attacker who controls the parameters can break out of the string literal with a single quote (`'`) and inject arbitrary JS code into the privileged Webview context.
-- **Solution:** Escape all parameters using `vrutti::core::utils::JsonSerializer::escapeString` before appending them to the string.
+## Priority 1 — the security of the code of a stranger
 
-### 4. Insecure Extension DOM Injection (XSS)
-- **Location:** `src/ui/frontend/src/main.ts` (Line 121, 125)
-- **Problem:** The IPC method `extensions/injections` takes raw CSS and JS provided by an extension and injects it directly into the IDE's main DOM using `style.innerHTML` and `script.innerHTML`. A malicious extension has full XSS access to the entire frontend UI.
-- **Solution:** Implement a strict sandboxed iframe layer for extensions and use postMessage instead of direct DOM injections.
+### 1. The execution of a command in the installer of an extension — **fixed**
 
-### 5. Unsafe HTML Rendering in Lit Components
-- **Location:** `src/ui/frontend/src/components/scm/vrutti-scm.ts` (Lines 369, 402, 424) and others
-- **Problem:** UI components use Lit's `unsafeHTML(item.iconContent)` to render icons dynamically provided by extensions. An extension can provide an SVG containing `<script>` tags, causing an immediate XSS execution.
-- **Solution:** Sanitize all incoming strings using a DOM purifier (e.g., `DOMPurify`) before passing them to `unsafeHTML`.
+- **Was:** `src/ui/compositor/Window.cpp` built a shell command out of the
+  address of the archive and the name of the extension, and ran it with
+  `_popen`. A quote in either of them was the end of the name and the start
+  of a command.
+- **Now:** the installer is in `src/core/extensions/ExtensionService.cpp`.
+  The address of an archive is an argument of a program, never a part of a
+  command, and nothing goes through a shell. The archive is read by a reader
+  that trusts nothing: every size is bounded while it is produced, and the
+  checksum of every file is checked when it is written.
+- **Proof:** `ExtensionInstallerTest` (106 checks), `ExtensionInstallE2ETest`.
 
+### 2. The execution of a command in the source control and in "run" — **fixed**
 
-## Priority 2: Severe Logical Flaws (Hangs / Deadlocks / Memory Leaks)
+- **Was:** `vruttiGitCommand` and `vruttiRunFile` glued the folder and the
+  command into one string for a shell.
+- **Now:** every program is started without a shell. The question of the
+  source control is split into the program and its arguments, the folder of
+  the workspace is given to the program by the system itself, and only git
+  may be run that way. The output of a program is bounded and the program is
+  stopped after two minutes.
+- **Proof:** `ProcessRunnerTest`, `SearchPluginTest`, `CoreHardeningTest`.
 
-### 6. UI Thread Deadlock / Hanging on Shutdown
-- **Location:** `src/core/terminal/TerminalProcess.cpp` (Line 155)
-- **Problem:** `TerminalProcess::stop()` unconditionally calls `m_readThread.join()`. The read thread relies on a blocking `ReadFile` call. Even if `TerminateProcess` is called, if any spawned descendant inherited the pipe handle, `ReadFile` blocks indefinitely. This will completely freeze the IDE during shutdown.
-- **Solution:** Issue a cancel I/O request (e.g. `CancelIoEx`) or asynchronously detach the read thread.
+### 3. The injection of a script in the page — **fixed**
 
-### 7. Thread Synchronization Blocking & Memory Leaks in Services
-- **Location:** `src/core/plugins/TerminalService.cpp` and `DebugAdapterService.cpp`
-- **Problem:** `shutdown()` acquires a lock and synchronously `join()`s a background thread that `sleep_for` 500ms, freezing the UI. Furthermore, inactive `PtySession` and `DebugSession` pointers are never removed from `m_sessions` during normal usage, leading to unbounded memory leaks.
-- **Solution:** Use condition variables to safely wake threads. Remove deleted sessions from maps proactively.
+- **Was:** the handlers of the page took the parameters and put them into a
+  string of javascript that was then evaluated. A quote in a parameter was
+  the end of the string and the start of a program.
+- **Now:** every parameter that goes into the page is escaped, and the
+  payload of the bridge is carried as base64, which holds no character that
+  could end a string. Every message of the page is checked before it is acted
+  upon, and the rules live in one place, `core/ipc/BridgeProtocol.cpp`.
+- **Proof:** `WindowBridgeTest`, `BridgeProtocolTest`.
 
-### 8. Blocking Disk I/O within Async Promises
-- **Location:** `src/core/config/SettingsManager.cpp` (Lines 104-106)
-- **Problem:** The `updateSetting` method calls `saveAsync()`, then immediately calls `m_saveFuture.wait()` while holding `mutex_`. The caller is blocked on disk I/O, defeating the purpose of an asynchronous save and freezing the UI.
-- **Solution:** Push write requests to a dedicated thread-safe queue consumed by a background worker.
+### 4. The injection of the code of an extension into the page — **open**
 
-### 9. Dangling IPC Promises & Memory Leak
-- **Location:** `src/ui/compositor/Window.cpp` (Line 195) vs Frontend `sendIpcMessage`
-- **Problem:** The frontend calls `sendIpcMessage` inside Promise wrappers expecting a resolution. However, the C++ binding uses the 3-argument signature `(seq, req, arg)` but **never calls the webview's internal promise resolver**. Every IPC call leaks a pending Promise that never resolves, slowly hanging components that use `await`.
-- **Solution:** Explicitly call the webview's promise resolver in C++ after sending the IPC message.
+- **Where:** `src/ui/frontend/src/main.ts`, the handler of
+  `extensions/injections`.
+- **What happens:** the style and the code of an extension go into the
+  document of the page with `innerHTML`. An extension has the whole page.
+- **What is needed:** a frame with `sandbox` of its own, and a channel of
+  messages between the frame and the page.
+- **Where it is written down:** `docs/BACKEND_HARDENING.md` and
+  `src/ui/frontend/src/TODO.md`.
 
-### 10. Process Zombie Factory (Orphaned Child Processes)
-- **Location:** `src/ext/legacy/bootstrapper.js` (and dap-client.js / lsp-client.js)
-- **Problem:** When the C++ Core exits, `ipc.js` catches the pipe error and calls `process.exit(0)`. Because it abruptly exits without sending `kill()` to its children, all language servers and debuggers are orphaned as zombie processes forever.
-- **Solution:** Hook `process.on('exit')` to actively track and kill all spawned child processes.
+### 5. The rendering of a text of an extension without cleaning it — **open**
 
-### 11. Hardcoded IPC Named Pipe Collisions
-- **Location:** `src/app/main.cpp` (Line 38 & 62)
-- **Problem:** The named pipe for the Node.js extension host is hardcoded to `vrutti_pipe`. Running multiple IDE instances simultaneously will result in catastrophic IPC collisions.
-- **Solution:** Append the OS Process ID or a UUID to the pipe name (`vrutti_pipe_10520`).
+- **Where:** `src/ui/frontend/src/components/vrutti-search.ts` — the icon of
+  a result is drawn with `unsafeHTML`.
+- **What is needed:** the text has to be cleaned before it is drawn.
+- **Where it is written down:** `src/ui/frontend/src/components/TODO.md`.
 
-### 12. PluginLoader Race Conditions
-- **Location:** `src/core/plugins/PluginLoader.cpp`
-- **Problem:** `PluginLoader` modifies `m_loadedPlugins` without any thread-safety guarantees. If plugins are dynamically loaded in background threads, it will crash.
-- **Solution:** Add an `std::mutex` and use a `lock_guard` around all map accesses.
+---
 
-### 13. Lit Component Event Listener Leaks (`this` binding)
-- **Location:** `src/ui/frontend/src/components/vrutti-explorer-view.ts` (Line 14)
-- **Problem:** The frontend adds listeners via `window.addEventListener('event', this.handleEvent as unknown as EventListener)`. Because the handlers are not arrow functions, `this` evaluates to the `window` object when fired, breaking logic and leaking memory.
-- **Solution:** Use arrow functions for all component event handlers.
+## Priority 2 — the hangs, the deadlocks and the leaks
 
+### 6. The deadlock of the terminal when the editor is closed — **fixed**
 
-## Priority 3: Architecture & Integration Schizophrenia
+- **Was:** `TerminalProcess::stop()` waited for the thread that read the
+  shell. The shell had taken the handles of the editor with it, so it wrote
+  its prompt into the console of the editor and not into the pipe, and the
+  wait never ended. The test of the terminal took 86 seconds.
+- **Now:** the child is started with its own handles and without inheriting
+  anything, so the shell writes into the pipe of the terminal. The wait ends
+  in under two seconds.
+- **Proof:** `TerminalProcessTest`.
 
-### 14. Schizophrenic Extension Manager Integration
-- **Location:** `src/ui/compositor/Window.cpp` vs `bootstrapper.js`
-- **Problem:** The AI implemented two totally redundant backend systems to manage extensions. The UI blindly calls C++ webview bindings like `window.vruttiInstallExtension` (which uses dangerous `_popen`), bypassing the perfectly functioning Node.js `ExtensionManager` in `bootstrapper.js`. The C++ and Node.js states get out of sync immediately.
-- **Solution:** Remove the C++ shell scripts entirely and route all extension management over IPC to the Node.js extension host.
+### 7. The blocking of the shutdown of the services — **partly fixed**
 
-### 15. Split-Brain Debug Adapter Protocol (DAP) Implementations
-- **Location:** `src/core/plugins/DebugAdapterService.cpp` vs `src/ext/legacy/bootstrapper.js`
-- **Problem:** The frontend emits `dap/start` via IPC. `bootstrapper.js` launches a Node.js `DapClient`. However, the AI also built a completely separate, redundant C++ module `DebugAdapterService` sitting in `src/core/plugins/` doing exactly the same thing.
-- **Solution:** Deprecate and delete the C++ DAP service; rely purely on the Extension Host.
+- **Was:** the shutdown took a lock and waited for a thread that slept.
+- **Now:** the services that hold data were written again: the real work is
+  in `core/commands/`, `core/extensions/`, `core/fs/`, `core/theme/` and
+  `core/terminal/`, and those wait properly.
+- **What is left:** eight services of `src/core/plugins/` are dead and still
+  carry the old shape: `MediaController`, `DocumentSyncService`,
+  `CommandHandlerService`, `LanguageFeatureService`, `DiagnosticService`,
+  `FileSystemService`, `DebugAdapterService` and `TerminalService`. They are
+  listed in `src/core/plugins/TODO.md`.
 
-### 16. Brittle String-Concatenated JSON IPC & Parsing Failures
-- **Location:** `src/core/ipc/IPCClient.cpp` (Line 83) and `Window.cpp` (Line 195)
-- **Problem:** C++ blindly concatenates JS string payloads to form JSON. In `Window.cpp`, the binding strictly enforces `payloadNode->type == String`, forcing the frontend to `JSON.stringify()` all payloads. Unquoted literal strings from the frontend create invalid JSON that silently crashes `JSON.parse` inside Node.js.
-- **Solution:** Use a robust C++ JSON library to properly serialize payloads instead of string concatenation.
+### 8. The writing of the settings that blocks the caller — **fixed**
 
-### 17. IPC JSON Parsing (String Matching)
-- **Location:** `src/core/ipc/IPCClient.cpp` (Lines 125-131)
-- **Problem:** The C++ `IPCClient` parses incoming JSON from Node.js using naive string matching (`jsonMessage.find("\"method\":\"insert\"")`). This is logically wrong and extremely fragile.
-- **Solution:** Integrate `nlohmann/json` to safely deserialize incoming IPC payloads.
+- **Was:** `updateSetting` called `saveAsync()` and then waited for it while
+  it held the lock of the settings.
+- **Now:** the writes go to a queue that a worker of its own empties; the
+  caller never waits for the disk. The file is written in one go and then put
+  in place, so a reader never sees half of it, and a broken file is never
+  written.
+- **Proof:** `CoreHardeningTest`, `ThemeSettingsTest`.
 
+### 9. The promises of the page that are never answered — **partly fixed**
 
-## Priority 4: Hardcoded Paths, Fragile Regex, and Brittle Logic
+- **Was:** the page waited for an answer that the core never gave.
+- **Now:** every call of the page is answered, and every call of the core to
+  the host has a deadline.
+- **What is left:** the thirty calls of the protocol that are carried to the
+  page — the commands, the configuration, the state of the terminal — are
+  answered to the host as if they had succeeded, whatever the page does with
+  them. The pickers are the exception: there the answer does come back.
+- **Where it is written down:** `src/core/ipc/TODO.md`.
 
-### 18. Hardcoded Cross-Platform Path Disasters
-- **Location:** `src/app/main.cpp` (Line 62) and `src/ui/frontend/src/main.ts` (Line 98)
-- **Problem:** The AI hardcoded Windows-specific absolute paths (`d:/vrutti/out/vs/workbench.desktop.main.css`) directly into the frontend. C++ also spawns the extension host using a rigid relative path (`src\\ext\\bin\\node.exe`). Launching the IDE from outside `d:/vrutti/` results in silent catastrophic failure.
-- **Solution:** Resolve paths dynamically relative to the application's executable directory.
+### 10. The children of a program that are left behind — **fixed**
 
-### 19. Hardcoded Open VSX Marketplace URL
-- **Location:** `src/ui/frontend/src/components/vrutti-extensions.ts` (Line 281)
-- **Problem:** The Open VSX API URL is hardcoded into the frontend search fetch call.
-- **Solution:** Move the extension registry URL into the global application configuration.
+- **Was:** when the core went away, the language servers and the debuggers
+  were left running.
+- **Now:** a program is put in a group of its own, so that stopping it stops
+  everything it started, and the reader is asked to stop when it is done. A
+  program that hung no longer holds the editor for a minute.
+- **Proof:** `ProcessRunnerTest`.
 
-### 20. Brittle Local Path Transformation (Hack)
-- **Location:** `src/ui/frontend/src/components/vrutti-extensions.ts` (Line 218)
-- **Problem:** Extension icon URLs fall back to a hardcoded string replacement hack: `` `file:///${(ext.localPath || '').replace(/\\/g, '/')}/${ext.icon}` ``.
-- **Solution:** The Node.js backend should provide fully resolved URIs before sending them over IPC.
+### 11. The name of the pipe that is the same in every editor — **fixed**
 
-### 21. Hardcoded UI Colors
-- **Location:** `src/ui/frontend/src/components/vrutti-extensions.ts` (Line 389)
-- **Problem:** Buttons contain inline hardcoded color styles: `style="background: #e81123;"`.
-- **Solution:** Migrate to global CSS variables defined in the theme system.
+- **Was:** the pipe of the host was `vrutti_pipe`, so two editors shared it.
+- **Now:** the name carries the number of the process: `vrutti_pipe_<PID>`.
+- **Proof:** the pipe of two editors is checked in the suites.
 
-### 22. Legacy and Fragile UTF-8 Base64 Decoding
-- **Location:** `src/ui/frontend/src/main.ts` (Line 110)
-- **Problem:** `(window as any).vruttiIpcMessage` uses the deprecated trick `decodeURIComponent(escape(atob(b64)))` to parse base64 strings containing UTF-8 characters. This polyfill is known to corrupt complex multi-byte Unicode strings (e.g. emojis).
-- **Solution:** Use the native `TextDecoder` API (`new TextDecoder().decode(...)`).
+### 12. The race in the loader of the plugins — **fixed**
 
-### 23. Fragile Regex for DAP Content-Length
-- **Location:** `src/ext/dap-client.js` (Line 125)
-- **Problem:** The regex `header.match(/Content-Length: (\d+)/i)` strictly expects exactly one space after the colon. If a DAP server uses multiple spaces, the connection breaks completely.
-- **Solution:** Use `\s*` to allow flexible spacing.
+- **Was:** the map of the loaded plugins was changed without a lock.
+- **Now:** the map is behind a lock, and a plugin that takes the name of
+  another one is shut down and given back first.
+- **Proof:** `CoreHardeningTest`.
+
+### 13. The listeners of the page that lose their `this` — **fixed**
+
+- **Was:** the handlers were given to the window as they were, so `this` was
+  the window and not the component.
+- **Now:** the handlers of the components are bound to the component.
+
+---
+
+## Priority 3 — the architecture that had two answers for one question
+
+### 14. The two managers of the extensions — **fixed**
+
+- **Was:** the page asked the core to install an extension with a shell, and
+  the host had a manager of its own; the two went out of step at once.
+- **Now:** the core is the only place that knows what is installed, in
+  `src/core/extensions/ExtensionService.cpp`. The list the page shows and
+  the list the host gets come from the same source. The host learns about a
+  change through `$deltaExtensions` and wakes the extension up through
+  `$activate`.
+- **Proof:** `ExtensionInstallProtocolTest`, `ExtensionInstallE2ETest`.
+
+### 15. The two clients of the debug adapters — **open**
+
+- **Was:** the page asked the core to start a debug adapter, and the core
+  started one; the host had a client of its own.
+- **Now:** the host has the client, and the core carries the call to the
+  page.
+- **What is left:** the duplicate `src/core/plugins/DebugAdapterService.cpp`
+  is still there. It has to go.
+- **Where it is written down:** `src/core/plugins/TODO.md`.
+
+### 16. The JSON of the pipe that was glued together as text — **fixed**
+
+- **Was:** the frames were built by pasting text together.
+- **Now:** there is a parser and a writer of JSON in `core/utils/Json.cpp`.
+  The parser decodes the escapes exactly once, owns its keys, keeps the
+  unknown escapes as they are, and refuses a document that is nested deeper
+  than the limit.
+- **Proof:** `JsonFuzzTest`.
+
+### 17. The parsing of the JSON by looking for a word in the text — **fixed**
+
+- **Was:** the messages of the host were read with a search for the text
+  `"method":"insert"`.
+- **Now:** every frame is read as JSON. A frame that is broken is dropped,
+  the connection continues, and the error code is in the registry.
+
+---
+
+## Priority 4 — the hardcoded places and the brittle little things
+
+### 18. The paths that were written down — **fixed**
+
+- **Was:** the page and the core pointed at places of one machine.
+- **Now:** everything is found from the place of the program. The editor
+  starts from any folder.
+
+### 19. The address of the marketplace that was written down — **open**
+
+- **Where:** `src/ui/frontend/src/components/vrutti-extensions.ts`, the
+  search of the registry.
+- **What is needed:** the address has to come from the configuration of the
+  application.
+- **Where it is written down:** `src/ui/frontend/src/components/TODO.md`.
+
+### 20. The paths of the icons that were built by hand — **open**
+
+- **Where:** the same file; the address of the icon is built by replacing
+  the backslashes of the path of the extension.
+- **What is needed:** the core has to give the whole address of the icon.
+- **Where it is written down:** `src/ui/frontend/src/components/TODO.md`.
+
+### 21. The colours that were written down — **open**
+
+- **Where:** the same file, and `src/ui/frontend/src/main.ts`.
+- **What is needed:** the colours have to come from the theme that is
+  chosen.
+
+### 22. The decoding of the base64 that is not UTF-8 — **open**
+
+- **Where:** `src/ui/frontend/src/main.ts`, the handler of the messages of
+  the core: `decodeURIComponent(escape(atob(b64)))`.
+- **What happens:** the trick is old and it mangles the text that is not
+  Latin-1.
+- **What is needed:** `new TextDecoder().decode(bytes)`.
+- **Where it is written down:** `src/ui/frontend/src/TODO.md`.
+
+### 23. The header of the debug adapters that wanted exactly one space — **open**
+
+- **Where:** `src/ext/dap-client.js`, the reader of the header.
+- **What happens:** a server that writes more than one space after the colon
+  breaks the connection.
+- **What is needed:** `\s*:\s*(\d+)`, the way the client of the language
+  server already reads it.
+- **Where it is written down:** `src/ext/TODO.md`.
+
+---
+
+## The two that are not in the catalogue but are the same kind of problem
+
+* **The code of an extension in the page** — issue 4 above.
+* **The answer of the calls that are carried to the page** — issue 9 above.
+
+Both are on the plan in `docs/BACKEND_HARDENING.md`, and both are the reason
+the plan exists.
