@@ -38,7 +38,7 @@ page, and the page itself.
       `window/showMessage` to the page and nothing listens for it; the
       commands, the configuration and the state of the terminal are the same
       shape of problem.
-- [ ] **UI3.** Give the page a test runner of its own. The core has 553
+- [ ] **UI3.** Give the page a test runner of its own. The core has 591
       checks; the page has none. See `src/tests/TODO.md`.
 - [ ] **UI4.** Put the extensions of the user in a frame of their own. The
       page puts the style and the code of an extension into its own
