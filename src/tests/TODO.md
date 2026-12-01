@@ -11,15 +11,23 @@ The tests of the core. Every one of them is a program that is run by CTest.
 | `integration/` | The tests of the core, one program per subject | Real |
 
 ## What works
-- Twenty-six source files make twenty-four programs that CTest runs. The
+- Twenty-six source files make twenty-two programs that CTest runs. The
   count of the checks is 591.
 - The tests do not stand still and look: they start a real shell, they
   install a real extension, they write hostile archives and read them back,
   they feed a broken frame to the pipe, and they open a real named pipe and
   talk over it.
-- The whole run takes about a minute. The terminal test alone used to take
-  86 seconds because of a bug in the way the shell was started; the bug is
-  fixed and the test takes 1.5 seconds.
+- The whole run takes about twenty-four seconds on windows and about ten
+  seconds in the container. The terminal test alone used to take 86 seconds
+  because of a bug in the way the shell was started; the bug is fixed and
+  the test takes 1.5 seconds.
+- The work that must not be trusted runs on a thread of its own, and the
+  thread outlives the runner that started it. The state of the runner is
+  shared with the thread, so the thread never touches a thing that is gone.
+  The runner used to keep that state in itself, and the thread woke up
+  after the runner was destroyed and locked a mutex that was no longer
+  there: the suite of the JSON died with a signal that looked like the
+  fault of the code under test.
 
 ## Tasks (Priority Order)
 
