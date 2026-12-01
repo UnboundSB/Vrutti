@@ -1,236 +1,217 @@
-# Vrutti IDE — Implementation Task Roadmap
+# Vrutti IDE — the roadmap of the releases
 
-**Scope:** `vrutti_ide/` only. Parent `vrutti/` (upstream VS Code source) is never modified.
+**Scope:** `vrutti_ide/` only. The parent `vrutti/` is the upstream tree; it is read-only reference material and is never modified.
 
-**Method:** Quality audit performed on every `.cpp`, `.h`, `.js`, and `.ts` file in `vrutti_ide/src/`. Findings:
-- **Real implementation:** `main.cpp`, `IPCClient`, `VSCodeProtocol` (partial), `DocumentSyncService` (Piece Table + 50ms debounce), `ExtensionScanner` (reads package.json + base64 icons), `VSCodeExtHostService` (builds `IExtensionHostInitData`), `VSXRegistryService` (Open VSX fetch + LRU cache), `FileSystemService` (stat/read/write/list, but content returns `"..."`), `PieceTable`, `ArenaAllocator`, `ThreadPool`, `Json`, `Base64`, `Window.cpp` (WebView2 shell, but insecure).
-- **Stub/dummy:** `TerminalService` (mock reader thread sleeps 500ms then exits — no real PTY), `DebugAdapterService` (mock DAP, no real adapter), `LanguageFeatureService` (empty completions/hover), `CommandHandlerService` (registry only), `ExtensionLifecycleManager` (activation stub), `DiagnosticService` (simplified parse), `WorkspaceService` (update does nothing), `MediaController` (no-op), `ExtensionManager` (list only), `SettingsManager` (blocking `saveAsync().wait()` while holding mutex — deadlock), `VSCodeProtocol` ("...we will expand this with a full router map"), `IPCClient` (string-concatenated JSON, string-match method routing, no promise resolver).
-- **Missing entirely:** extension install/uninstall (security hole via `_popen`), save-as dialog, split editor groups, minimap, breadcrumbs, diff editor wiring, notebook editor, welcome page, auto-update, telemetry, crash reporter, secret storage, remote development, notifications, progress, quick input, per-instance pipe name, sandboxed extension iframes, DI container.
+**Method:** the audit of every `.cpp`, `.h`, `.js` and `.ts` of `vrutti_ide/src/`, written down as a list of phases. The state of every item below was read from the code, and every claim that is marked *done* has a test behind it. The tests are listed in `docs/VERIFICATION.md`.
 
-**Execution order:** Backend → Frontend → Polish → Release. One release ≈ one phase. Target: 10–20 releases to a compilable, distributable dev-stage app.
+**Execution order:** the backend first, then the page, then the polish, then the release. A feature lands as a C++ service → a method of the protocol → a component of the page. **No work on the page starts before the service and the method exist.**
 
----
-
-## Phase 1 — Foundation & Build Hygiene (Release 1)
-
-**Goal:** Make the C++ core and frontend reliably compile and link together; establish a single build entry.
-
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 1.1 | Audit `CMakeLists.txt` and `Makefile`; ensure all 16 plugin DLLs + core libs + `vrutti_app.exe` are build targets with consistent output dir (`build/`) | Build | Critical | ⬜ |
-| 1.2 | Add `nlohmann/json` (or equivalent) dependency to CMake; replace ad-hoc `Json.h`/`Json.cpp` string concatenation with a maintained JSON library | Core Utils | Critical | ⬜ |
-| 1.3 | Fix `SettingsManager::saveAsync()` — remove `m_saveFuture.wait()` while holding `mutex_`; push writes to a dedicated background worker thread queue | Core Config | Critical | ⬜ |
-| 1.4 | Fix `IPCClient` — replace string-concatenated JSON with proper serialization; replace naive `jsonMessage.find("\"method\":\"insert\"")` with real JSON deserialization | Core IPC | Critical | ⬜ |
-| 1.5 | Fix `PluginLoader` — add `std::mutex` + `lock_guard` around all `m_loadedPlugins` map accesses (race condition) | Core Plugins | Critical | ⬜ |
-| 1.6 | Verify `PieceTable.cpp` is complete and tested; add unit tests for insert/remove/undo | Core Editor | High | ⬜ |
-| 1.7 | Verify `ArenaAllocator`, `ThreadPool`, `Async`, `CancellationToken` compile and link | Core Utils | High | ⬜ |
-| 1.8 | Frontend: verify `vite.config.ts`, `tsconfig.json` build cleanly; run `npm install` + `npm run build` once | UI Frontend | High | ⬜ |
-
-**Release 1 exit criteria:** `cmake --build build` produces `vrutti_app.exe` + all plugin DLLs without errors; `npm run build` in `src/ui/frontend` produces `dist/` without errors.
+The state of the work is in `task.md`; the plan of the backend is in `docs/BACKEND_HARDENING.md`; the work that is open is in the `TODO.md` of the folder that owns it.
 
 ---
 
-## Phase 2 — Security Hardening (Release 2)
+## The phase that is being worked on now — the contract of the extension host
 
-**Goal:** Eliminate all critical RCE/XSS vulnerabilities catalogued in `problem.md`.
+**Goal:** an extension that works in the reference editor works in Vrutti.
 
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 2.1 | Remove `_popen` shell execution in `Window.cpp` extension installer; replace with `libcurl` (download) + `libzip` (unpack) native C++ | UI Compositor | Critical | ⬜ |
-| 2.2 | Fix `vruttiGitCommand` / `vruttiRunFile` — replace shell string concat (`cd /d "..." && cmd`) with `CreateProcess`/`execvp` argument arrays | UI Compositor | Critical | ⬜ |
-| 2.3 | Remove `eval(...)` in IPC handlers; escape all Webview parameters via `JsonSerializer::escapeString` before embedding in JS string literals | UI Compositor | Critical | ⬜ |
-| 2.4 | Sandbox extension CSS/JS injections (`extensions/injections`) — move to iframe + `postMessage`; remove direct `style.innerHTML` / `script.innerHTML` into main DOM | UI Frontend | Critical | ⬜ |
-| 2.5 | Sanitize all Lit `unsafeHTML(item.iconContent)` with `DOMPurify` before rendering | UI Frontend | Critical | ⬜ |
-| 2.6 | Replace `decodeURIComponent(escape(atob(b64)))` base64 UTF-8 polyfill with `new TextDecoder().decode()` | UI Frontend | High | ⬜ |
-| 2.7 | Fix hardcoded IPC pipe `vrutti_pipe` → per-instance `vrutti_pipe_<PID>` in `main.cpp` and `bootstrapper.js` | App Entry | High | ⬜ |
-| 2.8 | Hook `process.on('exit')` in `bootstrapper.js` to actively kill all spawned child processes (language servers, debuggers) — no orphans | Ext Host | High | ⬜ |
+The contract is the number that says how far the editor is:
 
-**Release 2 exit criteria:** No `_popen`, no `eval`, no direct extension DOM `innerHTML`, no hardcoded pipe name; security scan passes.
+```
+upstream shapes:   87
+upstream methods:  516
+answered:          100
+missing:           416
+```
 
----
+| # | Task | State |
+|---|------|-------|
+| **H1** | A feature that the core does not have is answered with the benign default of its type, never with an error. | done |
+| **H2** | The gap is known: `scripts/audit_exthost_handlers.py` prints it. | done |
+| **H3** | The number of every shape and the answer of every call that is not implemented are generated from the upstream tree, so they cannot drift apart. | done |
+| **H4** | `MainThreadDocuments` — the text of a document lives in the core and is mirrored to the host with the delta. | done |
+| **H5** | `MainThreadFileSystem` — the file system of the extensions. | done |
+| **H6** | `MainThreadWebviewViews`, `MainThreadWebviews` — the views of the extensions. | done |
+| **H7** | `MainThreadQuickOpen` — the quick pick and the box in which something is written. The answer of the user comes back. | done, except the picker that the extension owns (`createQuickPick()`) |
+| **H8** | `MainThreadTextEditors` — the visible state of an editor: the selections, the visible ranges. | open |
+| **H9** | `MainThreadLanguages` — the diagnostics, the tokenization, the language of a document. | open |
+| **H10** | `MainThreadLanguageFeatures` — the completion, the hover, the signature providers. Forty-seven methods, the largest shape that is not there. | open |
+| **H11** | `MainThreadTerminal` — the creation of a terminal and the shell. The shell itself is made by the compositor and not through the host. | open |
+| **H12** | `MainThreadTask` — the providers of the tasks. | open |
+| **H13** | `MainThreadNotification`, `MainThreadMessageService` — the progress and the messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and nothing listens for it. | open |
+| **H14** | `MainThreadDebugService` — the debug adapters. Twenty-one methods. | open |
+| **H15** | `MainThreadSearch` — the providers of the search. The search of the editor is real (`plugins/search/`), but the host cannot use it. | open |
+| **H16** | `MainThreadWebviewPanels` — the panels of the extensions, as opposed to the views. | open |
+| **H17** | `MainThreadConsole` — the output channel of an extension. | open |
 
-## Phase 3 — Stability & Correctness (Release 3)
+Sixty-five shapes have no handler at all; they carry the other 404 methods and are answered by the generated fallback table. The shapes of the features Vrutti does not have — chat, agents, embeddings, browsers, authentication, notebooks — stay on the fallback answer. That is a decision, not an oversight.
 
-**Goal:** Fix deadlocks, leaks, races, and broken IPC promise resolution.
+**How to answer one, every time:** read the shape in `../src/vr/workbench/api/common/extHost.protocol.ts`; do the work in C++; register the handler in `src/core/ipc/VSCodeProtocol.cpp` (`setAsyncHandler` when the answer comes later); write a test in `src/tests/integration/` that drives it over the real pipe; update the numbers, the `TODO.md` files and `docs/BACKEND_HARDENING.md`; commit and push.
 
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 3.1 | Fix `TerminalProcess::stop()` / `TerminalService::shutdown()` — use `CancelIoEx` or async detach instead of joining a thread blocked on `ReadFile` | Core Terminal | Critical | ⬜ |
-| 3.2 | Fix `TerminalService` / `DebugAdapterService` — remove dead `PtySession`/`DebugSession` pointers from `m_sessions` proactively to stop unbounded memory leaks | Core Terminal/Debug | Critical | ⬜ |
-| 3.3 | Fix `DebugAdapterService::shutdown()` — condition variables instead of synchronous `join()` on `sleep_for(500ms)` threads | Core Debug | High | ⬜ |
-| 3.4 | Fix IPC promise leak — C++ must call the webview's promise resolver after sending a reply; every `sendIpcMessage` await must resolve | Core IPC + UI | Critical | ⬜ |
-| 3.5 | Fix `ExtensionManager` / C++ split-brain — remove C++ shell-script extension management; route all install/uninstall/enable/disable over IPC to Node.js `ExtensionManager` | Core Plugins + Ext Host | High | ⬜ |
-| 3.6 | Fix Lit component event listener `this` binding — use arrow functions / explicit bind in `vrutti-explorer-view.ts` and all components | UI Frontend | High | ⬜ |
-| 3.7 | Resolve all paths dynamically from executable directory — remove hardcoded `d:/vrutti/...` and `src\\ext\\bin\\node.exe` | App Entry | High | ⬜ |
-
-**Release 3 exit criteria:** No shutdown deadlock; no leaked pending promises; no unbounded session growth; runs from arbitrary install directory.
-
----
-
-## Phase 4 — Backend Service Completeness (Release 4)
-
-**Goal:** Convert stub plugins into functional backends. Backend-first.
-
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 4.1 | `TerminalService` — implement real ConPTY (Windows) / forkpty (POSIX); reader thread streams raw bytes to UI without mock exit | Core Terminal | Critical | ⬜ |
-| 4.2 | `DebugAdapterService` — implement real DAP Content-Length framing, spawn adapter processes (node/python), stdin/stdout RPC streaming | Core Debug | High | ⬜ |
-| 4.3 | `LanguageFeatureService` — wire completion/hover requests to ExtHost over RPC instead of returning empty arrays | Core Plugins | High | ⬜ |
-| 4.4 | `DiagnosticService` — fully parse `IMarkerData` fields (severity, message, start/end line/col) and emit changed events to UI | Core Plugins | Medium | ⬜ |
-| 4.5 | `WorkspaceService` — implement `update_workspace_folders` (add/remove folders), broadcast workspace topology change over RPC | Core Plugins | Medium | ⬜ |
-| 4.6 | `FileSystemService` — return actual file content (base64-encoded) instead of `"..."`; add file watcher (`ReadDirectoryChangesW` / `inotify`) | Core Plugins | High | ⬜ |
-| 4.7 | `ExtensionManager` — implement install/uninstall/enable/disable lifecycle commands (backed by `ExtensionScanner` + `VSXRegistryService`) | Core Plugins | High | ⬜ |
-| 4.8 | `DocumentSyncService` — implement flush of pending edits to ExtHost (`ExtHostDocumentsShape.$acceptModelChanged`) on 50ms debounce | Core Editor | Medium | ⬜ |
-
-**Release 4 exit criteria:** Terminal actually spawns a shell and streams output; DAP can start/stop a session; FS returns real file contents; extension list is functional.
+**The trap:** a shape that has a *mirror* on the host side cannot be answered on the spot. `MainThreadDocuments` is the example: the host resolves `workspace.openTextDocument()` only when the document is in its mirror, so the delta has to reach the host *before* the call is answered. The same holds for the editors and the languages.
 
 ---
 
-## Phase 5 — Extension Host & Protocol Parity (Release 5)
+## Phase 1 — the foundation and the hygiene of the build
 
-**Goal:** Make the Node.js extension host bridge robust and complete the JSON-RPC router.
+**Goal:** the core and the page build and link together; one entry for the build.
 
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 5.1 | Complete `VSCodeProtocol` router — map all `MainThread*` messages (documents, editors, commands, output, terminal, debug, diagnostics) instead of the 2-method stub | Core IPC | High | ⬜ |
-| 5.2 | Fix `ipc.js` — resolve all pending promises on disconnect; handle `EPIPE`/`ECONNRESET` without `process.exit(0)` aborting pending requests | Ext Host | High | ⬜ |
-| 5.3 | Fix `dap-client.js` `Content-Length` regex — `(\\d+)` → `\\s*:\\s*(\\d+)` to allow flexible spacing | Ext Host | Medium | ⬜ |
-| 5.4 | Remove duplicate C++ `DebugAdapterService`; rely purely on Node `dap-client.js` (resolve split-brain) | Core Debug | High | ⬜ |
-| 5.5 | Implement `lsp-client.js` → `LanguageFeatureService` routing for IntelliSense (completions, hover, definition) | Ext Host + Core | Medium | ⬜ |
-| 5.6 | Implement `textmate-engine.js` grammar tokenization wired to frontend editor syntax highlighting | Ext Host + UI | Medium | ⬜ |
-| 5.7 | Implement `theme-resolver.js` mapping VS Code theme files → frontend CSS variables | Ext Host + UI | Medium | ⬜ |
-
-**Release 5 exit criteria:** ExtHost connects, exchanges init data, and responds to document/editor commands; LSP and DAP clients functional.
-
----
-
-## Phase 6 — Frontend Shell & Editor (Release 6)
-
-**Goal:** Make the Lit frontend a real editor shell wired to the C++ backend.
-
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 6.1 | Wire CodeMirror 6 to C++ `DocumentSyncService` over IPC — real text sync (not mock) | UI Frontend | Critical | ⬜ |
-| 6.2 | Implement split editor groups (`editor-group` with drag-to-rearrange) — currently single editor + fixed terminal panel | UI Frontend | High | ⬜ |
-| 6.3 | Implement save-as dialog (currently `window.alert('Save As not implemented')`) | UI Frontend | High | ⬜ |
-| 6.4 | Implement search & replace UI backed by native `src/plugins/search/` plugin (ripgrep) | UI Frontend | High | ⬜ |
-| 6.5 | Implement problems/diagnostics panel consuming `DiagnosticService` events | UI Frontend | High | ⬜ |
-| 6.6 | Implement settings UI that reads/writes via `SettingsManager` IPC (not just `localStorage`) | UI Frontend | Medium | ⬜ |
-| 6.7 | Implement status bar items (dynamic, from `statusbar/show|update|hide` IPC) | UI Frontend | Medium | ⬜ |
-| 6.8 | Implement quick-pick / command palette fully backed by `CommandHandlerService` | UI Frontend | Medium | ⬜ |
-
-**Release 6 exit criteria:** User can open a file, edit text, sync to backend, split editor, save-as, search, and see diagnostics.
+| # | Task | State |
+|---|------|-------|
+| 1.1 | Every plugin, every core library and the program are targets of the one build, with the same output folder. | done |
+| 1.2 | A JSON library for the core. **Decided otherwise:** the core keeps its own parser and writer, in `core/utils/Json.cpp`, and it is fuzzed. The library of the tree is not used and is not a dependency. | decided |
+| 1.3 | The writer of the settings does not block the caller and does not hold a lock while it waits. | done |
+| 1.4 | The transport serializes and deserializes with a real parser, not with the text of the frame. | done |
+| 1.5 | The loader of the plugins is behind a lock, and a plugin that takes the name of another one is shut down first. | done |
+| 1.6 | The piece table is tested: the insert, the remove, the undo. | done |
+| 1.7 | The allocators, the thread pool and the async primitives build and link. | done, except `CancellationToken.h`, which does not compile and is not used |
+| 1.8 | The page builds: `npm run build` in `src/ui/frontend`. | done |
 
 ---
 
-## Phase 7 — Extension UI & Views (Release 7)
+## Phase 2 — the hardening of the security
 
-**Goal:** Extensions can contribute views, activity bar items, menus, and commands safely.
+**Goal:** the critical holes of `problem.md` are closed.
 
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 7.1 | Extension sidebar view: list installed extensions, install from Open VSX, uninstall, enable/disable | UI Frontend | High | ⬜ |
-| 7.2 | Extension contributions: `activitybar`, `views`, `menus`, `commands`, `keybindings` registered into `Registry.ts` via IPC | UI Frontend | High | ⬜ |
-| 7.3 | Extension details page (README, changelog, dependencies) | UI Frontend | Medium | ⬜ |
-| 7.4 | SCM / Git view (currently `vrutti-scm.ts`, `vrutti-git-graph.ts`) — wire to real git operations via C++ `fs/` + process spawning | UI Frontend | Medium | ⬜ |
-| 7.5 | Output panel and debug console wired to `TerminalService` / `DebugAdapterService` | UI Frontend | Medium | ⬜ |
-
-**Release 7 exit criteria:** User can browse, install, and manage extensions; extension-contributed views appear in sidebar/activity bar.
-
----
-
-## Phase 8 — Advanced Editor Features (Release 8)
-
-**Goal:** Parity with core VS Code editing experience.
-
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 8.1 | Minimap (`@replit/codemirror-minimap` already in package.json — wire it) | UI Frontend | Medium | ⬜ |
-| 8.2 | Breadcrumbs (symbol navigation) | UI Frontend | Medium | ⬜ |
-| 8.3 | Diff editor wiring (`vrutti-diff-editor.ts` stub → real diff service) | UI Frontend | Medium | ⬜ |
-| 8.4 | Find/replace widget in-editor | UI Frontend | Medium | ⬜ |
-| 8.5 | Multi-cursor and selection operations | UI Frontend | Medium | ⬜ |
-| 8.6 | Terminal tabs and multiple terminal instances (xterm.js) | UI Frontend | Medium | ⬜ |
-
-**Release 8 exit criteria:** Editor has minimap, breadcrumbs, find/replace, diff editor, multi-terminal tabs.
+| # | Task | State |
+|---|------|-------|
+| 2.1 | The installer of an extension does not go through a shell. | done |
+| 2.2 | The source control and "run" start the program with an array of arguments, not with a string of a shell. | done |
+| 2.3 | The parameters that go into the page are escaped, and the payload of the bridge is carried as base64. | done |
+| 2.4 | The style and the code of an extension go into a frame with `sandbox`, not into the document of the page. | **open** |
+| 2.5 | Every text that is drawn with `unsafeHTML` is cleaned first. | **open** |
+| 2.6 | The base64 of the page is decoded with `TextDecoder` and not with the old trick of `escape`/`unescape`. | **open** |
+| 2.7 | The pipe of the host carries the number of the process. | done |
+| 2.8 | A program that is stopped takes its children with it. | done |
 
 ---
 
-## Phase 9 — Platform Services (Release 9)
+## Phase 3 — the stability and the correctness
 
-**Goal:** Add missing VS Code platform services.
+**Goal:** no deadlock, no leak, no race, no promise that never settles.
 
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 9.1 | Secret storage / credentials (keytar / Credential Manager) for extension auth | Core | Medium | ⬜ |
-| 9.2 | Notifications service (toast) for extensions and system | Core + UI | Medium | ⬜ |
-| 9.3 | Progress service for long operations | Core + UI | Medium | ⬜ |
-| 9.4 | Quick input (input box, password prompt) | UI Frontend | Medium | ⬜ |
-| 9.5 | Crash reporter + telemetry pipeline | Core | Low | ⬜ |
-| 9.6 | Auto-update check/download/installer integration | Core + Installer | Low | ⬜ |
-
-**Release 9 exit criteria:** Notifications, progress, quick input, secret storage functional.
-
----
-
-## Phase 10 — Polish & Release Packaging (Release 10)
-
-**Goal:** Compilable, distributable dev-stage app.
-
-| # | Task | Area | Priority | Done? |
-|---|------|------|----------|-------|
-| 10.1 | Welcome page | UI Frontend | Low | ⬜ |
-| 10.2 | Zen mode / center layout | UI Frontend | Low | ⬜ |
-| 10.3 | Final `product.json` values (version, commit, URLs) | Build | Medium | ⬜ |
-| 10.4 | `package_release.ps1` → portable ZIP | Build | Medium | ⬜ |
-| 10.5 | `build_installer.ps1` → Inno Setup 6 `.exe` installer | Build | Medium | ⬜ |
-| 10.6 | End-to-end test: launch `vrutti_app.exe`, open folder, edit file, open terminal, install extension, close cleanly | QA | Critical | ⬜ |
-
-**Release 10 exit criteria:** Portable ZIP and installer build successfully; app launches and completes core workflow without crashes.
+| # | Task | State |
+|---|------|-------|
+| 3.1 | The terminal shuts down without a deadlock. | done |
+| 3.2 | The sessions that are closed are taken out of their table. | partly: the eight dead services of `src/core/plugins/` are still there |
+| 3.3 | The shutdown of the debug adapters waits with a condition variable and not with a sleep. | not done: the service is dead, the host has the client |
+| 3.4 | Every call of the page is answered. | partly: the thirty calls of the protocol that are carried to the page are answered as if they had succeeded |
+| 3.5 | The life of an extension is decided in one place, in the core. | done |
+| 3.6 | The handlers of the components keep their `this`. | done |
+| 3.7 | Every path is resolved from the place of the program. | done |
 
 ---
 
-## Release Summary (10 Releases)
+## Phase 4 — the services of the backend
 
-| Release | Focus | Key Deliverable |
-|---------|-------|-----------------|
-| 1 | Foundation & Build Hygiene | Compiling C++ core + frontend; JSON lib; fixed settings/IPC/plugin races |
-| 2 | Security Hardening | No RCE/XSS; per-instance pipes; no orphan processes |
-| 3 | Stability & Correctness | No deadlocks; no promise leaks; no session memory leaks |
-| 4 | Backend Service Completeness | Real PTY, DAP, LSP, FS content, extension lifecycle |
-| 5 | Extension Host & Protocol Parity | Full JSON-RPC router; ExtHost stable; duplicate DAP removed |
-| 6 | Frontend Shell & Editor | Real editor sync; split editors; save-as; search; problems |
-| 7 | Extension UI & Views | Extension marketplace sidebar; contributions registered |
-| 8 | Advanced Editor Features | Minimap, breadcrumbs, diff editor, find/replace, terminal tabs |
-| 9 | Platform Services | Secrets, notifications, progress, quick input, telemetry |
-| 10 | Polish & Release Packaging | Welcome page, zen mode, ZIP + installer, E2E test pass |
+**Goal:** the services do the real work instead of holding a shape.
 
----
-
-## Extension to 10–20 Releases (Optional Scope)
-
-If additional releases are desired beyond the core 10, split large phases further:
-
-- **Release 11:** Remote development (SSH/WSL/tunnel)
-- **Release 12:** User data sync / profiles
-- **Release 13:** Notebook editor
-- **Release 14:** Merge editor
-- **Release 15:** Source control timeline
-- **Release 16:** Markdown previewer
-- **Release 17:** Custom editors / webview extensions
-- **Release 18:** Accessibility (screen reader, ARIA, high contrast)
-- **Release 19:** Sandboxed extension iframe hardening + CSP
-- **Release 20:** Final QA, performance tuning, release candidate
+| # | Task | State |
+|---|------|-------|
+| 4.1 | A real terminal: a console of windows behind the pipe of the core, a pseudo-terminal on the other systems. | done, in `core/terminal` |
+| 4.2 | A real client of the debug adapters. | not done: the host has `dap-client.js`, the duplicate of the core is still there |
+| 4.3 | The completion and the hover reach the extensions. | not done |
+| 4.4 | The diagnostics carry every field of a marker. | not done |
+| 4.5 | The folders of the workspace may be added and taken away. | done, in `core/workspace` |
+| 4.6 | The file system returns the real content, and it watches the folders. | done, in `core/fs` |
+| 4.7 | The life of an extension: install, uninstall, enable, disable, wake up. | done, in `core/extensions` |
+| 4.8 | The changes of a document reach the host with the delta. | done, in `core/editor` |
 
 ---
 
-## Backend-to-Frontend Dependency Rule
+## Phase 5 — the host of the extensions and the parity of the protocol
 
-Every release must follow this order within the phase:
-1. **Core C++ plugin** (implement the real service, not stub)
-2. **IPC protocol** (add JSON-RPC methods to `VSCodeProtocol` + `ipc.js`)
-3. **Extension Host** (Node side, if applicable)
-4. **Frontend Lit component** (consume IPC, render UI)
-5. **Tests** (unit test C++ plugin; e2e test the flow)
+**Goal:** the host is stable and the router answers the shapes.
 
-No frontend task is started until its backend plugin and IPC method exist.
+| # | Task | State |
+|---|------|-------|
+| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 100 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
+| 5.2 | The bridge of the host resolves every promise when the peer goes away. | done |
+| 5.3 | The header of the debug adapters allows any spacing. | **open** |
+| 5.4 | The duplicate of the debug adapters in the core is removed. | **open** |
+| 5.5 | The client of the language server reaches the features of the language. | **open** |
+| 5.6 | The engine of the grammars colours the editor. | **open**: the engine is there, nothing calls it |
+| 5.7 | The themes are resolved. | done, and natively: `core/theme` |
+
+---
+
+## Phase 6 — the shell of the page and the editor
+
+**Goal:** the page is a real editor, wired to the core.
+
+| # | Task | State |
+|---|------|-------|
+| 6.1 | The text of the editor and the piece table of the core are the same text. | done |
+| 6.2 | The editor groups can be dragged apart. | **open**: the layout is one editor and one panel |
+| 6.3 | The dialog of "save as" exists. | **open** |
+| 6.4 | The search and the replace are backed by the plugin of the search. | done |
+| 6.5 | The panel of the problems shows the diagnostics. | the component is there; the diagnostics of the extensions are not (shape H9) |
+| 6.6 | The settings are read and written through the core. | done |
+| 6.7 | The items of the status bar live. | done |
+| 6.8 | The quick pick and the palette of the commands. | done |
+
+---
+
+## Phase 7 — the interface and the views of the extensions
+
+**Goal:** an extension may bring its own views, its own commands and its own menus.
+
+| # | Task | State |
+|---|------|-------|
+| 7.1 | The sidebar of the extensions: the list, the install from the registry, the removal, the switch on and off. | done |
+| 7.2 | The contributions of an extension reach the registry of the page. | partly: the views, the activity bar and the status bar |
+| 7.3 | The page of the details of an extension. | done |
+| 7.4 | The source control asks git, and only git. | done |
+| 7.5 | The panel of the output and the console of the debug. | done |
+
+---
+
+## Phase 8 — the editor of a full editor
+
+| # | Task | State |
+|---|------|-------|
+| 8.1 | The minimap. | done |
+| 8.2 | The breadcrumbs. | partly: the bar is there, the symbols are not |
+| 8.3 | The diff editor is wired to a diff service. | **open** |
+| 8.4 | The widget of find and replace inside the editor. | **open** |
+| 8.5 | The cursors and the selections. | **open** |
+| 8.6 | The tabs of the terminal and several terminals. | **open** |
+
+---
+
+## Phase 9 — the services of the platform
+
+| # | Task | State |
+|---|------|-------|
+| 9.1 | The secret storage for the tokens of the extensions. | **open**: the folder is there, the work is not |
+| 9.2 | The notifications. | **open**: the folder is there, nothing of the page listens |
+| 9.3 | The progress of the long tasks. | **open** |
+| 9.4 | The quick input: the quick pick and the box in which something is written. | done |
+| 9.5 | The crash reporter and the telemetry. | **open**: the folder is there, the work is not |
+| 9.6 | The update of the editor. | **open**: the folder is there, the work is not |
+
+---
+
+## Phase 10 — the polish and the package
+
+| # | Task | State |
+|---|------|-------|
+| 10.1 | The page of welcome. | **open** |
+| 10.2 | The zen mode. | **open** |
+| 10.3 | The `product.json` holds the version, the commit and the addresses. | done |
+| 10.4 | The portable archive: `package_release.ps1`. | done |
+| 10.5 | The installer: `build_installer.ps1`, Inno Setup 6. The release `0.0.4` was built with it. | done |
+| 10.6 | The test from the end to the end: the editor starts, a folder is open, a file is edited, the terminal opens, an extension is installed and runs. | done: `ExtensionInstallE2ETest`, `scripts/test_exthost_activation.js`, `scripts/test_exthost_quick_pick.js` |
+
+---
+
+## After the tenth release
+
+The order that is worth more than the rest, and why:
+
+1. **The shapes of the protocol** (H8 to H17). They are what an extension touches first, and the number of the contract is the measure of the whole project.
+2. **The code of an extension in the page** (2.4). It is the last hole of the security.
+3. **The answer of the calls that are carried to the page** (3.4). The host is told that the call succeeded when the page did not do it.
+4. **The paths of the workspace** (P4 of the plan of the backend). A path of the workspace may still walk out of it.
+5. **The page has no suite of its own.** The parts that are seen and not measured.
+
+And the ones that are not urgent but are owed: the duplicate of the debug adapters, `src/core/webview/WebViewPanelService.cpp`, the release `0.0.4` with the backend of this round.
