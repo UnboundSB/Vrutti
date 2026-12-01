@@ -1,6 +1,7 @@
 #include "ExtensionService.h"
 #include "ExtensionNls.h"
 #include "../utils/Json.h"
+#include "../utils/Paths.h"
 #include "../utils/ZipArchive.h"
 
 #include <algorithm>
@@ -430,7 +431,10 @@ fs::path ExtensionService::userExtensionsDirectory() {
 fs::path ExtensionService::builtinExtensionsDirectory() {
     const char* override = std::getenv("VRUTTI_BUILTIN_EXTENSIONS_DIR");
     if (override && *override) return fs::path(override);
-    return fs::current_path() / "extensions";
+    // The folder of the program and not the working folder: the editor is
+    // started from any place, and the folder that holds the extensions that
+    // ship with it does not move when the user does.
+    return vrutti::core::utils::appBasePath() / "extensions";
 }
 
 fs::path ExtensionService::metadataFile() {
