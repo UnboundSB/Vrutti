@@ -19,6 +19,7 @@ The renderer components.
 - **vrutti-output-view.ts**: The `VruttiOutputView` module.
 - **vrutti-panel.ts**: The `VruttiPanel` module.
 - **vrutti-problems-view.ts**: The `VruttiProblemsView` module.
+- **vrutti-quick-input.ts**: The `VruttiQuickInput` module.
 - **vrutti-quick-pick.ts**: The `VruttiQuickPick` module.
 - **vrutti-search.ts**: The `VruttiSearch` module.
 - **vrutti-settings.ts**: The `VruttiSettings` module.
@@ -98,6 +99,9 @@ The renderer components.
 - **VruttiPanel.render()**
 - **VruttiProblemsView.disconnectedCallback()**
 - **VruttiProblemsView.render()**
+- **VruttiQuickInput.connectedCallback()**
+- **VruttiQuickInput.disconnectedCallback()**
+- **VruttiQuickInput.render()**
 - **VruttiQuickPick.connectedCallback()**
 - **VruttiQuickPick.disconnectedCallback()**
 - **VruttiQuickPick.render()**
