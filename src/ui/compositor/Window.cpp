@@ -1,4 +1,5 @@
 #include "Window.h"
+#include "../../core/fs/PathPolicy.h"
 #include "../../core/ipc/BridgeProtocol.h"
 #include "../../core/utils/Base64.h"
 #include "../../core/utils/ProcessRunner.h"
@@ -34,6 +35,22 @@ namespace {
     using vrutti::core::ipc::isSaneMethodName;
     using vrutti::core::ipc::parseBridgeArguments;
     using vrutti::core::ipc::parseBridgeMessage;
+
+    // The paths that the page gives are not trusted.
+    //
+    // The page is not a trusted caller: it draws what an extension says, and
+    // the code of an extension may run in it. Every path that comes from the
+    // page is therefore resolved inside a root that the editor owns before
+    // it is used. A path that is outside every root is refused, and the
+    // refusal says nothing: the answer of a refused path is the same as the
+    // answer of a path that is not there.
+    std::filesystem::path pagePathForRead(const std::string& path) {
+        return vrutti::core::fs::PathPolicy::resolveForRead(path);
+    }
+
+    std::filesystem::path pagePathForWrite(const std::string& path) {
+        return vrutti::core::fs::PathPolicy::resolveForWrite(path);
+    }
 
     int fuzzyMatch(const std::string& lowerPattern, const std::string& str) {
         if (lowerPattern.empty()) return 1;
@@ -1248,11 +1265,14 @@ namespace vrutti::ui {
         w->bind("vruttiReadDirectory", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
-            if (!path.empty()) {
+            // The folder has to be one that the page may reach: the folder
+            // that is open, or a folder below it.
+            const std::filesystem::path allowed = pagePathForRead(path);
+            if (!allowed.empty()) {
                 std::string json = "[";
                 bool first = true;
                 try {
-                    for (const auto& entry : std::filesystem::directory_iterator(path)) {
+                    for (const auto& entry : std::filesystem::directory_iterator(allowed)) {
                         if (!first) json += ",";
                         json += "{";
                         json += "\"name\":" + vrutti::core::utils::JsonSerializer::escapeString(entry.path().filename().string()) + ",";
@@ -1277,9 +1297,12 @@ namespace vrutti::ui {
         w->bind("vruttiCreateFile", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
-            if (!path.empty()) {
+            // The file has to be one that the page may write: the file has
+            // to be inside the folder that is open.
+            const std::filesystem::path allowed = pagePathForWrite(path);
+            if (!allowed.empty()) {
                 try {
-                    std::ofstream f(path);
+                    std::ofstream f(allowed);
                     f.close();
                     return "{\"success\":true}";
                 } catch (const std::exception& e) {
@@ -1297,9 +1320,13 @@ namespace vrutti::ui {
             // otherwise take a whole tree with it.
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
             const bool recursive = vrutti::core::ipc::bridgeBoolAt(parsedReq, 1, false);
-            if (!path.empty()) {
+            // The thing that is taken away has to be inside the folder that
+            // is open. The folder itself is not inside of itself, so it can
+            // never be taken away by the page.
+            const std::filesystem::path allowed = pagePathForWrite(path);
+            if (!allowed.empty()) {
                 try {
-                    std::filesystem::path target(path);
+                    std::filesystem::path target(allowed);
                     // The root of a drive and the home folder are never
                     // removed: a mistake in the page would take the whole
                     // disk with it.
@@ -1346,9 +1373,14 @@ namespace vrutti::ui {
             auto parsedReq = parseBridgeArguments(req);
             const std::string oldPath = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
             const std::string newPath = vrutti::core::ipc::bridgeStringAt(parsedReq, 1);
-            if (!oldPath.empty() && !newPath.empty()) {
+            // Both names have to be inside the folder that is open: a
+            // rename that walks out of it would move a file of the user to
+            // a place that the page chose.
+            const std::filesystem::path allowedOld = pagePathForWrite(oldPath);
+            const std::filesystem::path allowedNew = pagePathForWrite(newPath);
+            if (!allowedOld.empty() && !allowedNew.empty()) {
                 try {
-                    std::filesystem::rename(oldPath, newPath);
+                    std::filesystem::rename(allowedOld, allowedNew);
                     return "{\"success\":true}";
                 } catch (const std::exception& e) {
                     std::cerr << "[UI] Failed to rename file: " << e.what() << std::endl;
@@ -1360,9 +1392,10 @@ namespace vrutti::ui {
         w->bind("vruttiCreateFolder", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
-            if (!path.empty()) {
+            const std::filesystem::path allowed = pagePathForWrite(path);
+            if (!allowed.empty()) {
                 try {
-                    std::filesystem::create_directories(path);
+                    std::filesystem::create_directories(allowed);
                     return "{\"success\":true}";
                 } catch (const std::exception& e) {
                     std::cerr << "[UI] Failed to create folder: " << e.what() << std::endl;
@@ -1401,6 +1434,12 @@ namespace vrutti::ui {
 #endif
             // JSON stringify the result
             std::string json = "{\"path\":" + vrutti::core::utils::JsonSerializer::escapeString(result) + "}";
+            // The folder that the user has picked is remembered by the core.
+            // It is the only folder that the page may name as the folder of
+            // the editor afterwards.
+            if (!result.empty()) {
+                vrutti::core::fs::PathPolicy::rememberChosenFolder(std::filesystem::path(result));
+            }
             return json;
         });
 
@@ -1408,9 +1447,18 @@ namespace vrutti::ui {
         w->bind("vruttiReadFile", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
-            if (!path.empty()) {
+            // The file has to be one that the page may reach, and it has to
+            // be a file that is not too big: the page cannot make the core
+            // take a piece of the memory of the machine.
+            const std::filesystem::path allowed = pagePathForRead(path);
+            if (!allowed.empty()) {
                 try {
-                    std::ifstream f(path, std::ios::binary);
+                    std::error_code ec;
+                    const auto size = std::filesystem::file_size(allowed, ec);
+                    if (ec || size > vrutti::core::fs::PathPolicy::kMaxPageFileBytes) {
+                        return "\"\"";
+                    }
+                    std::ifstream f(allowed, std::ios::binary);
                     if (f.is_open()) {
                         std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
                         return vrutti::core::utils::JsonSerializer::escapeString(content);
@@ -1426,9 +1474,14 @@ namespace vrutti::ui {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
             const std::string content = vrutti::core::ipc::bridgeStringAt(parsedReq, 1);
-            if (!path.empty()) {
+            // The file has to be one that the page may write, and the text
+            // has to have a size: the page cannot make the core take a piece
+            // of the memory of the machine.
+            const std::filesystem::path allowed = pagePathForWrite(path);
+            if (!allowed.empty() &&
+                content.size() <= vrutti::core::fs::PathPolicy::kMaxPageFileBytes) {
                 try {
-                    std::ofstream f(path, std::ios::binary);
+                    std::ofstream f(allowed, std::ios::binary);
                     f << content;
                     f.close();
                     return "{\"success\":true}";
@@ -1468,6 +1521,13 @@ namespace vrutti::ui {
             }
 #endif
             std::string json = "{\"success\":true,\"path\":" + vrutti::core::utils::JsonSerializer::escapeString(result) + "}";
+            // The file that the user has picked is remembered by the core.
+            // It is the only file outside of the folder that is open that
+            // the page may read and write, because the editor has to be
+            // able to save it.
+            if (!result.empty()) {
+                vrutti::core::fs::PathPolicy::rememberUserFile(std::filesystem::path(result));
+            }
             return json;
         });
 
@@ -1513,9 +1573,19 @@ namespace vrutti::ui {
         // the rest all work in the place that the user has chosen. A name
         // that is not a folder that is there is refused, and the folder that
         // was open stays open.
+        //
+        // The page may only name the folder that the user has picked in a
+        // dialog of the system. The page does not choose where the editor
+        // works: a page that could name any folder would make every folder
+        // of the disk a root that it may read and write.
         w->bind("vruttiSetWorkspaceFolder", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             const std::string path = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
+            if (!vrutti::core::fs::PathPolicy::mayOpenFolder(std::filesystem::path(path))) {
+                std::cerr << "[UI] The folder was not opened: the user did not pick it"
+                          << std::endl;
+                return "{\"ok\":false}";
+            }
             const bool taken =
                 vrutti::core::workspace::WorkspaceState::getInstance().setFolder(path);
             return taken ? "{\"ok\":true}" : "{\"ok\":false}";
@@ -1532,9 +1602,12 @@ namespace vrutti::ui {
                 auto pathNode = parsedReq->arrayElements[0];
                 if (pathNode && pathNode->type == vrutti::core::utils::JsonNode::Type::String) {
                     std::string path(pathNode->stringValue);
-                    if (!path.empty()) {
+                    // The path has to be one that the page may reach: the
+                    // page may not learn what is on the disk by asking.
+                    const std::filesystem::path allowed = pagePathForRead(path);
+                    if (!allowed.empty()) {
                         std::error_code ec;
-                        exists = std::filesystem::exists(path, ec) && !ec;
+                        exists = std::filesystem::exists(allowed, ec) && !ec;
                     }
                 }
             }
@@ -1584,6 +1657,16 @@ namespace vrutti::ui {
                 return answer;
             }
 
+            // The folder has to be one that the page may reach: the source
+            // control works in the folder that is open and not in a folder
+            // that the page names.
+            const std::filesystem::path allowedCwd = pagePathForRead(cwd);
+            if (allowedCwd.empty()) {
+                answer = "{\"stdout\":\"the source control has no folder to work in\","
+                         "\"exitCode\":-1}";
+                return answer;
+            }
+
             const auto parts = vrutti::core::utils::splitCommandLine(command);
             if (parts.empty()) {
                 answer = "{\"stdout\":\"the question of the source control is empty\","
@@ -1607,7 +1690,7 @@ namespace vrutti::ui {
 
             const std::vector<std::string> arguments(parts.begin() + 1, parts.end());
             const auto result = vrutti::core::utils::runProcess(
-                parts.front(), arguments, 4ull * 1024 * 1024, 120000, cwd);
+                parts.front(), arguments, 4ull * 1024 * 1024, 120000, allowedCwd.string());
 
             std::string text = result.started ? result.output : result.error;
             if (result.truncated) text += "\n[the answer was too long and was cut short]";
@@ -1633,7 +1716,17 @@ namespace vrutti::ui {
                 auto pathNode = parsedReq->arrayElements[0];
                 if (pathNode && pathNode->type == vrutti::core::utils::JsonNode::Type::String) {
                     std::string path(pathNode->stringValue);
-                    
+
+                    // The file that is run has to be one that the page may
+                    // reach. The page may run the file that the user has
+                    // opened, and nothing else.
+                    const std::filesystem::path allowed = pagePathForRead(path);
+                    if (allowed.empty()) {
+                        return "{\"error\":\"the file is outside of the folder that is open\","
+                               "\"stdout\":\"\",\"exitCode\":-1}";
+                    }
+                    path = allowed.string();
+
                     std::filesystem::path fsPath(path);
                     std::string ext = fsPath.extension().string();
                     std::string dir = fsPath.parent_path().string();
@@ -1727,19 +1820,38 @@ namespace vrutti::ui {
                 int searchId = 0;
                 
                 std::string argsJsonString = "";
+                bool directoryAllowed = false;
                 if (argsNode && argsNode->type == vrutti::core::utils::JsonNode::Type::Object) {
-                    argsJsonString = vrutti::core::utils::JsonSerializer::stringify(argsNode, 0, false);
                     auto searchIdNode = argsNode->get("searchId");
                     if (searchIdNode && searchIdNode->type == vrutti::core::utils::JsonNode::Type::Number) {
                         searchId = (int)searchIdNode->numberValue;
                     }
+
+                    // The folder that is searched has to be one that the
+                    // page may reach. The page does not choose where the
+                    // search looks.
+                    auto directoryNode = argsNode->get("directory");
+                    std::string directory;
+                    if (directoryNode && directoryNode->type == vrutti::core::utils::JsonNode::Type::String) {
+                        directory = std::string(directoryNode->stringValue);
+                    }
+                    const std::filesystem::path allowed = pagePathForRead(directory);
+                    if (!allowed.empty()) {
+                        directoryAllowed = true;
+                        for (auto& property : argsNode->objectProperties) {
+                            if (property.first == "directory") {
+                                property.second = vrutti::core::utils::makeJsonString(allowed.string());
+                            }
+                        }
+                    }
+                    argsJsonString = vrutti::core::utils::JsonSerializer::stringify(argsNode, 0, false);
                 }
 
                 auto t_start = std::chrono::high_resolution_clock::now();
 
-                startWorker([this, w, argsJsonString, searchId, t_start]() {
+                startWorker([this, w, argsJsonString, searchId, t_start, directoryAllowed]() {
                     std::string resultJson = "{\"files\":[],\"folders\":[],\"words\":[]}";
-                    if (m_searchPlugin) {
+                    if (m_searchPlugin && directoryAllowed) {
                         resultJson = m_searchPlugin->executeCommand("search", argsJsonString);
                     }
                     
