@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { icon_error, icon_warning } from './codicons';
 import { registry, StatusBarContribution } from '../core/Registry';
+import { sanitizeSvg } from '../core/safe-svg';
 
 import { globalHoverStyle } from '../shared-styles';
 
@@ -199,7 +200,7 @@ export class VruttiStatusBar extends LitElement {
 
     return html`
       <div class="item" title="${item.tooltip || ''}">
-        ${icon ? unsafeSVG(icon) : ''}
+        ${icon ? unsafeSVG(sanitizeSvg(icon)) : ''}
         ${content ? html`<span>${content}</span>` : ''}
       </div>
     `;
