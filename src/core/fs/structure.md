@@ -10,6 +10,8 @@ File system services: watching, reading and writing files.
 - **Glob.h**: Header for the Glob component.
 - **Path.cpp**: Implementation of the Path component.
 - **Path.h**: Header for the Path component.
+- **PathPolicy.cpp**: Implementation of the PathPolicy component.
+- **PathPolicy.h**: PathPolicy -- the paths that the page may reach.
 - **Stream.h**: Header for the Stream component.
 - **TODO.md**: Open questions and planned work for this folder.
 - **URI.cpp**: Implementation of the URI component.
@@ -37,6 +39,14 @@ File system services: watching, reading and writing files.
 - **std::string Path::resolve(const std::string&, const std::string&)**
 - **std::string Path::normalize(const std::string&)**
 - **bool Path::isAbsolute(const std::string&)**
+- **std::vector<std::filesystem::path> PathPolicy::readRoots()**
+- **std::vector<std::filesystem::path> PathPolicy::writeRoots()**
+- **std::filesystem::path PathPolicy::resolveForRead(const std::string&)**
+- **std::filesystem::path PathPolicy::resolveForWrite(const std::string&)**
+- **PathPolicy::rememberUserFile(const std::filesystem::path&)**
+- **PathPolicy::rememberChosenFolder(const std::filesystem::path&)**
+- **bool PathPolicy::mayOpenFolder(const std::filesystem::path&)**
+- **PathPolicy::reset()**
 - **IReadableStream::~IReadableStream()**
 - **vrutti::core::events::Event<StreamChunk>& IReadableStream::onData()**
 - **vrutti::core::events::Event<std::string>& IReadableStream::onError()**
