@@ -29,6 +29,9 @@ const PAGE_ROOT = path.join(REPO_ROOT, 'src', 'ui', 'frontend', 'src');
 const { sanitizeSvg, isSafeSvgValue } = require(
     path.join(PAGE_ROOT, 'core', 'safe-svg.ts')
 );
+const { sanitizeCss } = require(
+    path.join(PAGE_ROOT, 'core', 'safe-css.ts')
+);
 
 let failures = 0;
 let checks = 0;
@@ -123,6 +126,42 @@ console.log('-- the cleaning of a picture');
     check(!isSafeSvgValue('fill', 'data:text/html,<script>'), 'a name that carries a page is not safe');
 }
 
+// --- the cleaning of a style --------------------------------------------------
+console.log('\n-- the cleaning of a style');
+{
+    // A style that is a style is kept.
+    const plain = sanitizeCss('.vrutti-app { color: red; }');
+    check(plain.includes('.vrutti-app') && plain.includes('color: red'),
+          'a style that is a style is kept');
+
+    // A picture that is asked for from the outside is thrown away.
+    const outward = sanitizeCss('.x { background: url(https://evil.example/x.png); }');
+    check(!outward.includes('evil.example'), 'a picture from the outside is thrown away');
+
+    // A picture that is inside the page itself is kept.
+    check(sanitizeCss('.x { background: url(data:image/png;base64,AAA); }').includes('data:image/png'),
+          'a picture that is inside the page is kept');
+
+    // An import is thrown away.
+    const imported = sanitizeCss('@import url(https://evil.example/x.css); .x { color: red; }');
+    check(!imported.includes('@import'), 'an import is thrown away');
+    check(imported.includes('color: red'), 'the rules beside an import are kept');
+
+    // A program that is written in a name is thrown away.
+    check(!sanitizeCss('.x { width: expression(alert(1)); }').includes('expression'),
+          'a program in a name is thrown away');
+    check(!sanitizeCss('.x { behavior: url(x.htc); }').includes('behavior'),
+          'a behaviour of an old program is thrown away');
+
+    // A name that hides behind an escape is read out before it is judged.
+    const hidden = sanitizeCss('.x { background: u\\72l(https://evil.example/x.png); }');
+    check(!hidden.includes('evil.example'), 'a name that hides behind an escape is thrown away');
+
+    // A style that is not a style is not drawn.
+    check(sanitizeCss('') === '', 'nothing is not a style');
+    check(sanitizeCss(null) === '', 'nothing at all is not a style');
+}
+
 // --- the rules of the page -----------------------------------------------------
 console.log('\n-- the rules of the page');
 {
@@ -166,6 +205,13 @@ console.log('\n-- the rules of the page');
     const main = fs.readFileSync(path.join(PAGE_ROOT, 'main.ts'), 'utf8');
     check(!main.includes('d:/vrutti'), 'no place of one machine is written into the page');
     check(!main.includes('escape(atob('), 'the payload of the core is read with the reader of the text');
+
+    // The style of an extension is cleaned before it is drawn.
+    check(main.includes('sanitizeCss('), 'the style of an extension is cleaned before it is drawn');
+
+    // No text of an extension is drawn as it is.
+    const console_ = fs.readFileSync(path.join(PAGE_ROOT, 'components', 'vrutti-debug-console.ts'), 'utf8');
+    check(!console_.includes('.innerHTML='), 'no text of an extension is drawn as it is');
 }
 
 console.log('');
