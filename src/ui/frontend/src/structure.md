@@ -4,7 +4,6 @@
 The renderer sources: the workbench components, the services and the entry point.
 
 ## Files
-- **dom-bridge.ts**: dom-bridge.ts
 - **globalHover.ts**: TypeScript module: globalHover.
 - **main.ts**: The `VruttiApp` module.
 - **shared-styles.ts**: TypeScript module: shared styles.
@@ -12,7 +11,6 @@ The renderer sources: the workbench components, the services and the entry point
 - **TODO.md**: Open questions and planned work for this folder.
 
 ## Public Methods
-- **installDomBridge()**
 - **VruttiApp.disconnectedCallback()**
 - **VruttiApp.render()**
 - **globalHoverStyle()**
