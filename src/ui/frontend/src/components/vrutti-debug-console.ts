@@ -133,19 +133,33 @@ export class VruttiDebugConsole extends LitElement {
     this.logs = [];
   };
 
+  // The words of a line of the console, with the colours of the words.
+  //
+  // The text comes from an extension, so it is never drawn as it is: it
+  // is put into the page as words, and the page escapes the words
+  // itself. A word that says "true" or a word that says "<script>" is a
+  // word and nothing else.
   private syntaxHighlight(text: string) {
-    // Basic formatting for keywords, strings, numbers
-    let htmlStr = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-      
-    // Very naive regex highlighting just for wow factor
-    htmlStr = htmlStr.replace(/('[^']*'|"[^"]*")/g, '<span class="string">$1</span>');
-    htmlStr = htmlStr.replace(/\b(\d+)\b/g, '<span class="number">$1</span>');
-    htmlStr = htmlStr.replace(/\b(true|false|null|undefined)\b/g, '<span class="keyword">$1</span>');
-    
-    return htmlStr;
+    const parts: unknown[] = [];
+    const pattern = /('[^']*'|"[^"]*")|\b(\d+)\b|\b(true|false|null|undefined)\b/g;
+    let last = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > last) parts.push(text.slice(last, match.index));
+      const word = match[0];
+      if (match[1]) {
+        parts.push(html`<span class="string">${word}</span>`);
+      } else if (match[2]) {
+        parts.push(html`<span class="number">${word}</span>`);
+      } else {
+        parts.push(html`<span class="keyword">${word}</span>`);
+      }
+      last = match.index + word.length;
+    }
+    if (last < text.length) parts.push(text.slice(last));
+
+    return parts;
   }
 
   static styles = css`
@@ -353,7 +367,7 @@ export class VruttiDebugConsole extends LitElement {
         <div class="virtual-scroll-content" style="transform: translateY(${offsetY}px);">
           ${visibleLogs.map(log => html`
             <div class="debug-line ${log.type}">
-              <div style="flex:1" .innerHTML=${this.syntaxHighlight(log.text)}></div>
+              <div style="flex:1">${this.syntaxHighlight(log.text)}</div>
             </div>
           `)}
         </div>
