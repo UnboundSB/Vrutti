@@ -6,6 +6,7 @@ Build, generation and test scripts used by the development workflow.
 ## Files
 - **audit_exthost_handlers.py**: Python script: audit exthost handlers.
 - **build_exthost.js**: Builds the Vrutti Extension Host bundle.
+- **count_checks.js**: Counts the checks of every suite, one by one, from the output of ctest -V.
 - **generate_error_codes.py**: Python script: generate error codes.
 - **generate_exthost_fallbacks.py**: Python script: generate exthost fallbacks.
 - **generate_proxy_ids.py**: Python script: generate proxy ids.
@@ -14,6 +15,7 @@ Build, generation and test scripts used by the development workflow.
 - **test_exthost_handshake.js**: Integration test for the Vrutti <-> VS Code Extension Host handshake.
 - **test_exthost_quick_pick.js**: End-to-end test for the pickers of the extensions.
 - **test_json.cpp**: Round-trip tests for the JSON layer.
+- **test_page_safety.js**: The safety of the page of the editor.
 - **TODO.md**: Open questions and planned work for this folder.
 
 ## Public Methods
