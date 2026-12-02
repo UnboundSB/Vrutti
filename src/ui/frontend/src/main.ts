@@ -17,6 +17,7 @@ import { notifyInPage } from './core/dialogs';
 import { registerCoreContributions } from './core/core-contributions';
 
 import { globalHoverStyle } from './shared-styles';
+import { sanitizeCss } from './core/safe-css';
 
 @customElement('vrutti-app')
 export class VruttiApp extends LitElement {
@@ -104,6 +105,12 @@ export class VruttiApp extends LitElement {
     // leak them into the next theme.
     const injectedStyles = new Map<string, HTMLStyleElement[]>();
 
+    // The style of an extension is cleaned before it is drawn.
+    //
+    // A style may reach out of the page: a picture that is asked for by
+    // name makes the page ask the network for it, and the answer may carry
+    // away what is in the page. The style is therefore cleaned first, and
+    // only the style that may stay is put into the page.
     const applyInjections = (owner: string, injections: any[]) => {
         const previous = injectedStyles.get(owner);
         if (previous) {
@@ -116,8 +123,10 @@ export class VruttiApp extends LitElement {
         for (const inj of injections) {
             if (!inj) continue;
             if (inj.type === 'css') {
+                const css = sanitizeCss(String(inj.content || ''));
+                if (!css.trim()) continue;
                 const style = document.createElement('style');
-                style.textContent = inj.content || '';
+                style.textContent = css;
                 document.head.appendChild(style);
                 created.push(style);
             } else if (inj.type === 'js') {
