@@ -8,6 +8,7 @@ The heart of the page: the registry of what is there, the contributions of
 - **core-contributions.ts**: TypeScript module: core contributions.
 - **dialogs.ts**: The questions and the news of the editor.
 - **Registry.ts**: TypeScript module: Registry.
+- **safe-svg.ts**: safe-svg -- the cleaning of a picture that comes from outside.
 - **TODO.md**: Open questions and planned work for this folder.
 
 ## Public Methods
@@ -33,3 +34,5 @@ The heart of the page: the registry of what is there, the contributions of
 - **QuickPickProvider** (exported type)
 - **EditorProvider** (exported type)
 - **registry()**
+- **isSafeSvgValue()**
+- **sanitizeSvg()**
