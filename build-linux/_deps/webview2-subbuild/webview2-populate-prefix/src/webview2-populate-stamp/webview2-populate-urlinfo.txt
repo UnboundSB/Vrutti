@@ -1,3 +1,0 @@
-repository='external project URL'
-module='https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2592.51'
-tag=''
