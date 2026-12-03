@@ -322,10 +322,18 @@ export class VruttiTerminal extends LitElement {
   }
 
   // Sends keys to the shell.
+  //
+  // The keys are the text of the user, and the text may hold any letter of
+  // any alphabet. `btoa` alone throws on a letter above U+00FF, so the text
+  // is written into bytes of UTF-8 first, and the bytes are what is carried
+  // as base64. The core writes the bytes into the shell as they are.
   private sendInput(data: string) {
     if ((window as any).vruttiTerminalInput) {
       try {
-        (window as any).vruttiTerminalInput(this.terminalId, btoa(data));
+        const bytes = new TextEncoder().encode(data);
+        let binary = '';
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        (window as any).vruttiTerminalInput(this.terminalId, btoa(binary));
       } catch (e) {
         console.error('Failed to send terminal input', e);
       }
