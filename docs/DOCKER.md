@@ -1,3 +1,9 @@
+---
+layout: doc
+title: Docker
+description: The whole editor, built and run inside a container.
+---
+
 # Running Vrutti IDE in a container
 
 The whole editor can be built and run inside Docker: the page of the editor,
