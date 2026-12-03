@@ -240,10 +240,12 @@ is in `docs/BACKEND_HARDENING.md`; the proof is
   commands, the configuration and the state of the terminal to the page, and
   tells the host that the call succeeded whatever the page does with it. The
   commands of the extensions are the clearest case.
-- **The code of an extension is put into the document of the page.** The
-  style and the code of an extension go in with `innerHTML`. They have to go
-  into a frame with `sandbox`, and the two have to talk through a message
-  channel.
+- **The code of an extension no longer reaches the page.** The style is
+  cleaned before it is drawn, the code is refused outright, the view of an
+  extension runs in a frame with no origin of the page, and the paths that
+  come from the page are resolved inside the roots that the editor owns
+  (`PathPolicy`). What is left is the style: it goes into the document of
+  the page, cleaned.
 
 ### Later, not urgent
 
