@@ -1,3 +1,9 @@
+---
+layout: doc
+title: The component model
+description: The decision about the component model of the editor.
+---
+
 # Vrutti IDE — the decision about the component model
 
 **Status:** Architectural Decision Record (ADR)
