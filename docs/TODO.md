@@ -9,6 +9,9 @@ still open.
 ## Files
 | File | What it does | State |
 |------|--------------|-------|
+| `index.html` | The site of the editor, served by the pages of GitHub | Real |
+| `assets/` | The style and the small script of the site | Real |
+| `_layouts/` | The frame of the pages of the documents | Real |
 | `VERIFICATION.md` | The sweep of every part of the editor, and the proof of each | Real |
 | `HANDOFF.md` | What the next one has to do, and the traps to avoid | Real |
 | `BACKEND_HARDENING.md` | The plan that makes the core airtight, and the table of the proofs | Real |
@@ -50,5 +53,6 @@ still open.
 
 ## Related
 - `docs/images/TODO.md` — the artwork
+- `docs/assets/TODO.md` — the style and the script of the site
 - `scripts/TODO.md` — the generators that keep the documents in step
 - `src/core/ipc/TODO.md` — the protocol and the backlog of the shapes
