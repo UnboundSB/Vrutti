@@ -75,8 +75,9 @@ It says that of the 516 calls of the upstream protocol, 100 are answered and
       page is a separate command and the release can be made with a page of
       the last month.
 - [ ] **SCR3.** Make one command that runs everything: the 23 suites of the
-      core, the three tests of the host, and the four checks of the
-      generators.
+      core, the three tests of the host, the four checks of the generators,
+      the check of the shape of the site and the checks of the safety of the
+      page.
 - [x] **SCR4.** Check that no path is written down in the source. The page
       used to read a stylesheet from the disk of the reference editor, at
       `d:/vrutti/out/vs/workbench/workbench.desktop.main.css`; the path is
