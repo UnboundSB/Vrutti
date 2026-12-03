@@ -137,7 +137,7 @@
       <div class="stat"><b data-count="23">23</b><span>suites of the tests</span></div>
       <div class="stat"><b data-count="634">634</b><span>checks on windows, 636 on linux</span></div>
       <div class="stat"><b data-count="516">516</b><span>methods of the protocol</span></div>
-      <div class="stat"><b data-count="59">59</b><span>folders, each with a map</span></div>
+      <div class="stat"><b data-count="61">61</b><span>folders, each with a map</span></div>
       <div class="stat"><b data-count="56">56</b><span>bindings of the window</span></div>
       <div class="stat"><b data-count="21">21</b><span>methods the page may call</span></div>
     </div>
@@ -565,7 +565,7 @@
               <tr><td>an extension may read, write, create, delete and walk</td><td class="num">40</td></tr>
               <tr><td>an extension may open, change and save a document</td><td class="num">41</td></tr>
               <tr><td>an extension may ask the user a question, and get an answer</td><td class="num">38</td></tr>
-              <tr><td>the paths of the page stay inside the roots of the editor</td><td class="num">43</td></tr>
+              <tr><td>the paths of the page stay inside the roots of the editor</td><td class="num">43–45</td></tr>
               <tr><td>the terminal is a real shell, with the colours of the theme</td><td class="num">27</td></tr>
               <tr><td>an extension is installed safely, and then it really runs</td><td class="num">133</td></tr>
             </tbody>
@@ -745,7 +745,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
       <span class="eyebrow">The map</span>
       <h2>Every folder knows what it owes</h2>
       <p class="lede">
-        Fifty-nine folders, and in each of them a map of the files and a list of the work in
+        Sixty-one folders, and in each of them a map of the files and a list of the work in
         the order it has to be done. The maps are generated, never written by hand, so they
         cannot drift away from the code.
       </p>
@@ -754,7 +754,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
     <div class="grid-3">
       <article class="card reveal">
         <div class="kicker">the map of the files</div>
-        <h3><span class="num">59</span> structure.md</h3>
+        <h3><span class="num">61</span> structure.md</h3>
         <p>One per folder, written by <code>scripts/generate_structure_docs.py</code>. The check of the generator fails the build when one of them is stale.</p>
       </article>
       <article class="card reveal">
