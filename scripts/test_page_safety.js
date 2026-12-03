@@ -212,6 +212,13 @@ console.log('\n-- the rules of the page');
     // No text of an extension is drawn as it is.
     const console_ = fs.readFileSync(path.join(PAGE_ROOT, 'components', 'vrutti-debug-console.ts'), 'utf8');
     check(!console_.includes('.innerHTML='), 'no text of an extension is drawn as it is');
+
+    // The keys of the terminal are the text of the user, and the text may
+    // hold any letter of any alphabet. `btoa` alone throws on a letter above
+    // U+00FF, so the text is written into bytes of UTF-8 first.
+    const terminal = fs.readFileSync(path.join(PAGE_ROOT, 'components', 'vrutti-terminal.ts'), 'utf8');
+    check(!/\bbtoa\(\s*data\s*\)/.test(terminal), 'the keys of the terminal are not handed to btoa as they are');
+    check(terminal.includes('new TextEncoder().encode(data)'), 'the keys of the terminal are written into bytes of utf-8');
 }
 
 console.log('');
