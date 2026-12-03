@@ -30,6 +30,7 @@ runs them one by one.
 | `IpcFuzzTest.cpp` | The framing of the pipe survives broken frames |
 | `JsonFuzzTest.cpp` | The parser of the core survives anything |
 | `MainThreadDocumentsTest.cpp` | A document opens, changes and is saved |
+| `PathPolicyTest.cpp` | The paths that come from the page stay inside the roots that the editor owns |
 | `ProcessRunnerTest.cpp` | The programs are started without a shell |
 | `QuickInputTest.cpp` | An extension can ask the user a question, and the answer of the user comes back |
 | `ProtocolFallbackTest.cpp` | The safe answer of a call that is not implemented |
@@ -68,6 +69,12 @@ runs them one by one.
       big.
 - [x] **INT10.** The calls that are never answered are given up on at the
       deadline, and the table of the open calls is bounded.
+- [x] **INT11.** The paths that come from the page are proved by
+      `PathPolicyTest.cpp`: the folder that is open, the folder of the
+      extensions, the file that the user has opened, the link that points
+      outside of a root, the name that walks up with `..`, and the file that
+      is too big. The test also reads the source of the window and fails if
+      a binding of a path does not go through the policy.
 - [ ] **INT1.** Start the editor itself in a test and drive it. No test
       starts `vrutti_app.exe`; the window is only read as text.
 - [ ] **INT2.** Check the folder that is open on the page, and not only in
