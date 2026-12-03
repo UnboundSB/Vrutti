@@ -366,7 +366,9 @@ of the folder that is open, the suite of the choice of the theme, the suite
 of the words of the extensions, the suite of the views of the extensions,
 the suite of the pickers of the extensions, the suite of the paths of the
 page and the suite of the safety of the page. They hold 634 checks between
-them and the whole run takes about eleven seconds.
+them on windows and 636 in the container -- a link of a folder may be made
+on linux and not on windows, and two checks of it run where it can be made
+-- and the whole run takes about eleven seconds.
 
 ```
 ctest --test-dir build --output-on-failure     # the suites
