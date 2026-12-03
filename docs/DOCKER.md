@@ -46,7 +46,9 @@ docker build --target tests -t vrutti-ide-tests .
 docker run --rm vrutti-ide-tests
 ```
 
-The run gives **23 suites of 634 checks**, and every one of them passes. The
+The run gives **23 suites of 636 checks**, and every one of them passes. Two
+more checks run here than on windows, because a link of a folder may be made
+on linux and not on windows. The
 same suites run on windows with the same numbers, so nothing is skipped in
 the container.
 
