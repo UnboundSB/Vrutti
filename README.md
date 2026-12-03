@@ -20,6 +20,8 @@
 <a href="https://github.com/UnboundSB/Vrutti/releases"><img src="https://img.shields.io/badge/%F0%9F%93%96%20All%20releases-414868?style=for-the-badge&logo=github&logoColor=white" alt="All Vrutti releases"></a>
 &nbsp;&nbsp;
 <a href="https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.4.tar.gz"><img src="https://img.shields.io/badge/%F0%9F%93%BC%20Source%20code-414868?style=for-the-badge&logo=github&logoColor=white" alt="Download the Vrutti source"></a>
+&nbsp;&nbsp;
+<a href="https://unboundsb.github.io/Vrutti/"><img src="https://img.shields.io/badge/%F0%9F%93%A8%20The%20site-7aa2f7?style=for-the-badge&logo=github&logoColor=white" alt="The site of Vrutti"></a>
 
 </div>
 
@@ -353,6 +355,7 @@ they cannot go stale.
 
 | | |
 |---|---|
+| **[unboundsb.github.io/Vrutti](https://unboundsb.github.io/Vrutti/)** | The site of the editor: the shape of it, the proof of it and the way it is built |
 | **[repor.md](repor.md)** | The manifest of the tiers: how the pieces fit together |
 | **[SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)** | The rules of the system: the mandates, the boundaries, the protocol |
 | **[architecture.md](architecture.md)** | The architecture of the upstream tree, which is the reference and is never modified |
