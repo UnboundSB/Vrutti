@@ -67,7 +67,7 @@ object per line. It is **not** JSON-RPC 2.0.
 
 ### The proof
 
-- [x] **22 suites, 591 checks**, on windows and in the container.
+- [x] **23 suites, 634 checks**, on windows and in the container.
 - [x] The four generators are in sync: the error codes, the proxy ids, the fallbacks, the structure of the folders.
 - [x] An extension is woken up in the real host: `node scripts/test_exthost_activation.js`.
 - [x] An extension asks the user a question in the real host: `node scripts/test_exthost_quick_pick.js`.
