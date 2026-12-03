@@ -1,3 +1,9 @@
+---
+layout: doc
+title: Verification
+description: What works, what does not, and how it was shown.
+---
+
 # Verification — what works, what does not, and how it was shown
 
 This file is the report of the last full sweep of the editor. It says what
