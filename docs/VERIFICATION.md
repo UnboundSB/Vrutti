@@ -35,8 +35,15 @@ machine, the linux column by running the same suites inside the image.
 |---|---|---|
 | Suites of the tests | 23 | 23 |
 | Suites that passed | 23 | 23 |
-| Checks inside the suites | 634 | 634 |
+| Checks inside the suites | 634 | 636 |
 | Checks that failed | 0 | 0 |
+
+The two checks that differ are the ones of the link that points out of a
+folder. A link of a folder may only be made where the system allows it: on
+linux it is made, and the two checks of it run; on windows the system
+refuses it, the suite says so with `[SKIP]`, and the two checks do not run.
+The suites are the same on both systems; the number of the checks follows
+what the system of the moment allows.
 
 The whole run takes about ten seconds on linux and about twenty seconds on
 windows. Both columns hold the same suites: the suite of the pickers of the
@@ -70,7 +77,7 @@ extensions is in the image as well.
 | `WebviewServiceTest` | an extension may show a view of its own | 28 |
 | `TerminalPaletteTest` | the terminal takes the colours of the theme that is chosen: the background, the foreground, the cursor, the selection and the sixteen colours of the terminal | 20 |
 | `QuickInputTest` | an extension can ask the user a question: the quick pick and the box in which something is written, the answer of the user, the picker that was closed, the picker that nobody answered | 38 |
-| `PathPolicyTest` | the paths that the page may reach: the folder that is open, the folder of the extensions, the file that the user has opened, and the paths that are refused | 43 |
+| `PathPolicyTest` | the paths that the page may reach: the folder that is open, the folder of the extensions, the file that the user has opened, and the paths that are refused | 43 on windows, 45 where a link of a folder may be made |
 
 ---
 
