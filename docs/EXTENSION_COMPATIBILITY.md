@@ -1,3 +1,9 @@
+---
+layout: doc
+title: Extension compatibility
+description: The contract of the extensions and the plan to keep it.
+---
+
 # Vrutti IDE — the compatibility of the extensions
 
 **Status:** Architectural Decision Record (ADR) — a hard requirement
