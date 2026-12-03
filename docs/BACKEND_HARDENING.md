@@ -231,8 +231,11 @@ the wake-up from the answer of the delta, never before it.
   `core/ipc/BridgeProtocol.cpp`, and the router obeys them.
 * The paths that come from an extension are resolved inside the workspace
   before they are used. The paths of the installation, of a theme and of an
-  extension are resolved inside their own root; the paths of the workspace
-  are not yet.
+  extension are resolved inside their own root. The paths that come from the
+  *page* are resolved inside the roots that the editor owns: the folder that
+  is open, the folder of the extensions, and every file that the user has
+  opened in a dialog of the system. The rules live in
+  `core/fs/PathPolicy.cpp`, and the page may not name a root by itself.
 
 ---
 
