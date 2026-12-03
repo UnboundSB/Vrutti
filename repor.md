@@ -53,7 +53,7 @@ Presentation only. It owns zero application state.
 
 * No direct file-system access. Every file operation goes through the core.
 * Every message of the page is checked by the core before it is acted upon: the name of the method has to be a name, the method has to be one the core knows, and the parameters have to have the shape the core expects.
-* The style and the code of an extension are the one thing that still reaches the document of the page. They have to go into a frame with `sandbox`, and the two have to talk through a message channel. **Open.**
+* The code of an extension never reaches the document of the page. The style is cleaned before it is drawn, and the view of an extension runs in a frame with no origin of the page and with a policy of its own. **Done.**
 
 ### 2.2 The core (`src/core/`, `src/app/`)
 
@@ -171,9 +171,9 @@ When a file changes under the editor, the piece table of the core decides and pu
 |---|---|---|
 | A command built out of a path | Every program is started without a shell. The source control asks git and nothing else; the address of an archive is an argument, never a part of a command. | — |
 | A link that names a program | Only `http`, `https` and `mailto` are opened. | — |
-| The code of an extension in the page | — | The style and the code of an extension go into the document of the page. They have to go into a frame with `sandbox`. |
+| The code of an extension in the page | The code of an extension is refused and never reaches the page. The style is cleaned before it is drawn. The view of an extension runs in a frame with no origin of the page (`sandbox` without `allow-same-origin`) and with a policy of its own: no network, no frames, no objects. | The style of an extension still goes into the document of the page, cleaned. |
 | The pipe of the host | The pipe is made with a security that only the user of the session and the system may open; the socket of the other systems belongs to the user alone. | — |
-| A name of a file that walks out of its folder | Every path of an installation, of a theme and of an extension has to stay inside its own root. | The paths of the workspace are not resolved inside the workspace yet. |
+| A name of a file that walks out of its folder | Every path of an installation, of a theme and of an extension has to stay inside its own root. Every path that comes from the page is resolved inside a root that the editor owns: the folder that is open, the folder of the extensions, the file that the user has opened. | — |
 | An archive that expands without end | The number of the files, the size of a file, the size of the archive and the ratio between the archive and its content all have a limit; the checksum of every file is checked. | — |
 | A message of the page that lies | The size, the name of the method, the method itself and the shape of the parameters are all checked, in one place. | — |
 | A frame of the host that lies | The frame has a limit; a frame that is broken is dropped and the connection continues. | — |
@@ -246,7 +246,7 @@ The plan is in `docs/BACKEND_HARDENING.md`. In short:
 | **P1** | Nothing may hang: the deadlines, the cancelled reply, the shutdown of the terminal, the writer of the settings. | everything but the cancelled reply |
 | **P2** | Nothing may crash: the JSON layer, the frames, the handlers. | done |
 | **P3** | Nothing may leak: the table of the open calls, the plugins that are not used, the buffers of a document that is closed. | the table only |
-| **P4** | Nothing may be reached that should not be: the pipe, the webview, the paths of the workspace. | everything but the paths of the workspace |
+| **P4** | Nothing may be reached that should not be: the pipe, the webview, the paths of the workspace. | done — the paths of the page are resolved inside the roots that the editor owns, and the view of an extension has no origin of the page |
 
 After that, the shapes of the protocol that an ordinary extension touches, in the order of `docs/BACKEND_HARDENING.md`.
 
