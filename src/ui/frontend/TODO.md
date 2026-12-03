@@ -34,10 +34,11 @@ file that the window holds.
 
 ## Tasks (Priority Order)
 
-- [ ] **FE1.** Decode the base64 with `TextDecoder`. `main.ts` still uses
+- [x] **FE1.** Decode the base64 with `TextDecoder`. `main.ts` used to use
       `decodeURIComponent(escape(atob(b64)))`; `escape` is a function of
       Netscape that was never standard, and the pair it is in throws on a
-      text that is not Latin-1. `TextDecoder` is in the page already.
+      text that is not Latin-1. `TextDecoder` is in the page already, and it
+      is used now.
 - [ ] **FE2.** Encode the input of the terminal as UTF-8. `vrutti-terminal.ts`
       calls `btoa(data)` on the text the user typed, and `btoa` throws on
       any character above U+00FF: a letter outside Latin-1 in the terminal
@@ -47,17 +48,18 @@ file that the window holds.
       theme, the name of the user and the data of the icon theme in the
       storage of the browser. The core has the settings; the page has to ask
       the core and not keep a second copy.
-- [ ] **FE4.** Put the extensions of the user in a frame of their own. The
-      style of an extension goes into the document of the page with
-      `style.innerHTML`, and the code goes in with `script.innerHTML`. The
-      page also reads a stylesheet from the disk of the reference editor
-      and puts it in the document of the page. A frame with `sandbox` and a
-      message channel is the safe way.
-- [ ] **FE5.** Take the pictures of the extensions out of the page with
-      `unsafeHTML`. The search does it twice: it puts the picture of a file
-      into the page without a word of checking. The source control has it
-      right -- it refuses a picture that holds a script or an event handler
-      -- and the search has to be given the same rule.
+- [x] **FE4.** Put the extensions of the user in a frame of their own. The
+      style of an extension used to go into the document of the page with
+      `style.innerHTML`, and the code used to go in with
+      `script.innerHTML`. The page also read a stylesheet from the disk of
+      the reference editor and put it in the document of the page. Now the
+      code of an extension is refused, the style is cleaned before it is
+      drawn, the stylesheet from the disk is gone, and the view of an
+      extension runs in a frame with no origin of the page.
+- [x] **FE5.** Take the pictures of the extensions out of the page with
+      `unsafeHTML`. The search did it twice: it put the picture of a file
+      into the page without a word of checking. It cleans them now with
+      `sanitizeSvg`, the same rule that the source control already had.
 - [ ] **FE6.** Give the page a test runner of its own. `vitest` would give
       the page the same kind of proof that the core has. There is none
       today.
