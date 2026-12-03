@@ -14,6 +14,8 @@ the core, and the messages of the user.
 | `core-contributions.ts` | The commands, the menus and the keys of the core | Real |
 | `dialogs.ts` | The messages of the user | Real |
 | `bridge.ts` | The small bridge to the window | Real |
+| `safe-svg.ts` | The cleaning of a picture that comes from outside | Real, tested |
+| `safe-css.ts` | The cleaning of a style that comes from outside | Real, tested |
 
 ## What works
 - The registry holds the commands, the menus and the views that the
@@ -24,6 +26,12 @@ the core, and the messages of the user.
   about them one by one.
 - The messages of the user are in one place, so that every message of the
   editor looks the same.
+- The pictures and the styles that come from outside are cleaned before
+  they are drawn. `safe-svg.ts` keeps an allow-list of the elements and of
+  the attributes of a picture, and `safe-css.ts` takes out the `@import`,
+  the comments, the escapes, the `url()` that is not a picture of a
+  `data:` and the old tricks of the browsers. Both are plain functions of
+  text, so they are checked in node and not in a browser.
 
 ## Tasks (Priority Order)
 
@@ -43,3 +51,4 @@ the core, and the messages of the user.
 - `src/ui/frontend/src/components/TODO.md` — the parts that read the registry
 - `src/core/ipc/TODO.md` — the messages that come from the core
 - `src/ui/frontend/src/TODO.md` — the root of the page
+- `scripts/test_page_safety.js` — the checks of the cleaning
