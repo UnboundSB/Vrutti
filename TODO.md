@@ -78,7 +78,7 @@ node scripts/check_docs_site.js
 - [ ] **R1b.** Keep them in step. The documents are written by hand, so they
       drift. The numbers that drift most often are the ones of the contract
       of the extension host (87 shapes, 516 methods, 100 answered, 416
-      missing) and the number of the suites of the tests (22 suites, 591
+      missing) and the number of the suites of the tests (23 suites, 634
       checks). They are printed by `scripts/audit_exthost_handlers.py` and by
       `ctest`, and they are written down in `docs/HANDOFF.md`,
       `docs/BACKEND_HARDENING.md`, `docs/VERIFICATION.md`,
@@ -129,7 +129,9 @@ node scripts/check_docs_site.js
 - **The extensions of the user in the page.** The style and the code of an
   extension go into the document of the page. They have to go into a frame
   of their own.
-- **The tests of the page.** The core has 591 checks; the page has none.
+- **The tests of the page.** The core has 634 checks; the page has 101
+  checks of its own safety (`scripts/test_page_safety.js`), and no runner
+  that runs them with the suites of the core.
 
 ## Related
 - `src/TODO.md` — the source tree
