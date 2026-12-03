@@ -11,8 +11,8 @@ The tests of the core. Every one of them is a program that is run by CTest.
 | `integration/` | The tests of the core, one program per subject | Real |
 
 ## What works
-- Twenty-six source files make twenty-two programs that CTest runs. The
-  count of the checks is 591.
+- Twenty-six source files make twenty-three programs that CTest runs. The
+  count of the checks is 634.
 - The tests do not stand still and look: they start a real shell, they
   install a real extension, they write hostile archives and read them back,
   they feed a broken frame to the pipe, and they open a real named pipe and
