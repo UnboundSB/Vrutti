@@ -33,9 +33,9 @@ machine, the linux column by running the same suites inside the image.
 
 | | Windows | Linux (container) |
 |---|---|---|
-| Suites of the tests | 22 | 22 |
-| Suites that passed | 22 | 22 |
-| Checks inside the suites | 591 | 591 |
+| Suites of the tests | 23 | 23 |
+| Suites that passed | 23 | 23 |
+| Checks inside the suites | 634 | 634 |
 | Checks that failed | 0 | 0 |
 
 The whole run takes about ten seconds on linux and about twenty seconds on
@@ -70,6 +70,7 @@ extensions is in the image as well.
 | `WebviewServiceTest` | an extension may show a view of its own | 28 |
 | `TerminalPaletteTest` | the terminal takes the colours of the theme that is chosen: the background, the foreground, the cursor, the selection and the sixteen colours of the terminal | 20 |
 | `QuickInputTest` | an extension can ask the user a question: the quick pick and the box in which something is written, the answer of the user, the picker that was closed, the picker that nobody answered | 38 |
+| `PathPolicyTest` | the paths that the page may reach: the folder that is open, the folder of the extensions, the file that the user has opened, and the paths that are refused | 43 |
 
 ---
 
@@ -92,6 +93,8 @@ extensions is in the image as well.
 | **The panel** | the buttons of the panel, the panel that takes the room | the page is built and the panel has its own buttons; the button of the panel sends `maximize-panel` and the page changes the class of the panel | works (by the code and the build, not by a click in this round) |
 | **The search** | the files and the words of the folder, with `ripgrep` | `SearchPluginTest` | works |
 | **The files** | read, write, create, delete, rename, the paths that stay inside the folder | `ExthostFileSystemTest`, `CoreHardeningTest` | works |
+| **The paths the page may reach** | a path that comes from the page is resolved inside a root that the editor owns: the folder that is open, the folder of the extensions, the file that the user has opened. A path outside every root is refused, and the refusal says nothing. | `PathPolicyTest` | works |
+| **The page does not inherit the origin of the editor** | the view of an extension runs in a frame with no origin of the page and with a policy of its own: no network, no frames, no objects | `WebviewServiceTest`, and the source of `vrutti-webview.ts` | works |
 | **The documents** | open, change, save | `MainThreadDocumentsTest` | works |
 | **The bridge** | the frames, the deadlines, the cancel, the peer that goes away | `BridgeProtocolTest`, `IpcFuzzTest` | works |
 | **A feature that is not there** | the answer is the default of the type of the caller, never an error | `ProtocolFallbackTest` | works |
@@ -137,11 +140,11 @@ are the places where the editor is less than it wants to be.
 
 | | |
 |---|---|
-| **The page has no suite of its own** | the panel that takes the room, the buttons of the terminal, the graph of git and the rest of the page are checked by the build and by reading the code, not by a suite of the tests. They are the parts that are seen and not measured. |
+| **The page has no suite of its own** | the panel that takes the room, the buttons of the terminal, the graph of git and the rest of the page are checked by the build and by reading the code, not by a suite of the tests. The safety of the page has 101 checks of its own (`scripts/test_page_safety.js`), but they run in node and not with the suites of the core. |
 | **A letter outside Latin-1 cannot be typed in the terminal** | the page encodes the input of the terminal with `btoa`, which throws on any character above U+00FF. The shell itself is fine; it is the way the keystrokes are sent that is not. |
 | **The answers of thirty calls of the protocol do not come back** | the core carries the commands, the configuration and the state of the terminal to the page, and tells the host that the call succeeded whatever the page does with it. The pickers are the exception: their answer comes back, because the user has to be asked first. |
 | **The methods of the protocol that the core does not answer** | 100 of 516 are answered by the core. The other 416 are answered with the default of their type, which is the rule of the editor: a feature that is not there is never an error. The backlog is printed by `python scripts/audit_exthost_handlers.py`. |
-| **The code of an extension is put into the page** | the style and the code of an extension go into the document of the page. They have to go into a frame of their own. |
+| **The code of an extension no longer reaches the page** | the code of an extension is refused: it never goes into the document of the page. The style of an extension is cleaned before it is drawn (`src/ui/frontend/src/core/safe-css.ts`), and the view of an extension runs in a frame of its own with no origin of the page (`src/ui/frontend/src/components/vrutti-webview.ts`). The pictures that come from outside are cleaned as well (`src/ui/frontend/src/core/safe-svg.ts`). |
 | **The window of the container** | the editor is a program with a window. Without a screen of the host the image makes a virtual one with Xvfb: the editor starts and keeps running, and nobody sees it. On windows a server of X11 (VcXsrv) has to be running to see the window. |
 | **The bundle of the extension host** | it is not in the repository: it is built from the upstream tree with `npm run build:exthost`. Without it the editor runs, and no extension is loaded. The image carries the bundle, so the container does have one. |
 | **The installer** | `package_release.ps1` makes the portable zip. The installer of the releases is made by `build_installer.ps1`, which needs Inno Setup; it was not made in this round. |
