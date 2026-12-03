@@ -14,6 +14,7 @@ the file operations that the extension host reaches through `workspace.fs`.
 | `Path.h/.cpp` | The parts of a path | Real |
 | `Glob.h/.cpp` | A name that matches a pattern | Real |
 | `Workspace.h/.cpp` | The tree of the files of a folder, one level at a time | Real |
+| `PathPolicy.h/.cpp` | The roots that the page may read and write, and the resolution of a path inside them | Real, tested |
 | `Stream.h` | The shape of a readable stream | Written, never used |
 
 ## The file service
@@ -34,9 +35,16 @@ A `FileType` is `Unknown` (0), `File` (1), `Directory` (2) or
       rename, copy. Each answer carries the upstream error name.
 - [x] **FS4.** Resolve all paths dynamically from the executable directory --
       zero hardcoding.
-- [ ] **FS1.** Keep the file service inside the workspace it was given. A
-      path that points outside it must be refused, not followed. Today the
-      service takes no root at all and reads any path it is given.
+- [x] **FS1.** Keep the paths that come from the page inside the roots that
+      the editor owns. `PathPolicy` resolves a path before it is compared:
+      the links are followed, so a link that points outside of a root is seen
+      for what it is, and a name that walks up with `..` is seen for what it
+      is too. The roots are the folder that is open, the folder of the
+      extensions, and every file that the user has opened in a dialog of the
+      system. A path outside every root is refused, and the refusal says
+      nothing: the answer of a refused path is the answer of a path that is
+      not there. The extension host keeps the whole access of the upstream
+      protocol, because that is what an extension is allowed to do.
 - [ ] **FS2.** Watch the files. A file that is changed outside of the editor
       has to be noticed. The upstream shape is
       `MainThreadFileSystemEventService`, and it has no handler at all.
@@ -56,3 +64,4 @@ A `FileType` is `Unknown` (0), `File` (1), `Directory` (2) or
 - `src/core/ipc/VSCodeProtocol.cpp` — the router that answers the calls
 - `src/core/utils/Paths.cpp` — where the paths of the program come from
 - `src/tests/integration/ExthostFileSystemTest.cpp` — the end to end test
+- `src/tests/integration/PathPolicyTest.cpp` — the roots and the refusals
