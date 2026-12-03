@@ -64,10 +64,11 @@ The parts of the page: every button, every panel, every list.
 
 ## Tasks (Priority Order)
 
-- [ ] **CMP1.** Encode the input of the terminal as UTF-8.
-      `vrutti-terminal.ts` calls `btoa(data)` on the text the user typed,
-      and `btoa` throws on any character above U+00FF. A letter outside
-      Latin-1 cannot be typed in the terminal at all.
+- [x] **CMP1.** Encode the input of the terminal as UTF-8.
+      `vrutti-terminal.ts` called `btoa(data)` on the text the user typed,
+      and `btoa` throws on any character above U+00FF: a letter outside
+      Latin-1 could not be typed in the terminal at all. The text is written
+      into bytes of UTF-8 first, and the bytes are what is carried as base64.
 - [x] **CMP2.** Take the pictures of the search out of the page with
       `unsafeHTML`. The search put the picture of a file into the page
       without a word of checking, twice. It cleans them now with
