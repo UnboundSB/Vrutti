@@ -1,3 +1,9 @@
+---
+layout: doc
+title: Backend hardening
+description: The order in which the core, the IPC layer and the extension host contract are made airtight.
+---
+
 # Backend hardening plan
 
 The backend is the native core, the IPC layer and the extension host
