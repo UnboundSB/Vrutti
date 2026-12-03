@@ -20,6 +20,9 @@ The generators, the checks and the tests that stand beside the code.
 |------|--------------|-------|
 | `audit_exthost_handlers.py` | Counts what the core answers of the upstream protocol | Real |
 | `build_exthost.js` | Bundles the entry point of the host with esbuild | Real |
+| `check_docs_site.js` | Checks the shape of the site of the editor | Real |
+| `count_checks.js` | Counts the checks of every suite, one by one | Real |
+| `shoot_site.py` | Cuts a long picture of the site into the pieces that are read one by one | Real |
 | `test_exthost_activation.js` | Activates an extension in the real host | Real |
 | `test_exthost_handshake.js` | The handshake of the host against the real core | Real |
 | `test_exthost_quick_pick.js` | An extension asks the user a question through the real host | Real |
@@ -33,11 +36,20 @@ The generators, the checks and the tests that stand beside the code.
 python scripts/generate_error_codes.py --check     # 89 codes
 python scripts/generate_proxy_ids.py --check        # 168 ids
 python scripts/generate_exthost_fallbacks.py --check # 516 entries
-python scripts/generate_structure_docs.py --check   # 59 folders
+python scripts/generate_structure_docs.py --check   # 61 folders
 ```
 
 - The four checks are in `package.json`, so `npm run check:errors` and the
   three others are one command each.
+- The shape of the site of the editor is checked by one more script:
+
+```
+node scripts/check_docs_site.js
+```
+
+It looks at the tags, at the links that stay inside the site, at the anchors
+of the home page, at the style and the script, and at the frame of the
+documents.
 - The audit prints the backlog of the protocol:
 
 ```
