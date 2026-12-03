@@ -3,10 +3,13 @@
 //
 // There is no framework here and there is no build step. The site has to work
 // when it is opened from a disk and when it is served by the pages of GitHub.
-// So: three small things, and the page works without any of them.
+// So: six small things, and the page works without any of them.
 //
 //   * the numbers count up when they come into sight,
 //   * the bars of the suites fill when they come into sight,
+//   * the children of a group come in one after another,
+//   * a line at the top says how far the page has been read,
+//   * the window of the editor leans a little towards the reader,
 //   * the navigation says where you are.
 //
 // Everything is quiet when the reader has asked for less movement.
@@ -88,8 +91,66 @@
     }
   }
 
-  var items = document.querySelectorAll('.reveal, [data-count], [data-pct]');
-  for (var i = 0; i < items.length; i++) watch(items[i]);
+  var items = document.querySelectorAll('.reveal, [data-count], [data-pct], [data-stagger]');
+  for (var i = 0; i < items.length; i++) {
+    // The children of a group come in one after another: the first is given
+    // no wait, the next a little, and so on. The wait is a variable of the
+    // style, so the style sheet decides how long it is.
+    if (el_staggers(items[i])) {
+      var children = items[i].children;
+      for (var j = 0; j < children.length; j++) {
+        children[j].style.setProperty('--d', Math.min(j * 70, 560) + 'ms');
+      }
+    }
+    watch(items[i]);
+  }
+
+  function el_staggers(el) {
+    return el.hasAttribute('data-stagger') && el.children.length > 0;
+  }
+
+  // -----------------------------------------------------------------------------
+  // The line at the top, and the floor under the navigation.
+  // -----------------------------------------------------------------------------
+
+  var bar = document.querySelector('.progress span');
+  var nav = document.querySelector('.nav');
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var doc = document.documentElement;
+      var all = doc.scrollHeight - window.innerHeight;
+      var done = all > 0 ? window.pageYOffset / all : 0;
+      if (bar) bar.style.width = (done * 100).toFixed(2) + '%';
+      if (nav) nav.classList.toggle('is-scrolled', window.pageYOffset > 8);
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // -----------------------------------------------------------------------------
+  // The window of the editor leans towards the reader.
+  // -----------------------------------------------------------------------------
+
+  var mock = document.querySelector('.mock');
+  if (mock && !reduced && window.matchMedia('(hover: hover)').matches) {
+    mock.addEventListener('pointermove', function (e) {
+      var box = mock.getBoundingClientRect();
+      var x = (e.clientX - box.left) / box.width - 0.5;
+      var y = (e.clientY - box.top) / box.height - 0.5;
+      mock.style.transform =
+        'perspective(1200px) rotateY(' + (x * 4).toFixed(2) + 'deg) rotateX(' +
+        (-y * 4).toFixed(2) + 'deg)';
+    });
+    mock.addEventListener('pointerleave', function () {
+      mock.style.transform = '';
+    });
+  }
 
   // -----------------------------------------------------------------------------
   // The navigation.
