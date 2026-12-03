@@ -13,9 +13,9 @@ folder that owns it.
 
 | | |
 |---|---|
-| **Fixed** | 16 |
+| **Fixed** | 19 |
 | **Partly fixed** | 3 |
-| **Open** | 4 |
+| **Open** | 1 |
 
 ---
 
@@ -56,23 +56,33 @@ folder that owns it.
   upon, and the rules live in one place, `core/ipc/BridgeProtocol.cpp`.
 - **Proof:** `WindowBridgeTest`, `BridgeProtocolTest`.
 
-### 4. The injection of the code of an extension into the page — **open**
+### 4. The injection of the code of an extension into the page — **fixed**
 
 - **Where:** `src/ui/frontend/src/main.ts`, the handler of
   `extensions/injections`.
-- **What happens:** the style and the code of an extension go into the
-  document of the page with `innerHTML`. An extension has the whole page.
-- **What is needed:** a frame with `sandbox` of its own, and a channel of
-  messages between the frame and the page.
-- **Where it is written down:** `docs/BACKEND_HARDENING.md` and
-  `src/ui/frontend/src/TODO.md`.
+- **Was:** the style and the code of an extension went into the document of
+  the page with `innerHTML`. An extension had the whole page.
+- **Is:** the code of an extension is refused and never reaches the page.
+  The style is cleaned before it is drawn
+  (`src/ui/frontend/src/core/safe-css.ts`), and the view of an extension runs
+  in a frame with no origin of the page and with a policy of its own
+  (`src/ui/frontend/src/components/vrutti-webview.ts`).
+- **Proof:** `scripts/test_page_safety.js` fails if the code of an extension
+  is put into the page again, if the sandbox of the frame gets its origin
+  back, or if a style is drawn without being cleaned.
 
-### 5. The rendering of a text of an extension without cleaning it — **open**
+### 5. The rendering of a text of an extension without cleaning it — **fixed**
 
 - **Where:** `src/ui/frontend/src/components/vrutti-search.ts` — the icon of
-  a result is drawn with `unsafeHTML`.
-- **What is needed:** the text has to be cleaned before it is drawn.
-- **Where it is written down:** `src/ui/frontend/src/components/TODO.md`.
+  a result is drawn with `unsafeSVG`.
+- **Was:** the text was drawn as it came.
+- **Is:** every picture that comes from outside is cleaned before it is
+  drawn, with an allow-list of the elements and of the attributes
+  (`src/ui/frontend/src/core/safe-svg.ts`). The same is done in the bar of
+  the side, in the source control, in the search and in the bar of the
+  state.
+- **Proof:** `scripts/test_page_safety.js` fails if a picture is drawn
+  without being cleaned.
 
 ---
 
@@ -222,14 +232,16 @@ folder that owns it.
 - **What is needed:** the colours have to come from the theme that is
   chosen.
 
-### 22. The decoding of the base64 that is not UTF-8 — **open**
+### 22. The decoding of the base64 that is not UTF-8 — **fixed**
 
 - **Where:** `src/ui/frontend/src/main.ts`, the handler of the messages of
-  the core: `decodeURIComponent(escape(atob(b64)))`.
-- **What happens:** the trick is old and it mangles the text that is not
-  Latin-1.
-- **What is needed:** `new TextDecoder().decode(bytes)`.
-- **Where it is written down:** `src/ui/frontend/src/TODO.md`.
+  the core.
+- **Was:** `decodeURIComponent(escape(atob(b64)))` -- an old trick that
+  mangles the text that is not Latin-1, and that throws on a byte that is
+  not a letter of the alphabet of the page.
+- **Is:** `new TextDecoder('utf-8').decode(bytes)`.
+- **Proof:** `scripts/test_page_safety.js` fails if the old trick comes
+  back.
 
 ### 23. The header of the debug adapters that wanted exactly one space — **open**
 
