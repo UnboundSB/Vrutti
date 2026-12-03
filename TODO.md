@@ -44,6 +44,22 @@ downloaded tool under `ripgrep/`, the marketplace extensions under
 `src/ext/test_exts`, and every build output (`build*`, `dist*`,
 `Vrutti_Release/`).
 
+## The site of the editor
+The site is in `docs/`: `index.html` is the home, `assets/site.css` and
+`assets/site.js` are its style and its little script, and `_layouts/doc.html`
+is the frame every document is put into. The pages of GitHub build it from
+the `main` branch with the `docs` folder as the source, and serve it at
+`https://unboundsb.github.io/Vrutti/`.
+
+It is plain html, css and one small script. It loads nothing from outside
+the repository, so it works from a disk and from the pages of GitHub alike.
+Its shape is checked by one script, and it is checked before every commit
+of the site:
+
+```
+node scripts/check_docs_site.js
+```
+
 ## What works
 - The build is one command, the tests are one command, the checks of the
   generators are four commands, and the build of the page is one command.
@@ -89,6 +105,9 @@ downloaded tool under `ripgrep/`, the marketplace extensions under
       made again.
 - [ ] **R7.** Give the root a test that runs everything. The `test` script
       of `package.json` says "no test specified" and fails.
+- [x] **R8.** Give the editor a site of its own. It is in `docs/`, the pages
+      of GitHub build it from the `main` branch and serve it from the `docs`
+      folder, and `node scripts/check_docs_site.js` holds its shape.
 
 ## The state of the workbench
 
