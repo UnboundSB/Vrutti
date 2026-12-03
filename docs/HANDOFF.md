@@ -1,3 +1,9 @@
+---
+layout: doc
+title: Handoff
+description: How to continue this project.
+---
+
 # Handoff — how to continue this project
 
 This file is the prompt for the next session. Read it, then read the files it
@@ -56,6 +62,7 @@ missing feature is answered with a safe default instead of an error.
 | `errcode.md` | Every error code in one table. |
 | `tasks.md` | The release roadmap. |
 | `structure.md` in any folder | The files of that folder and their public API. |
+| `docs/index.html` | The site of the editor: the home, the style, the small script and the frame of the documents. |
 
 The upstream reference tree — read only, never edit:
 
@@ -101,6 +108,7 @@ host talk to the core over a **private named pipe**, one per window
 | Timeouts | Every outbound request has a deadline, so a silent peer cannot hang an extension. |
 | Hardening | The parts of the core that hold data were walked one by one -- the payloads, the paths, the version ranges, the files, the documents, the settings, the themes, the plugins -- and every hole was closed with a test. `CoreHardeningTest` is the proof. |
 | Documentation | A `structure.md` and a `TODO.md` in every first-party folder, both written from the code by `scripts/generate_structure_docs.py`. A central error code registry. |
+| The site | The site of the editor: the home, the style, the small script and the frame of the documents, in `docs/`. The pages of GitHub build it from the `main` branch and serve it from the `docs` folder. Nothing is loaded from outside the repository. |
 | Releases | `0.0.4` is built and published through Inno Setup 6. |
 
 ### The numbers to quote
@@ -187,6 +195,29 @@ anything is written, no shell is involved) are in
 `docs/BACKEND_HARDENING.md`. The tests are `ExtensionInstallerTest`,
 `ExtensionInstallProtocolTest` and `ExtensionInstallE2ETest` — the last one
 installs a real extension and watches it run in the real extension host.
+
+### The site of the editor
+
+The site is in `docs/`: `index.html` is the home, `assets/site.css` and
+`assets/site.js` are its style and its little script, and `_layouts/doc.html`
+is the frame every document is put into. The pages of GitHub build it from
+the `main` branch with the `docs` folder as the source, so it is served at
+`https://unboundsb.github.io/Vrutti/`.
+
+The site is plain html, css and one small script. It loads nothing from
+outside the repository, so it works from a disk and from the pages of GitHub
+alike, and it needs no build step of our own. The frame is the only part
+that the pages of GitHub build: it turns the markdown of the documents into
+pages that carry the style of the site.
+
+The shape of it is checked by `node scripts/check_docs_site.js`, and it is
+run before every commit of the site.
+
+**The trap of the site:** the picture of the site is long, so
+`scripts/shoot_site.py` cuts it into pieces that a reader can look at one by
+one. Only **one** piece may be read into the prompt at a time, and only one
+in the whole session. Reading them all at once stalls the session, and it
+has to be started again.
 
 ### Then the rest of the plan
 
@@ -322,7 +353,7 @@ harness truncates a long log.
 ctest --test-dir build --output-on-failure
 ```
 
-There are twenty-two suites: the integration test, the theme service, the
+There are twenty-three suites: the integration test, the theme service, the
 protocol fallback contract, the file system surface, the document surface,
 the three extension-installation suites, the two hostile-input suites (the
 JSON layer and the pipe), the hardening suite for the parts that hold data,
@@ -330,13 +361,21 @@ the suite of the bridge of the page, the suite of the calls of the page, the
 suite of the search plugin, the suite of the process runner, the two suites
 of the terminal (the shell itself and the palette of the theme), the suite
 of the folder that is open, the suite of the choice of the theme, the suite
-of the words of the extensions, the suite of the views of the
-extensions and the suite of the pickers of the extensions. They hold 591
-checks between them and the whole run takes about twenty-six seconds.
+of the words of the extensions, the suite of the views of the extensions,
+the suite of the pickers of the extensions, the suite of the paths of the
+page and the suite of the safety of the page. They hold 634 checks between
+them and the whole run takes about eleven seconds.
 
 ```
 ctest --test-dir build --output-on-failure     # the suites
 ctest --test-dir build -V                       # the same, with the checks
+```
+
+The number of the checks is counted by a script and is never written by
+hand:
+
+```
+ctest --test-dir build -V 2>&1 | node scripts/count_checks.js
 ```
 
 There are two tests of the extension host that are not part of the suites,
@@ -358,6 +397,16 @@ python scripts/generate_structure_docs.py   --check
 
 When a check fails, run the generator **without** `--check` and commit the
 result. Never hand-edit a generated file.
+
+### Check the site
+
+```powershell
+node scripts/check_docs_site.js
+```
+
+It looks at the tags, at the links that stay inside the site, at the anchors
+of the home page, at the style and the script, and at the frame of the
+documents. It is 942 checks today.
 
 ### See the backlog
 
@@ -400,6 +449,7 @@ node scripts/test_exthost_activation.js
 | A GUI app under gdb batch hangs. | Use targeted logging instead of a debugger for the UI. |
 | `src/ext/test_exts/` holds real marketplace extensions. | The duplicate-id warning for `ms-python.python` is harmless. |
 | `btoa` throws on anything above U+00FF. | The input of the terminal has to be encoded with a `TextEncoder` first; the view of the terminal already does it that way. |
+| A long picture is cut into eight pieces by `scripts/shoot_site.py`. | Read **one** piece at a time, and one in the whole session. Reading them all at once stalls the session and it has to be started again. |
 
 ---
 
