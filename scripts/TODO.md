@@ -74,12 +74,13 @@ It says that of the 516 calls of the upstream protocol, 100 are answered and
       the bundle of the host, and then the checks. Today the build of the
       page is a separate command and the release can be made with a page of
       the last month.
-- [ ] **SCR3.** Make one command that runs everything: the 22 suites of the
+- [ ] **SCR3.** Make one command that runs everything: the 23 suites of the
       core, the three tests of the host, and the four checks of the
       generators.
-- [ ] **SCR4.** Check that no path is written down in the source. The page
-      still reads a stylesheet from the disk of the reference editor, at
-      `d:/vrutti/out/vs/workbench/workbench.desktop.main.css`.
+- [x] **SCR4.** Check that no path is written down in the source. The page
+      used to read a stylesheet from the disk of the reference editor, at
+      `d:/vrutti/out/vs/workbench/workbench.desktop.main.css`; the path is
+      gone, and `scripts/test_page_safety.js` fails if one comes back.
 - [ ] **SCR5.** Check that no shell is used in the C++. There is no `_popen`
       and no `system()` left; the source control was the last one. A check
       keeps it that way.
