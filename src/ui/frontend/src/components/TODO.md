@@ -55,7 +55,8 @@ The parts of the page: every button, every panel, every list.
   again when the theme changes.
 - The search marks the matches in the line and lets the user open the file.
 - The source control refuses a picture that holds a script or an event
-  handler, and draws it with `unsafeSVG`.
+  handler, and draws it with `unsafeSVG` after `sanitizeSvg` has cleaned
+  it.
 - The pickers of the extensions are there: `vrutti-quick-input.ts` listens for
   the messages of the core, shows the picker of the extension, and gives the
   choice of the user back to the core. It is a part of its own, not a part of
@@ -67,12 +68,16 @@ The parts of the page: every button, every panel, every list.
       `vrutti-terminal.ts` calls `btoa(data)` on the text the user typed,
       and `btoa` throws on any character above U+00FF. A letter outside
       Latin-1 cannot be typed in the terminal at all.
-- [ ] **CMP2.** Take the pictures of the search out of the page with
-      `unsafeHTML`. The search puts the picture of a file into the page
-      without a word of checking, twice. The source control has the rule
-      already; the search has to be given the same rule.
+- [x] **CMP2.** Take the pictures of the search out of the page with
+      `unsafeHTML`. The search put the picture of a file into the page
+      without a word of checking, twice. It cleans them now with
+      `sanitizeSvg`, the same rule that the source control already had.
 - [ ] **CMP3.** Put the extensions of the user in a frame of their own. The
-      style of an extension goes into the document of the page.
+      style of an extension goes into the document of the page. It is
+      cleaned before it is drawn now, and the code of an extension is
+      refused outright, and the view of an extension runs in a frame with no
+      origin of the page; the style of an extension still goes into the
+      document of the page.
 - [ ] **CMP4.** Answer the messages of the core. `window/showMessage` has
       no listener; the commands, the configuration and the state of the
       terminal are the same shape of problem.
