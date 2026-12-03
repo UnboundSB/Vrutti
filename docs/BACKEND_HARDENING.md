@@ -290,8 +290,9 @@ The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
 
 ## How it is verified
 
-Twenty-three suites, 634 checks. The whole run takes about twenty-six
-seconds.
+Twenty-three suites. 634 checks on windows, 636 in the container: a link of
+a folder may be made on linux and not on windows, and two checks of it run
+where it can be made. The whole run takes about twenty-six seconds.
 
 | Check | Command |
 | ----- | ------- |
