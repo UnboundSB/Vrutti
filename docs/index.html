@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,6 +15,8 @@
 <meta property="og:url" content="https://unboundsb.github.io/Vrutti/">
 </head>
 <body>
+
+<div class="progress" aria-hidden="true"><span></span></div>
 
 <a class="skip-link" href="#main">Skip to the content</a>
 
@@ -57,16 +59,19 @@
      The hero.
      ===================================================================== -->
 <section class="hero">
+  <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
   <div class="wrap">
     <div class="hero-grid">
 
       <div>
         <span class="pill"><b>0.0.4</b> SleepyRabbit <span class="dot"></span></span>
-        <h1>A native code editor that runs your extensions <span class="grad">for real</span>.</h1>
+        <h1>Native speed. Tiny footprint. <span class="grad">Your extensions, for real.</span></h1>
         <p class="hero-lede">
-          The window, the files, the documents and the terminal are <strong>C++</strong>. The page is
-          <strong>Lit</strong>. Between them sits the real extension host of Node — not a mock, not a shim.
-          Every layer talks over one private pipe, and every call is checked before it is answered.
+          One <strong>6 MB</strong> executable. No Electron, no browser shell, no framework on the
+          page but <strong>Lit</strong> - the window, the files, the documents and the terminal are
+          <strong>C++20</strong>, and the page it draws is one <strong>1.4 MB</strong> file
+          (<strong>400 KB</strong> on the wire). Between the page and the core sits the real
+          extension host of Node - not a mock, not a shim - so your extensions run for real.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.4">
@@ -76,22 +81,24 @@
           <a class="btn btn-ghost" href="VERIFICATION.html">What is verified</a>
           <a class="btn btn-ghost" href="#architecture">See the shape</a>
         </div>
-        <div class="chips">
+        <div class="chips" data-stagger>
+          <span class="chip chip-speed"><b>6 MB</b> the whole editor</span>
+          <span class="chip chip-speed"><b>400 KB</b> the page, on the wire</span>
+          <span class="chip chip-speed"><b>12.7 s</b> 634 checks</span>
           <span class="chip"><b>C++20</b> core</span>
-          <span class="chip"><b>Lit</b> page</span>
-          <span class="chip"><b>Node</b> extension host</span>
-          <span class="chip"><b>Windows</b> & <b>Linux</b></span>
-          <span class="chip"><b>MIT</b> licence</span>
+          <span class="chip"><b>no</b> Electron</span>
         </div>
       </div>
 
       <!-- The window of the editor, drawn with nothing but html and css. -->
-      <div class="mock" role="img" aria-label="A drawing of the window of Vrutti: a file tree on the left, a file being edited in the middle and a terminal at the bottom.">
+      <div class="mock" role="img" aria-label="A drawing of the window of Vrutti on Windows: a title bar with the three window controls, a file tree on the left, a file being edited in the middle and a terminal at the bottom that runs the suites.">
         <div class="mock-bar">
-          <span class="mock-dot r"></span>
-          <span class="mock-dot y"></span>
-          <span class="mock-dot g"></span>
-          <span class="mock-title">vrutti — vrutti_ide</span>
+          <span class="mock-title">vrutti - vrutti_ide</span>
+          <span class="mock-controls" aria-hidden="true">
+            <span class="mc min"><i></i></span>
+            <span class="mc max"><i></i></span>
+            <span class="mc close"><i></i></span>
+          </span>
         </div>
         <div class="mock-body">
           <div class="mock-activity" aria-hidden="true">
@@ -118,8 +125,8 @@
               <div class="ln">  { label: <span class="t-str">'Run task'</span> },</div>
               <div class="ln">]);</div>
             </div>
-            <div class="mock-term" aria-hidden="true"><span class="p">$</span> ctest --test-dir build <span class="o">--output-on-failure</span></div>
-            <div class="mock-term" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
+            <div class="mock-term" aria-hidden="true"><span class="p">$</span> <span class="type">ctest --test-dir build --output-on-failure</span><span class="caret"></span></div>
+            <div class="mock-term mock-answer" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
           </div>
         </div>
       </div>
@@ -232,7 +239,7 @@
       <figcaption>the page asks, the core answers, the host carries the extensions</figcaption>
     </figure>
 
-    <div class="grid-3" style="margin-top:22px">
+    <div class="grid-3" data-stagger style="margin-top:22px">
       <article class="card reveal">
         <div class="kicker">The page</div>
         <h3><span class="dotmark blue"></span> Drawing</h3>
@@ -287,7 +294,7 @@
       </p>
     </div>
 
-    <div class="grid-2">
+    <div class="grid-2" data-stagger>
       <div class="code reveal">
         <div class="code-head"><span class="name">src/core/ipc/IPCClient.h</span><span class="lang">the host pipe</span></div>
         <pre class="code-body"><code><span class="c">// renderer -> ext host</span>
@@ -460,7 +467,7 @@
       </div>
     </div>
 
-    <div class="grid-3" style="margin-top:20px">
+    <div class="grid-3" data-stagger style="margin-top:20px">
       <article class="card reveal">
         <div class="kicker">safe-svg.ts</div>
         <h3><span class="dotmark green"></span> The pictures</h3>
@@ -502,7 +509,7 @@
       <div class="stat"><b data-count="12.7" data-suffix="s">12.7s</b><span>the whole run on linux</span></div>
     </div>
 
-    <div class="grid-2">
+    <div class="grid-2" data-stagger>
       <div class="reveal">
         <h3 style="margin-bottom:14px">Every suite, and what it proves</h3>
         <div class="bars">
@@ -634,7 +641,7 @@
       </div>
     </div>
 
-    <div class="grid-3" style="margin-top:20px">
+    <div class="grid-3" data-stagger style="margin-top:20px">
       <article class="card reveal">
         <div class="kicker">A missing feature is not an error</div>
         <h3><span class="dotmark green"></span> The quiet default</h3>
@@ -751,7 +758,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
       </p>
     </div>
 
-    <div class="grid-3">
+    <div class="grid-3" data-stagger>
       <article class="card reveal">
         <div class="kicker">the map of the files</div>
         <h3><span class="num">61</span> structure.md</h3>
