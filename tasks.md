@@ -77,9 +77,9 @@ Sixty-five shapes have no handler at all; they carry the other 404 methods and a
 | 2.1 | The installer of an extension does not go through a shell. | done |
 | 2.2 | The source control and "run" start the program with an array of arguments, not with a string of a shell. | done |
 | 2.3 | The parameters that go into the page are escaped, and the payload of the bridge is carried as base64. | done |
-| 2.4 | The style and the code of an extension go into a frame with `sandbox`, not into the document of the page. | **open** |
-| 2.5 | Every text that is drawn with `unsafeHTML` is cleaned first. | **open** |
-| 2.6 | The base64 of the page is decoded with `TextDecoder` and not with the old trick of `escape`/`unescape`. | **open** |
+| 2.4 | The style and the code of an extension go into a frame with `sandbox`, not into the document of the page. | done -- the code of an extension is refused outright, the style is cleaned before it is drawn, and the view of an extension runs in a frame with no origin of the page |
+| 2.5 | Every text that is drawn with `unsafeHTML` is cleaned first. | done |
+| 2.6 | The base64 of the page is decoded with `TextDecoder` and not with the old trick of `escape`/`unescape`. | done |
 | 2.7 | The pipe of the host carries the number of the process. | done |
 | 2.8 | A program that is stopped takes its children with it. | done |
 
