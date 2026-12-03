@@ -39,11 +39,11 @@ file that the window holds.
       Netscape that was never standard, and the pair it is in throws on a
       text that is not Latin-1. `TextDecoder` is in the page already, and it
       is used now.
-- [ ] **FE2.** Encode the input of the terminal as UTF-8. `vrutti-terminal.ts`
-      calls `btoa(data)` on the text the user typed, and `btoa` throws on
+- [x] **FE2.** Encode the input of the terminal as UTF-8. `vrutti-terminal.ts`
+      called `btoa(data)` on the text the user typed, and `btoa` throws on
       any character above U+00FF: a letter outside Latin-1 in the terminal
-      cannot be typed at all. The view of the terminal already does it
-      right, with a `TextEncoder`.
+      could not be typed at all. The text is written into bytes of UTF-8
+      first, and the bytes are what is carried as base64.
 - [ ] **FE3.** Keep the settings out of `localStorage`. The page keeps the
       theme, the name of the user and the data of the icon theme in the
       storage of the browser. The core has the settings; the page has to ask
