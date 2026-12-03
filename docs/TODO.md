@@ -45,8 +45,8 @@ still open.
       `VERIFICATION.md` -- the suites, the checks, the handlers -- are
       written by hand and go stale.
 - [ ] **DOC5.** Write down what the numbers mean, so that the next person
-      can measure them again. `VERIFICATION.md` says 634 checks over 23
-      suites; it does not say how they were counted.
+      can measure them again. `VERIFICATION.md` says 634 checks on windows
+      and 636 on linux over 23 suites; it does not say how they were counted.
 - [ ] **DOC6.** Say which of the documents is the truth about the
       architecture. `architecture.md` at the root and `component-model.md`
       here both describe the shape of the editor.
