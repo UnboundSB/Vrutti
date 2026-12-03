@@ -37,14 +37,15 @@ The entry point of the editor in the container.
   *Workspace initialised*, *Startup activation requested*.
 - The suites of the core run in it: `docker build --target tests -t
   vrutti-ide-tests .` and `docker run --rm vrutti-ide-tests` gives 23 suites
-  of 634 checks, all of them passed.
+  of 636 checks, all of them passed. Two more checks run here than on
+  windows, because a link of a folder may be made here and not there.
 
 ## Tasks (Priority Order)
 
 - [x] **DOK1.** The editor of linux builds and runs. The program is called
       `vrutti` on every system -- the target of the build is `vrutti_app`
       and its name is set to `vrutti` -- so the image carries the right one.
-- [x] **DOK2.** The suites of the core run in the container: 23 suites, 634
+- [x] **DOK2.** The suites of the core run in the container: 23 suites, 636
       checks, no failure.
 - [x] **DOK3.** The screen of the container is made here, and the editor
       starts by itself.
