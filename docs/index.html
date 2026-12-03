@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrutti IDE — a native code editor that runs your extensions for real</title>
+<meta name="description" content="Vrutti is a native code editor with a C++ core, a Lit page and a real extension host. 23 suites, 634 checks, on Windows and on Linux.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f111a">
+<link rel="icon" href="https://raw.githubusercontent.com/UnboundSB/Vrutti/main/logos/favicon-32x32.png">
+<link rel="stylesheet" href="assets/site.css">
+<meta property="og:title" content="Vrutti IDE">
+<meta property="og:description" content="A native code editor that runs your extensions for real.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://unboundsb.github.io/Vrutti/">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to the content</a>
+
+<!-- ========================================================================
+     The navigation.
+     ===================================================================== -->
+<header class="nav">
+  <a class="nav-brand" href="#top">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#7aa2f7"/>
+          <stop offset="1" stop-color="#bb9af7"/>
+        </linearGradient>
+      </defs>
+      <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>Vrutti</span>
+  </a>
+  <nav class="nav-links" aria-label="The sections of this page">
+    <a href="#architecture">Architecture</a>
+    <a href="#bridges">Bridges</a>
+    <a href="#trust">Trust boundary</a>
+    <a href="#verification">Verification</a>
+    <a href="#protocol">Protocol</a>
+    <a href="#pipeline">Build</a>
+    <a href="#docs">Docs</a>
+  </nav>
+  <a class="nav-cta" href="https://github.com/UnboundSB/Vrutti" rel="noopener">
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<main id="main">
+<span id="top"></span>
+
+<!-- ========================================================================
+     The hero.
+     ===================================================================== -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+
+      <div>
+        <span class="pill"><b>0.0.4</b> SleepyRabbit <span class="dot"></span></span>
+        <h1>A native code editor that runs your extensions <span class="grad">for real</span>.</h1>
+        <p class="hero-lede">
+          The window, the files, the documents and the terminal are <strong>C++</strong>. The page is
+          <strong>Lit</strong>. Between them sits the real extension host of Node — not a mock, not a shim.
+          Every layer talks over one private pipe, and every call is checked before it is answered.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.4">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a1 1 0 0 1 1 1v8.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L7 10.6V2a1 1 0 0 1 1-1zM2 13a1 1 0 0 1 1 1v.5h10V14a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z"/></svg>
+            Download 0.0.4
+          </a>
+          <a class="btn btn-ghost" href="VERIFICATION.html">What is verified</a>
+          <a class="btn btn-ghost" href="#architecture">See the shape</a>
+        </div>
+        <div class="chips">
+          <span class="chip"><b>C++20</b> core</span>
+          <span class="chip"><b>Lit</b> page</span>
+          <span class="chip"><b>Node</b> extension host</span>
+          <span class="chip"><b>Windows</b> & <b>Linux</b></span>
+          <span class="chip"><b>MIT</b> licence</span>
+        </div>
+      </div>
+
+      <!-- The window of the editor, drawn with nothing but html and css. -->
+      <div class="mock" role="img" aria-label="A drawing of the window of Vrutti: a file tree on the left, a file being edited in the middle and a terminal at the bottom.">
+        <div class="mock-bar">
+          <span class="mock-dot r"></span>
+          <span class="mock-dot y"></span>
+          <span class="mock-dot g"></span>
+          <span class="mock-title">vrutti — vrutti_ide</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-activity" aria-hidden="true">
+            <span class="on"></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="mock-side" aria-hidden="true">
+            <h5>Explorer</h5>
+            <div class="f h"><i></i>vrutti_ide</div>
+            <div class="f"><i></i>src</div>
+            <div class="f"><i></i>core</div>
+            <div class="f"><i></i>ui</div>
+            <div class="f"><i></i>ext</div>
+            <div class="f"><i></i>tests</div>
+            <div class="f"><i></i>scripts</div>
+            <div class="f"><i></i>docs</div>
+          </div>
+          <div class="mock-main">
+            <div class="mock-tabs"><span class="on">quick-input.ts</span><span>PathPolicy.cpp</span></div>
+            <div class="mock-code" aria-hidden="true">
+              <div class="ln"><span class="t-com">// the user is asked a question</span></div>
+              <div class="ln"><span class="t-key">await</span> <span class="t-fn">vscode</span>.<span class="t-fn">window</span>.<span class="t-fn">showQuickPick</span>([</div>
+              <div class="ln">  { label: <span class="t-str">'Open file'</span> },</div>
+              <div class="ln">  { label: <span class="t-str">'Go to line'</span> },</div>
+              <div class="ln">  { label: <span class="t-str">'Run task'</span> },</div>
+              <div class="ln">]);</div>
+            </div>
+            <div class="mock-term" aria-hidden="true"><span class="p">$</span> ctest --test-dir build <span class="o">--output-on-failure</span></div>
+            <div class="mock-term" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.4s</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The numbers.
+     ===================================================================== -->
+<section>
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><b data-count="23">23</b><span>suites of the tests</span></div>
+      <div class="stat"><b data-count="634">634</b><span>checks, all of them passing</span></div>
+      <div class="stat"><b data-count="516">516</b><span>methods of the protocol</span></div>
+      <div class="stat"><b data-count="59">59</b><span>folders, each with a map</span></div>
+      <div class="stat"><b data-count="56">56</b><span>bindings of the window</span></div>
+      <div class="stat"><b data-count="21">21</b><span>methods the page may call</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The architecture.
+     ===================================================================== -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The shape of it</span>
+      <h2>Three tiers, two pipes, one rule</h2>
+      <p class="lede">
+        The drawing, the state and the extensions live in three different places. What joins
+        them is not a framework but a contract: a list of frames, a list of methods, and a
+        limit on how big a frame may be.
+      </p>
+    </div>
+
+    <figure class="figure reveal">
+      <svg class="diagram" viewBox="0 0 920 336" role="img" aria-label="The three tiers of Vrutti: the page of Lit, the core of C++, and the extension host of Node, joined by the bridge of the page and the bridge of the host.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#7aa2f7"/>
+          </marker>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#bb9af7"/>
+          </marker>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#7dcfff"/>
+          </marker>
+        </defs>
+
+        <!-- The page. -->
+        <rect class="dm-box dm-box-a" x="16" y="52" width="240" height="176" rx="13"/>
+        <rect x="16" y="52" width="240" height="38" rx="13" fill="rgba(122,162,247,0.11)"/>
+        <rect x="16" y="78" width="240" height="12" fill="rgba(122,162,247,0.11)"/>
+        <text class="dm-title" x="36" y="77">The page</text>
+        <text class="dm-sub" x="36" y="115">Lit &#183; Vite &#183; CodeMirror</text>
+        <text class="dm-label" x="36" y="146">draws the window</text>
+        <text class="dm-label" x="36" y="168">holds the text of the user</text>
+        <text class="dm-label" x="36" y="190">asks, it never decides</text>
+        <rect class="dm-chip" x="36" y="200" width="112" height="20" rx="6"/>
+        <text class="dm-chip-text" x="46" y="214">the browser</text>
+
+        <!-- The core. -->
+        <rect class="dm-box dm-box-b" x="340" y="52" width="240" height="176" rx="13"/>
+        <rect x="340" y="52" width="240" height="38" rx="13" fill="rgba(187,154,247,0.12)"/>
+        <rect x="340" y="78" width="240" height="12" fill="rgba(187,154,247,0.12)"/>
+        <text class="dm-title" x="360" y="77">The core</text>
+        <text class="dm-sub" x="360" y="115">C++20 &#183; the plugins</text>
+        <text class="dm-label" x="360" y="146">the files and the documents</text>
+        <text class="dm-label" x="360" y="168">the terminal and the themes</text>
+        <text class="dm-label" x="360" y="190">the answer of every call</text>
+        <rect class="dm-chip" x="360" y="200" width="126" height="20" rx="6"/>
+        <text class="dm-chip-text" x="370" y="214">the process</text>
+
+        <!-- The extension host. -->
+        <rect class="dm-box dm-box-c" x="664" y="52" width="240" height="176" rx="13"/>
+        <rect x="664" y="52" width="240" height="38" rx="13" fill="rgba(125,207,255,0.12)"/>
+        <rect x="664" y="78" width="240" height="12" fill="rgba(125,207,255,0.12)"/>
+        <text class="dm-title" x="684" y="77">The extension host</text>
+        <text class="dm-sub" x="684" y="115">Node.js &#183; never patched</text>
+        <text class="dm-label" x="684" y="146">the extensions themselves</text>
+        <text class="dm-label" x="684" y="168">the servers of the languages</text>
+        <text class="dm-label" x="684" y="190">the debug adapters</text>
+        <rect class="dm-chip" x="684" y="200" width="134" height="20" rx="6"/>
+        <text class="dm-chip-text" x="694" y="214">another process</text>
+
+        <!-- The first pipe. -->
+        <text class="dm-title" x="298" y="102" text-anchor="middle" font-size="11.5">the bridge</text>
+        <path class="dm-wire dm-wire-a dm-flow" d="M258 122 L336 122" marker-end="url(#ar)"/>
+        <path class="dm-wire dm-wire-a" d="M336 158 L258 158" marker-end="url(#ar)"/>
+        <text class="dm-sub" x="298" y="182" text-anchor="middle" font-size="10.5">21 methods</text>
+        <text class="dm-sub" x="298" y="198" text-anchor="middle" font-size="10.5">one channel</text>
+
+        <!-- The second pipe. -->
+        <text class="dm-title" x="622" y="102" text-anchor="middle" font-size="11.5">the pipe</text>
+        <path class="dm-wire dm-wire-b dm-flow" d="M582 122 L660 122" marker-end="url(#ar2)"/>
+        <path class="dm-wire dm-wire-b" d="M660 158 L582 158" marker-end="url(#ar2)"/>
+        <text class="dm-sub" x="622" y="182" text-anchor="middle" font-size="10.5">516 methods</text>
+        <text class="dm-sub" x="622" y="198" text-anchor="middle" font-size="10.5">one line each</text>
+
+        <!-- The rule at the bottom. -->
+        <rect x="16" y="264" width="888" height="52" rx="11" fill="rgba(158,206,106,0.07)" stroke="rgba(158,206,106,0.35)" stroke-width="1"/>
+        <text class="dm-title" x="40" y="287" fill="#9ece6a" font-size="13">The rule of the editor</text>
+        <text class="dm-label" x="40" y="305">A feature that is not there is answered with the quiet default of its type &#8212; never with an error.</text>
+        <text class="dm-sub" x="880" y="296" text-anchor="end">100 answered &#183; 416 defaulted</text>
+      </svg>
+      <figcaption>the page asks, the core answers, the host carries the extensions</figcaption>
+    </figure>
+
+    <div class="grid-3" style="margin-top:22px">
+      <article class="card reveal">
+        <div class="kicker">The page</div>
+        <h3><span class="dotmark blue"></span> Drawing</h3>
+        <p>
+          Lit and Vite, and nothing else of a framework. The composition of the page is a registry:
+          the activity bar, the views, the panels, the menus, the commands, the keybindings.
+        </p>
+        <p style="margin-top:10px">
+          <code>src/ui/frontend/src/core/Registry.ts</code>
+        </p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">The core</div>
+        <h3><span class="dotmark violet"></span> State</h3>
+        <p>
+          The plugins of the core hold everything that is real: the files, the documents, the
+          terminal, the settings, the themes. Every one of them is behind an interface and is
+          asked with one command.
+        </p>
+        <p style="margin-top:10px">
+          <code>IPlugin::executeCommand</code>
+        </p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">The host</div>
+        <h3><span class="dotmark cyan"></span> The extensions</h3>
+        <p>
+          The upstream host of Node, run as it is, with no patch of our own beyond the one line
+          of the transport. The extensions, the language servers and the debug adapters live
+          there and nowhere else.
+        </p>
+        <p style="margin-top:10px">
+          <code>src/ext/exthost</code>
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The bridges.
+     ===================================================================== -->
+<section id="bridges">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The two pipes</span>
+      <h2>The wire formats, written down</h2>
+      <p class="lede">
+        A frame is one JSON object on one line. There is no envelope, there is no
+        <code>jsonrpc</code>, and there is no <code>id</code>. The page and the host speak
+        two dialects of the same idea, and both of them are written in the source.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="code reveal">
+        <div class="code-head"><span class="name">src/core/ipc/IPCClient.h</span><span class="lang">the host pipe</span></div>
+        <pre class="code-body"><code><span class="c">// renderer -> ext host</span>
+{<span class="t">"type"</span>:<span class="s">"init"</span>,     <span class="t">"data"</span>:{ ... }}
+{<span class="t">"type"</span>:<span class="s">"request"</span>,  <span class="t">"reqId"</span>:N,<span class="t">"proxyId"</span>:P,<span class="t">"method"</span>:<span class="s">"M"</span>,<span class="t">"args"</span>:[...]}
+{<span class="t">"type"</span>:<span class="s">"reply"</span>,    <span class="t">"reqId"</span>:N,<span class="t">"res"</span>:VALUE}
+{<span class="t">"type"</span>:<span class="s">"replyErr"</span>, <span class="t">"reqId"</span>:N,<span class="t">"err"</span>:{...}}
+{<span class="t">"type"</span>:<span class="s">"ack"</span>,      <span class="t">"reqId"</span>:N}
+{<span class="t">"type"</span>:<span class="s">"cancel"</span>,   <span class="t">"reqId"</span>:N}
+{<span class="t">"type"</span>:<span class="s">"terminate"</span>}
+
+<span class="c">// ext host -> renderer</span>
+{<span class="t">"type"</span>:<span class="s">"ready"</span>}
+{<span class="t">"type"</span>:<span class="s">"request"</span>,  <span class="t">"reqId"</span>:N,<span class="t">"proxyId"</span>:P,<span class="t">"method"</span>:<span class="s">"M"</span>,<span class="t">"args"</span>:[...]}
+{<span class="t">"type"</span>:<span class="s">"reply"</span>,    <span class="t">"reqId"</span>:N,<span class="t">"res"</span>:VALUE}
+{<span class="t">"type"</span>:<span class="s">"replyErr"</span>, <span class="t">"reqId"</span>:N,<span class="t">"err"</span>:{...}}
+{<span class="t">"type"</span>:<span class="s">"ack"</span>,      <span class="t">"reqId"</span>:N}
+{<span class="t">"type"</span>:<span class="s">"cancel"</span>,   <span class="t">"reqId"</span>:N}</code></pre>
+      </div>
+
+      <div class="reveal">
+        <div class="code">
+          <div class="code-head"><span class="name">src/core/ipc/BridgeProtocol.cpp</span><span class="lang">the page pipe</span></div>
+          <pre class="code-body" style="max-height:246px"><code><span class="c">// The page is not a trusted caller.</span>
+<span class="c">// These are the only methods it may call.</span>
+<span class="k">constexpr</span> std::array<<span class="k">const char</span>*, <span class="n">21</span>> kAllowedMethods = &#123;&#123;
+
+  <span class="c">// the extensions</span>
+  <span class="s">"extensions/activateEvent"</span>,
+  <span class="s">"extensions/request_installed"</span>,
+  <span class="s">"extensions/install"</span>,
+  <span class="s">"extensions/uninstall"</span>,
+  <span class="s">"extensions/enable"</span>,
+  <span class="s">"extensions/disable"</span>,
+  <span class="c">// the themes</span>
+  <span class="s">"themes/available"</span>,
+  <span class="s">"icon_themes/available"</span>,
+  <span class="s">"theme/set"</span>,
+  <span class="s">"icon_theme/set"</span>,
+  <span class="c">// the commands</span>
+  <span class="s">"command/execute"</span>,
+  <span class="c">// the pickers of the extensions</span>
+  <span class="s">"quickinput/answer"</span>,
+  <span class="c">// the debugger</span>
+  <span class="s">"debug/evaluate"</span>,
+  <span class="s">"debuggers/available"</span>,
+  <span class="s">"dap/start"</span>,
+  <span class="s">"dap/stop"</span>,
+  <span class="s">"dap/request"</span>,
+  <span class="c">// the editor, the trees, the panels</span>
+  <span class="s">"editor/run"</span>,
+  <span class="s">"treeview/request"</span>,
+  <span class="s">"webviewView/resolve"</span>,
+  <span class="s">"webview/receiveMessage"</span>,
+}};</code></pre>
+        </div>
+        <div class="facts" style="margin-top:14px">
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>A name that is not on the list is dropped.</b>
+            <span>and written into the log &#8212; never answered with an error.</span></div>
+          </div>
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>The limits are written down.</b>
+            <span><code>32 MiB</code> a frame, <code>256</code> a name of a method, <code>64 KiB</code> a text inside it.</span></div>
+          </div>
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>56 bindings, 21 doors.</b>
+            <span>the window answers many things; the page may only knock on twenty-one.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The trust boundary.
+     ===================================================================== -->
+<section id="trust">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The foundation</span>
+      <h2>Where the page stops being trusted</h2>
+      <p class="lede">
+        The page draws the editor, and it also draws whatever an extension says and whatever
+        a webview of an extension says. So the page is not a trusted caller, and the core does
+        not treat it as one. The boundary is made of four things.
+      </p>
+    </div>
+
+    <div class="trust">
+      <div class="reveal">
+        <div class="sandbox">
+          <span class="tag">sandbox</span>
+          <div class="inner">
+            <h4>The page of an extension</h4>
+            <p style="color:var(--text-dim);font-size:.9rem;margin-bottom:14px">
+              A webview runs in a frame of its own. It has no origin of its own, it may not frame
+              anything, and it may not reach out to the network.
+            </p>
+            <div class="code" style="margin-bottom:12px">
+              <div class="code-head"><span class="name">vrutti-webview.ts</span></div>
+              <pre class="code-body"><code><span class="t">&#60;iframe</span> <span class="t">sandbox</span>=<span class="s">"allow-scripts allow-forms</span>
+<span class="t">        allow-downloads allow-popups"</span><span class="t">&#62;</span>
+
+<span class="c">// no allow-same-origin: the frame may not</span>
+<span class="c">// take the origin of the page of the editor</span></code></pre>
+            </div>
+            <div class="code">
+              <div class="code-head"><span class="name">the policy of the page</span></div>
+              <pre class="code-body"><code><span class="k">default-src</span> <span class="s">'none'</span>;
+<span class="k">script-src</span> <span class="s">'unsafe-inline'</span>;
+<span class="k">style-src</span>  <span class="s">'unsafe-inline'</span>;
+<span class="k">connect-src</span> <span class="s">'none'</span>;
+<span class="k">frame-src</span>   <span class="s">'none'</span>;
+<span class="k">object-src</span>  <span class="s">'none'</span>;
+<span class="k">base-uri</span>    <span class="s">'none'</span>;
+<span class="k">form-action</span> <span class="s">'none'</span>;</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <h3 style="margin-bottom:12px">The roots the page may reach</h3>
+        <p style="color:var(--text-dim);font-size:.94rem">
+          Every path that comes from the page is resolved inside a root the editor owns. A path
+          outside every root is refused &#8212; and the refusal says nothing, so the page cannot
+          learn what is on the disk by asking.
+        </p>
+        <ul class="roots">
+          <li>
+            <span class="mark rw">read+write</span>
+            <span class="body"><b>The folder that is open</b><span>the page may work in it, but it may not take the folder itself away</span></span>
+          </li>
+          <li>
+            <span class="mark ro">read</span>
+            <span class="body"><b>The folder of the extensions</b><span>the icons of the activity bar come from there</span></span>
+          </li>
+          <li>
+            <span class="mark rw">read+write</span>
+            <span class="body"><b>Every file the user has opened</b><span>one file is a root of its own &#8212; one file is not the folder</span></span>
+          </li>
+        </ul>
+        <div class="facts" style="margin-top:18px">
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>The links are followed before the path is compared.</b>
+            <span>a link that points out of a root is seen for what it is, and so is a name that walks up.</span></div>
+          </div>
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>64 MiB is the biggest file the page may read or write.</b>
+            <span>the page cannot make the core take the memory of the machine.</span></div>
+          </div>
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>A folder is named only by the user.</b>
+            <span>the core remembers the folder that was picked in the dialog of the system; nothing else may name a folder.</span></div>
+          </div>
+          <div class="fact">
+            <span class="tick">&#10003;</span>
+            <div><b>What comes from outside is cleaned.</b>
+            <span>the pictures are put through an allow-list, the styles through a cleaner, and the words of the console stay words.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:20px">
+      <article class="card reveal">
+        <div class="kicker">safe-svg.ts</div>
+        <h3><span class="dotmark green"></span> The pictures</h3>
+        <p>An allow-list of elements and of attributes. The cleaner is a plain function over a string, so it can be tested without a browser.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">safe-css.ts</div>
+        <h3><span class="dotmark yellow"></span> The styles</h3>
+        <p>The escapes are read first, then the comments, the imports and the addresses go. A style that still holds something dangerous is dropped whole.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">test_page_safety.js</div>
+        <h3><span class="dotmark blue"></span> The proof</h3>
+        <p>One hundred and one checks over the page: the sandbox, the policy, the absence of the raw markup, the absence of a path from the machine of the maker.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The verification.
+     ===================================================================== -->
+<section id="verification">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The proof</span>
+      <h2>Twenty-three suites, six hundred and thirty-four checks</h2>
+      <p class="lede">
+        The same suites run on Windows and on Linux, in the container. No keyboard and no mouse
+        are sent into the application: every claim below is held by a suite of the tests or by
+        the log of the editor.
+      </p>
+    </div>
+
+    <div class="stats reveal" style="margin-bottom:26px">
+      <div class="stat"><b data-count="23">23</b><span>suites, on both systems</span></div>
+      <div class="stat"><b data-count="634">634</b><span>checks inside them</span></div>
+      <div class="stat"><b data-count="0">0</b><span>checks that failed</span></div>
+      <div class="stat"><b data-count="12.4" data-suffix="s">12.4s</b><span>the whole run on linux</span></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="reveal">
+        <h3 style="margin-bottom:14px">Every suite, and what it proves</h3>
+        <div class="bars">
+          <div class="bar-row"><span class="lbl">ExtensionInstallerTest</span><span class="track"><span class="fill" data-pct="100"></span></span><span class="v">106</span></div>
+          <div class="bar-row"><span class="lbl">CoreHardeningTest</span><span class="track"><span class="fill" data-pct="52.8"></span></span><span class="v">56</span></div>
+          <div class="bar-row"><span class="lbl">PathPolicyTest</span><span class="track"><span class="fill" data-pct="40.6"></span></span><span class="v">43</span></div>
+          <div class="bar-row"><span class="lbl">MainThreadDocumentsTest</span><span class="track"><span class="fill" data-pct="38.7"></span></span><span class="v">41</span></div>
+          <div class="bar-row"><span class="lbl">ExthostFileSystemTest</span><span class="track"><span class="fill" data-pct="37.7"></span></span><span class="v">40</span></div>
+          <div class="bar-row"><span class="lbl">QuickInputTest</span><span class="track"><span class="fill" data-pct="35.8"></span></span><span class="v">38</span></div>
+          <div class="bar-row"><span class="lbl">BridgeProtocolTest</span><span class="track"><span class="fill" data-pct="33"></span></span><span class="v">35</span></div>
+          <div class="bar-row"><span class="lbl">WebviewServiceTest</span><span class="track"><span class="fill" data-pct="26.4"></span></span><span class="v">28</span></div>
+          <div class="bar-row"><span class="lbl">ExtensionInstallProtocolTest</span><span class="track"><span class="fill" data-pct="25.5"></span></span><span class="v">27</span></div>
+          <div class="bar-row"><span class="lbl">WindowBridgeTest</span><span class="track"><span class="fill" data-pct="23.6"></span></span><span class="v">25</span></div>
+          <div class="bar-row"><span class="lbl">JsonFuzzTest</span><span class="track"><span class="fill" data-pct="22.6"></span></span><span class="v">24</span></div>
+          <div class="bar-row"><span class="lbl">IpcFuzzTest</span><span class="track"><span class="fill" data-pct="20.8"></span></span><span class="v">22</span></div>
+          <div class="bar-row"><span class="lbl">ExtensionNlsTest</span><span class="track"><span class="fill" data-pct="20.8"></span></span><span class="v">22</span></div>
+          <div class="bar-row"><span class="lbl">ProtocolFallbackTest</span><span class="track"><span class="fill" data-pct="19.8"></span></span><span class="v">21</span></div>
+          <div class="bar-row"><span class="lbl">ProcessRunnerTest</span><span class="track"><span class="fill" data-pct="19.8"></span></span><span class="v">21</span></div>
+          <div class="bar-row"><span class="lbl">TerminalPaletteTest</span><span class="track"><span class="fill" data-pct="18.9"></span></span><span class="v">20</span></div>
+          <div class="bar-row"><span class="lbl">ThemeServiceTest</span><span class="track"><span class="fill" data-pct="14.2"></span></span><span class="v">15</span></div>
+          <div class="bar-row"><span class="lbl">SearchPluginTest</span><span class="track"><span class="fill" data-pct="10.4"></span></span><span class="v">11</span></div>
+          <div class="bar-row"><span class="lbl">WorkspaceStateTest</span><span class="track"><span class="fill" data-pct="10.4"></span></span><span class="v">11</span></div>
+          <div class="bar-row"><span class="lbl">ThemeSettingsTest</span><span class="track"><span class="fill" data-pct="9.4"></span></span><span class="v">10</span></div>
+          <div class="bar-row"><span class="lbl">ExtensionInstallE2ETest</span><span class="track"><span class="fill" data-pct="6.6"></span></span><span class="v">7</span></div>
+          <div class="bar-row"><span class="lbl">TerminalProcessTest</span><span class="track"><span class="fill" data-pct="6.6"></span></span><span class="v">7</span></div>
+          <div class="bar-row"><span class="lbl">IntegrationTest</span><span class="track"><span class="fill" data-pct="3.8"></span></span><span class="v">4</span></div>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <h3 style="margin-bottom:14px">Two systems, the same suites</h3>
+        <div class="table-wrap scroll-x">
+          <table>
+            <thead>
+              <tr><th>System</th><th>How it was made</th><th class="num">Suites</th><th class="num">Checks</th><th class="num">Failed</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="name">Windows</td>
+                <td>CMake and MinGW-w64, Release</td>
+                <td class="num">23</td><td class="num">634</td><td class="num">0</td>
+              </tr>
+              <tr>
+                <td class="name">Linux</td>
+                <td>the <code>tests</code> stage of the image, on Debian bookworm</td>
+                <td class="num">23</td><td class="num">634</td><td class="num">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap scroll-x" style="margin-top:14px">
+          <table>
+            <thead>
+              <tr><th>What it proves</th><th class="num">Checks</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>the parser of JSON survives hostile input</td><td class="num">24</td></tr>
+              <tr><td>the bridge survives broken frames and a peer that goes away</td><td class="num">22</td></tr>
+              <tr><td>an extension may read, write, create, delete and walk</td><td class="num">40</td></tr>
+              <tr><td>an extension may open, change and save a document</td><td class="num">41</td></tr>
+              <tr><td>an extension may ask the user a question, and get an answer</td><td class="num">38</td></tr>
+              <tr><td>the paths of the page stay inside the roots of the editor</td><td class="num">43</td></tr>
+              <tr><td>the terminal is a real shell, with the colours of the theme</td><td class="num">27</td></tr>
+              <tr><td>an extension is installed safely, and then it really runs</td><td class="num">133</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The protocol.
+     ===================================================================== -->
+<section id="protocol">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The reach</span>
+      <h2>What the core answers, and what it does not</h2>
+      <p class="lede">
+        The upstream host offers 87 shapes and 516 methods. The core answers 100 of them
+        properly. The other 416 are answered with the quiet default of their type, and the
+        backlog is printed by one script.
+      </p>
+    </div>
+
+    <div class="cover">
+      <div class="reveal">
+        <div class="stack">
+          <div class="yes">100</div>
+          <div class="no">416 answered with the default of their type</div>
+        </div>
+        <div class="legend">
+          <span><i class="yes"></i> answered by the core</span>
+          <span><i class="no"></i> answered with the default</span>
+        </div>
+        <div class="code" style="margin-top:20px">
+          <div class="code-head"><span class="name">scripts/audit_exthost_handlers.py</span></div>
+          <pre class="code-body"><code>$ python scripts/audit_exthost_handlers.py
+[audit] upstream shapes: <span class="n">87</span>
+[audit] upstream methods: <span class="n">516</span>
+[audit] missing: <span class="n">416</span></code></pre>
+        </div>
+      </div>
+
+      <div class="grid-2 reveal" style="gap:14px">
+        <div class="card">
+          <div class="kicker">the shapes</div>
+          <h3><span class="num">87</span> actors</h3>
+          <p>65 of them carry no method at all &#8212; 404 methods live on the other 22.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">the fallbacks</div>
+          <h3><span class="num">516</span> defaults</h3>
+          <p>One entry per method, generated into a header, so the type of the default is never guessed.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">the names</div>
+          <h3><span class="num">168</span> proxy ids</h3>
+          <p>The number that names the actor that is being addressed, generated from one table.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">the errors</div>
+          <h3><span class="num">89</span> error codes</h3>
+          <p>One registry, one generator. A code that is not in it cannot be written into the log.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:20px">
+      <article class="card reveal">
+        <div class="kicker">A missing feature is not an error</div>
+        <h3><span class="dotmark green"></span> The quiet default</h3>
+        <p>A method the core does not have is answered with a default of the right type: an empty list, an empty text, false. The caller is never left waiting.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">The pickers are the exception</div>
+        <h3><span class="dotmark violet"></span> The answer comes back</h3>
+        <p>The commands, the configuration and the state of the terminal are carried to the page and the host is told that the call succeeded. The pickers are different: the user has to be asked first.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">The audit is a build step</div>
+        <h3><span class="dotmark cyan"></span> Nothing is counted by hand</h3>
+        <p>Every number on this page comes out of a command: the counter of the suites, the audit of the protocol, the four checks of the generators.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The pipeline.
+     ===================================================================== -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The making</span>
+      <h2>One source, two systems, one command</h2>
+      <p class="lede">
+        The image holds the whole editor: the page, the core and the program that runs. The
+        same Dockerfile builds the editor and builds the tests, so the thing that is measured
+        is the thing that is shipped.
+      </p>
+    </div>
+
+    <div class="flow reveal">
+      <div class="flow-step">
+        <span class="n">step one</span>
+        <h4>The page is built</h4>
+        <p>TypeScript and Lit are compiled by Vite into the one file the window loads.</p>
+        <p style="margin-top:8px"><code>npm run build</code></p>
+      </div>
+      <div class="flow-step">
+        <span class="n">step two</span>
+        <h4>The core is built</h4>
+        <p>CMake, C++20, the plugins of the core and the suites of the tests.</p>
+        <p style="margin-top:8px"><code>cmake --build build</code></p>
+      </div>
+      <div class="flow-step">
+        <span class="n">step three</span>
+        <h4>Everything is checked</h4>
+        <p>The generators are checked against the source, and the suites are run.</p>
+        <p style="margin-top:8px"><code>ctest --test-dir build</code></p>
+      </div>
+      <div class="flow-step">
+        <span class="n">step four</span>
+        <h4>It is measured again</h4>
+        <p>The same suites, in the image, on linux, so that no suite is skipped there.</p>
+        <p style="margin-top:8px"><code>docker run --rm vrutti-ide-tests</code></p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:20px">
+      <div class="code reveal">
+        <div class="code-head"><span class="name">on windows</span><span class="lang">powershell</span></div>
+        <pre class="code-body"><code><span class="c"># the suites</span>
+ctest --test-dir build --output-on-failure
+
+<span class="c"># the page</span>
+cd src/ui/frontend; npm run build
+
+<span class="c"># the four checks of the generators</span>
+python scripts/generate_structure_docs.py --check
+python scripts/generate_error_codes.py --check
+python scripts/generate_proxy_ids.py --check
+python scripts/generate_exthost_fallbacks.py --check
+
+<span class="c"># what the core answers of the protocol</span>
+python scripts/audit_exthost_handlers.py
+
+<span class="c"># the safety of the page</span>
+node scripts/test_page_safety.js</code></pre>
+      </div>
+      <div class="code reveal">
+        <div class="code-head"><span class="name">on linux</span><span class="lang">bash</span></div>
+        <pre class="code-body"><code><span class="c"># the suites, in the image</span>
+docker build --target tests -t vrutti-ide-tests .
+docker run --rm vrutti-ide-tests
+
+<span class="c"># the editor itself, in the image</span>
+docker build -t vrutti-ide .
+docker run --rm -v <span class="s">"$PWD:/workspace"</span> vrutti-ide /workspace
+
+<span class="c"># the editor on the screen of the host</span>
+docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
+  -v <span class="s">"$PWD:/workspace"</span> vrutti-ide /workspace</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The map of the tree.
+     ===================================================================== -->
+<section id="docs">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The map</span>
+      <h2>Every folder knows what it owes</h2>
+      <p class="lede">
+        Fifty-nine folders, and in each of them a map of the files and a list of the work in
+        the order it has to be done. The maps are generated, never written by hand, so they
+        cannot drift away from the code.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <article class="card reveal">
+        <div class="kicker">the map of the files</div>
+        <h3><span class="num">59</span> structure.md</h3>
+        <p>One per folder, written by <code>scripts/generate_structure_docs.py</code>. The check of the generator fails the build when one of them is stale.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">the list of the work</div>
+        <h3><span class="num">68</span> TODO.md</h3>
+        <p>Every first-party folder has one. A box that is ticked is a thing that is done, and a box that is empty is a thing that is not.</p>
+      </article>
+      <article class="card reveal">
+        <div class="kicker">the order</div>
+        <h3><span class="num">1</span> backend first</h3>
+        <p>A shape of the protocol, then the service that does the work, then the component of the page. Never the other way round.</p>
+      </article>
+    </div>
+
+    <div class="grid-2" style="margin-top:20px">
+      <div class="reveal">
+        <h3 style="margin-bottom:14px">The documents of the editor</h3>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td class="name"><a href="VERIFICATION.html">docs/VERIFICATION.md</a></td><td>what works, what does not, and how it was shown</td></tr>
+              <tr><td class="name"><a href="HANDOFF.html">docs/HANDOFF.md</a></td><td>the state of the work, for the one who comes next</td></tr>
+              <tr><td class="name"><a href="BACKEND_HARDENING.html">docs/BACKEND_HARDENING.md</a></td><td>the plan of the hardening of the core</td></tr>
+              <tr><td class="name"><a href="component-model.html">docs/component-model.md</a></td><td>why there is no React-like framework in C++</td></tr>
+              <tr><td class="name"><a href="EXTENSION_COMPATIBILITY.html">docs/EXTENSION_COMPATIBILITY.md</a></td><td>which extensions run, and which do not</td></tr>
+              <tr><td class="name"><a href="DOCKER.html">docs/DOCKER.md</a></td><td>the editor in a container, and the limits of it</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="reveal">
+        <h3 style="margin-bottom:14px">The honest limits</h3>
+        <div class="facts">
+          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The page has no suite of its own.</b><span>the panel, the buttons of the terminal and the graph of git are held by the build and by reading the code.</span></div></div>
+          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>Thirty calls do not carry their answer back.</b><span>the commands, the configuration and the state of the terminal. The pickers are the exception.</span></div></div>
+          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The bundle of the host is not in the repository.</b><span>it is built from the upstream tree. Without it the editor runs, and no extension is loaded.</span></div></div>
+          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>A letter above Latin-1 cannot be typed in the terminal.</b><span>the shell is fine; the way the keystrokes are sent is not.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     The call.
+     ===================================================================== -->
+<section>
+  <div class="wrap">
+    <div class="cta reveal">
+      <h2>Take it for a walk</h2>
+      <p>
+        The editor is early and honest about it. Clone it, build it, run the suites, and see
+        for yourself what holds and what does not. The whole story is in the documents.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti">Clone the repository</a>
+        <a class="btn btn-ghost" href="VERIFICATION.html">Read the verification</a>
+        <a class="btn btn-ghost" href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.4">The releases</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ========================================================================
+     The foot.
+     ===================================================================== -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="nav-brand" href="#top">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Vrutti</span>
+        </a>
+        <p>
+          A native code editor that runs your extensions for real. C++ core, Lit page,
+          the real host of Node. MIT licence.
+        </p>
+      </div>
+      <div class="footer-links">
+        <div>
+          <h5>The code</h5>
+          <a href="https://github.com/UnboundSB/Vrutti">The repository</a>
+          <a href="https://github.com/UnboundSB/Vrutti/releases">The releases</a>
+          <a href="https://github.com/UnboundSB/Vrutti/issues">The issues</a>
+        </div>
+        <div>
+          <h5>The documents</h5>
+          <a href="VERIFICATION.html">Verification</a>
+          <a href="HANDOFF.html">Handoff</a>
+          <a href="component-model.html">Component model</a>
+          <a href="DOCKER.html">Docker</a>
+        </div>
+        <div>
+          <h5>The page</h5>
+          <a href="#architecture">Architecture</a>
+          <a href="#bridges">The bridges</a>
+          <a href="#trust">Trust boundary</a>
+          <a href="#verification">Verification</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Vrutti 0.0.4 &#183; SleepyRabbit</span>
+      <span>23 suites &#183; 634 checks &#183; 0 failures &#183; windows and linux</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
