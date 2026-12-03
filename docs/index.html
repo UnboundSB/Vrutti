@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vrutti IDE — a native code editor that runs your extensions for real</title>
-<meta name="description" content="Vrutti is a native code editor with a C++ core, a Lit page and a real extension host. 23 suites, 634 checks, on Windows and on Linux.">
+<meta name="description" content="Vrutti is a native code editor with a C++ core, a Lit page and a real extension host. 23 suites, 634 checks on Windows and 636 on Linux.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f111a">
 <link rel="icon" href="https://raw.githubusercontent.com/UnboundSB/Vrutti/main/logos/favicon-32x32.png">
@@ -119,7 +119,7 @@
               <div class="ln">]);</div>
             </div>
             <div class="mock-term" aria-hidden="true"><span class="p">$</span> ctest --test-dir build <span class="o">--output-on-failure</span></div>
-            <div class="mock-term" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.4s</span></div>
+            <div class="mock-term" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@
   <div class="wrap">
     <div class="stats reveal">
       <div class="stat"><b data-count="23">23</b><span>suites of the tests</span></div>
-      <div class="stat"><b data-count="634">634</b><span>checks, all of them passing</span></div>
+      <div class="stat"><b data-count="634">634</b><span>checks on windows, 636 on linux</span></div>
       <div class="stat"><b data-count="516">516</b><span>methods of the protocol</span></div>
       <div class="stat"><b data-count="59">59</b><span>folders, each with a map</span></div>
       <div class="stat"><b data-count="56">56</b><span>bindings of the window</span></div>
@@ -474,7 +474,7 @@
       <article class="card reveal">
         <div class="kicker">test_page_safety.js</div>
         <h3><span class="dotmark blue"></span> The proof</h3>
-        <p>One hundred and one checks over the page: the sandbox, the policy, the absence of the raw markup, the absence of a path from the machine of the maker.</p>
+        <p>One hundred and three checks over the page: the sandbox, the policy, the absence of the raw markup, the absence of a path from the machine of the maker.</p>
       </article>
     </div>
   </div>
@@ -487,7 +487,7 @@
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">The proof</span>
-      <h2>Twenty-three suites, six hundred and thirty-four checks</h2>
+      <h2>Twenty-three suites, six hundred and thirty-four checks on windows, six hundred and thirty-six on linux</h2>
       <p class="lede">
         The same suites run on Windows and on Linux, in the container. No keyboard and no mouse
         are sent into the application: every claim below is held by a suite of the tests or by
@@ -497,9 +497,9 @@
 
     <div class="stats reveal" style="margin-bottom:26px">
       <div class="stat"><b data-count="23">23</b><span>suites, on both systems</span></div>
-      <div class="stat"><b data-count="634">634</b><span>checks inside them</span></div>
+      <div class="stat"><b data-count="634">634</b><span>checks inside them, on windows</span></div>
       <div class="stat"><b data-count="0">0</b><span>checks that failed</span></div>
-      <div class="stat"><b data-count="12.4" data-suffix="s">12.4s</b><span>the whole run on linux</span></div>
+      <div class="stat"><b data-count="12.7" data-suffix="s">12.7s</b><span>the whole run on linux</span></div>
     </div>
 
     <div class="grid-2">
@@ -508,7 +508,7 @@
         <div class="bars">
           <div class="bar-row"><span class="lbl">ExtensionInstallerTest</span><span class="track"><span class="fill" data-pct="100"></span></span><span class="v">106</span></div>
           <div class="bar-row"><span class="lbl">CoreHardeningTest</span><span class="track"><span class="fill" data-pct="52.8"></span></span><span class="v">56</span></div>
-          <div class="bar-row"><span class="lbl">PathPolicyTest</span><span class="track"><span class="fill" data-pct="40.6"></span></span><span class="v">43</span></div>
+          <div class="bar-row"><span class="lbl">PathPolicyTest</span><span class="track"><span class="fill" data-pct="40.6"></span></span><span class="v">43–45</span></div>
           <div class="bar-row"><span class="lbl">MainThreadDocumentsTest</span><span class="track"><span class="fill" data-pct="38.7"></span></span><span class="v">41</span></div>
           <div class="bar-row"><span class="lbl">ExthostFileSystemTest</span><span class="track"><span class="fill" data-pct="37.7"></span></span><span class="v">40</span></div>
           <div class="bar-row"><span class="lbl">QuickInputTest</span><span class="track"><span class="fill" data-pct="35.8"></span></span><span class="v">38</span></div>
@@ -548,7 +548,7 @@
               <tr>
                 <td class="name">Linux</td>
                 <td>the <code>tests</code> stage of the image, on Debian bookworm</td>
-                <td class="num">23</td><td class="num">634</td><td class="num">0</td>
+                <td class="num">23</td><td class="num">636</td><td class="num">0</td>
               </tr>
             </tbody>
           </table>
@@ -791,7 +791,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
           <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The page has no suite of its own.</b><span>the panel, the buttons of the terminal and the graph of git are held by the build and by reading the code.</span></div></div>
           <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>Thirty calls do not carry their answer back.</b><span>the commands, the configuration and the state of the terminal. The pickers are the exception.</span></div></div>
           <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The bundle of the host is not in the repository.</b><span>it is built from the upstream tree. Without it the editor runs, and no extension is loaded.</span></div></div>
-          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>A letter above Latin-1 cannot be typed in the terminal.</b><span>the shell is fine; the way the keystrokes are sent is not.</span></div></div>
+          <div class="fact"><span class="tick" style="color:var(--green)">&#9679;</span><div><b>The keys of the terminal carry any letter.</b>the keystrokes are written into bytes of utf-8 before they are carried as base64.</div></div>
         </div>
       </div>
     </div>
@@ -864,7 +864,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
     </div>
     <div class="footer-bottom">
       <span>Vrutti 0.0.4 &#183; SleepyRabbit</span>
-      <span>23 suites &#183; 634 checks &#183; 0 failures &#183; windows and linux</span>
+      <span>23 suites &#183; 634 checks on windows, 636 on linux &#183; 0 failures</span>
     </div>
   </div>
 </footer>
