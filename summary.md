@@ -51,7 +51,8 @@ The page talks to the core through the bridge of the compositor, one JSON messag
 
 ### The proof
 
-- **23 suites, 634 checks**, on windows and in the container.
+- **23 suites, 634 checks on windows and 636 on linux** (a link of a folder
+  may be made there, and two more checks run).
 - The four generators are in sync: the error codes, the proxy ids, the fallbacks, the structure of the folders.
 - An extension is woken up in the real host, and an extension asks the user a question in the real host.
 - The editor runs in the container and the host of the extensions shakes hands with it.
