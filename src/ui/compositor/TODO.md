@@ -51,12 +51,14 @@ is the window the user sees.
 
 ## Tasks (Priority Order)
 
-- [ ] **WIN1.** Do not put the code of an extension into the document of the
-      page. The page does it today: the style of an extension goes in with
-      `style.innerHTML`, and the code of an extension goes in with
-      `script.innerHTML`. An extension can then read the page and change it.
-      It has to go into a frame with `sandbox`, and the two have to talk
-      through a message channel.
+- [x] **WIN1.** Do not put the code of an extension into the document of the
+      page. The page did it: the style of an extension went in with
+      `style.innerHTML`, and the code of an extension went in with
+      `script.innerHTML`. An extension could then read the page and change
+      it. Now the code of an extension is refused and never reaches the
+      page, the style is cleaned before it is drawn, and the view of an
+      extension runs in a frame with no origin of the page and with a policy
+      of its own.
 - [ ] **WIN2.** Do not write a program into the page with `eval`. The
       window does it in eight places. The text is escaped today, but the
       shape of it is the shape of an injection: a string is turned into
