@@ -287,7 +287,7 @@ The proof is in `src/tests/integration/CoreHardeningTest.cpp`.
 
 ## How it is verified
 
-Twenty-two suites, 591 checks. The whole run takes about twenty-six
+Twenty-three suites, 634 checks. The whole run takes about twenty-six
 seconds.
 
 | Check | Command |
