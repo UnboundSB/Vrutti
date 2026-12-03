@@ -39,8 +39,9 @@ page, and the page itself.
       commands, the configuration and the state of the terminal are the same
       shape of problem.
 - [ ] **UI3.** Give the page a test runner of its own. The core has 634
-      checks; the page has 101 checks of its own safety, but they run in
-      node and not with the suites of the core. See `src/tests/TODO.md`.
+      checks on windows and 636 on linux; the page has 103 checks of its own
+      safety, but they run in node and not with the suites of the core. See
+      `src/tests/TODO.md`.
 - [ ] **UI4.** Put the extensions of the user in a frame of their own. The
       page puts the style and the code of an extension into its own
       document; an extension can therefore read the page and change it. A
