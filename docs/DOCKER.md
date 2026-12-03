@@ -46,7 +46,7 @@ docker build --target tests -t vrutti-ide-tests .
 docker run --rm vrutti-ide-tests
 ```
 
-The run gives **22 suites of 591 checks**, and every one of them passes. The
+The run gives **23 suites of 634 checks**, and every one of them passes. The
 same suites run on windows with the same numbers, so nothing is skipped in
 the container.
 
