@@ -10,7 +10,6 @@ The source of the page.
 |------|--------------|-------|
 | `main.ts` | The root of the page: the commands, the keys, the menus | Real |
 | `ThemeBridge.ts` | Puts the colours of the theme on the page | Real |
-| `dom-bridge.ts` | The other way into the page | Real |
 | `globalHover.ts` | The style of the thing under the mouse | Real |
 | `shared-styles.ts` | The styles that every part shares | Real |
 | `components/` | The parts of the page | Real |
@@ -29,9 +28,11 @@ The source of the page.
 
 ## Tasks (Priority Order)
 
-- [ ] **FE1.** Decode the base64 with `TextDecoder`. `main.ts` uses
+- [x] **FE1.** Decode the base64 with `TextDecoder`. `main.ts` used to use
       `decodeURIComponent(escape(atob(b64)))`, and `escape` is not a
-      standard function.
+      standard function. It decodes the bytes of the core with
+      `new TextDecoder('utf-8')` now, and the old way back is refused by
+      `scripts/test_page_safety.js`.
 - [ ] **FE2.** Answer the messages of the core. The core writes
       `window/showMessage` to the page and nothing listens for it.
 - [ ] **FE3.** Give the page a way of being told about the changes of the
@@ -42,5 +43,7 @@ The source of the page.
 
 ## Related
 - `src/ui/frontend/src/components/TODO.md` — the parts of the page
-- `src/ui/frontend/src/core/TODO.md` — the registry and the dialogs
+- `src/ui/frontend/src/core/TODO.md` — the registry, the dialogs and the
+  cleaning of the pictures and of the styles that come from outside
 - `src/ui/frontend/TODO.md` — the build of the page
+- `scripts/test_page_safety.js` — the checks of the safety of the page
