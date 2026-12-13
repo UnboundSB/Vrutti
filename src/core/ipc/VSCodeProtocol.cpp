@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <cctype>
+#include <fstream>
 #include <sstream>
 #include <set>
 #include "core/utils/Json.h"
@@ -326,6 +327,68 @@ std::shared_ptr<JsonNode> VSCodeProtocol::themeList(bool icons) {
     auto parsed = JsonParser::parse(list);
     if (!parsed || parsed->type != JsonNode::Type::Array) return nullptr;
     return parsed;
+}
+
+void VSCodeProtocol::emitOutputUpdate(const std::string& channelId, int mode,
+                                      long long till, bool hasTill) {
+    auto it = m_outputChannels.find(channelId);
+    if (it == m_outputChannels.end()) return;
+    OutputChannel& channel = it->second;
+
+    // The modes of the host: 1 appends at the end, 2 replaces everything,
+    // 3 clears the channel.
+    const int kAppend = 1;
+    const int kReplace = 2;
+    const int kClear = 3;
+
+    auto sayClear = [&]() {
+        auto ev = makeObject();
+        setProp(ev, "channel", makeString(channel.label));
+        emitToUi("output/clear", ev);
+    };
+
+    if (mode == kClear) {
+        sayClear();
+        channel.sent = hasTill ? till : 0;
+        return;
+    }
+
+    if (channel.path.empty()) return;
+
+    std::error_code ec;
+    if (!stdfs::exists(channel.path, ec)) return;
+
+    std::ifstream file(channel.path, std::ios::binary);
+    if (!file) return;
+    file.seekg(0, std::ios::end);
+    const long long size = static_cast<long long>(file.tellg());
+    if (size < 0) return;
+
+    if (mode == kReplace) {
+        sayClear();
+        channel.sent = 0;
+    }
+
+    long long start = channel.sent;
+    long long end = hasTill ? till : size;
+    if (end > size) end = size;
+    if (start > size) start = size;
+    if (start < 0) start = 0;
+    if (end <= start) return;
+
+    file.seekg(start);
+    std::string bytes(static_cast<size_t>(end - start), '\0');
+    file.read(&bytes[0], bytes.size());
+    const long long readBytes = static_cast<long long>(file.gcount());
+    if (readBytes <= 0) return;
+    bytes.resize(static_cast<size_t>(readBytes));
+
+    channel.sent = start + readBytes;
+
+    auto ev = makeObject();
+    setProp(ev, "channel", makeString(channel.label));
+    setProp(ev, "text", makeString(bytes));
+    emitToUi("output/log", ev);
 }
 
 bool VSCodeProtocol::themeBelongsTo(const std::shared_ptr<JsonNode>& themes,
@@ -1126,6 +1189,67 @@ void VSCodeProtocol::registerHandlers() {
         setProp(ev, "commands", argAt(args, 3) ? argAt(args, 3) : makeArray());
         emitToUi("window/showMessage", ev);
         return okResult(); // undefined -- no interactive response channel yet
+    };
+
+    // --- MainThreadOutputService -----------------------------------------------
+    //
+    // The output channels of the extensions. The host writes the words of a
+    // channel into a file and says how far it wrote; the core reads what the
+    // page has not seen yet and carries the words to the view of the output.
+    m_handlers["MainThreadOutputService.$register"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const std::string label = argString(args, 0);
+        const std::string path = uriToPath(argAt(args, 1));
+        const std::string extensionId = argString(args, 3);
+
+        OutputChannel channel;
+        channel.label = label.empty() ? "Extension" : label;
+        channel.path = path;
+        const std::string id = "output-" + std::to_string(++m_outputChannelCounter);
+        m_outputChannels[id] = channel;
+
+        auto ev = makeObject();
+        setProp(ev, "id", makeString(id));
+        setProp(ev, "channel", makeString(channel.label));
+        setProp(ev, "extensionId", makeString(extensionId));
+        emitToUi("output/channel", ev);
+
+        // The host keeps the id and uses it for the calls that follow.
+        return okResult(makeString(id));
+    };
+
+    m_handlers["MainThreadOutputService.$update"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const std::string id = argString(args, 0);
+        const int mode = static_cast<int>(argNumber(args, 1));
+        auto tillNode = argAt(args, 2);
+        const bool hasTill = tillNode && tillNode->type == JsonNode::Type::Number;
+        emitOutputUpdate(id, mode, hasTill ? static_cast<long long>(tillNode->numberValue) : 0, hasTill);
+        return okResult();
+    };
+
+    m_handlers["MainThreadOutputService.$reveal"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto it = m_outputChannels.find(argString(args, 0));
+        if (it == m_outputChannels.end()) return okResult();
+        auto ev = makeObject();
+        setProp(ev, "channel", makeString(it->second.label));
+        emitToUi("output/reveal", ev);
+        return okResult();
+    };
+
+    m_handlers["MainThreadOutputService.$close"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        // The view of the page keeps the words of a channel until the
+        // channel is disposed of; closing changes nothing on the page.
+        return okResult();
+    };
+
+    m_handlers["MainThreadOutputService.$dispose"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto it = m_outputChannels.find(argString(args, 0));
+        if (it != m_outputChannels.end()) {
+            auto ev = makeObject();
+            setProp(ev, "channel", makeString(it->second.label));
+            emitToUi("output/dispose", ev);
+            m_outputChannels.erase(it);
+        }
+        return okResult();
     };
 
     // --- MainThreadWebviewViews ------------------------------------------------

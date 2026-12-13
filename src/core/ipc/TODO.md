@@ -18,7 +18,7 @@ core cannot answer must therefore never become an error reply -- see
 | File | What it does | State |
 |------|--------------|-------|
 | `IPCClient.cpp/.h` | The pipe transport, the decoding of the frames, the table of the calls that wait | Working |
-| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 100 handlers |
+| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 105 handlers |
 | `QuickInputService.cpp/.h` | The pickers of the extensions: the quick pick and the box in which something is written | Working |
 | `BridgeProtocol.cpp/.h` | The rules of the bridge between the page and the core | Working |
 | `ExtensionHostSpawner.cpp/.h` | Starts the Node.js extension host | Working |
@@ -67,11 +67,11 @@ python scripts/audit_exthost_handlers.py
 ```
 [audit] upstream shapes: 87
 [audit] upstream methods: 516
-[audit] handled by Vrutti: 100
-[audit] missing: 416
+[audit] handled by Vrutti: 105
+[audit] missing: 411
 ```
 
-Of the 100 that are answered, **24 do the work**, **34 carry the call to the
+Of the 105 that are answered, **29 do the work**, **34 carry the call to the
 page** and **42 answer with a fixed value**.
 
 | | Shapes | Methods | What they do |
@@ -110,7 +110,7 @@ The sixty-five shapes, with the number of methods of each:
 `MainThreadMcp` (10),
 `MainThreadNotebook` (5), `MainThreadNotebookDocuments` (3),
 `MainThreadNotebookEditors` (3), `MainThreadNotebookKernels` (18),
-`MainThreadNotebookRenderers` (1), `MainThreadOutputService` (5),
+`MainThreadNotebookRenderers` (1),
 `MainThreadPower` (7), `MainThreadProfileContentHandlers` (2),
 `MainThreadProgress` (3), `MainThreadQuickDiff` (4),
 `MainThreadSCM` (17), `MainThreadSearch` (8),
@@ -205,8 +205,8 @@ whose checksum does not match.
       `scripts/generate_exthost_fallbacks.py`, so it cannot drift.
 - [x] **P0.2.** Know the gap. `scripts/audit_exthost_handlers.py` compares the
       upstream protocol with the registered handlers and prints the backlog.
-      Current state: 87 shapes, 516 methods, 100 answered, 416 missing. Of the
-      100, 24 do the work, 34 carry the call to the page and 42 answer with a
+      Current state: 87 shapes, 516 methods, 105 answered, 411 missing. Of the
+      105, 29 do the work, 34 carry the call to the page and 42 answer with a
       fixed value.
 - [ ] **P0.3.** Implement the shapes an ordinary extension touches, in this
       order:
@@ -246,15 +246,19 @@ whose checksum does not match.
         `vscode.window.createQuickPick()` works -- are not there yet.
   - [ ] `MainThreadNotification`, `MainThreadMessageService` — progress and
         messages. The one method of `MainThreadMessageService` writes
-        `window/showMessage` to the page, and no code of the page listens for
-        it.
+        `window/showMessage` to the page, and the page listens for it now.
   - [ ] `MainThreadDebugService` — debug adapters. Twenty-one methods.
   - [ ] `MainThreadSearch` — file and text search providers. The search of
         the editor is real (`src/plugins/search/`), but the extension host
         cannot use it.
   - [ ] `MainThreadWebviewPanels` — the panels of the extensions, as opposed
         to the views. See `src/core/webview/TODO.md`.
-  - [ ] `MainThreadConsole` — the output channel of an extension.
+  - [x] `MainThreadOutputService` — the channels of the output of the
+        extensions. The words of a channel are read out of the file of the
+        channel and carried to the view of the output; the suite
+        `OutputChannelTest` drives it over the pipe.
+  - [ ] `MainThreadConsole` — the lines that an extension writes with the
+        console.
 - [x] **P1.1.** Give every outbound request a timeout, so a promise that never
       settles cannot leak. The watchdog lives in `IPCClient`.
 - [ ] **P1.2.** Drop the reply of a request that was cancelled. The reply of

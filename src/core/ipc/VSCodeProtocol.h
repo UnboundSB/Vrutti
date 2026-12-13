@@ -136,6 +136,15 @@ private:
     // behind it.
     std::shared_ptr<JsonNode> themeList(bool icons);
 
+    // Carries the new words of an output channel to the page.
+    //
+    // The host writes the output of an extension into a file and says how
+    // far it wrote. The core reads only the part that the page has not seen
+    // yet, so a channel that grows does not carry its whole file again on
+    // every write.
+    void emitOutputUpdate(const std::string& channelId, int mode,
+                          long long till, bool hasTill);
+
     // Whether a theme of the list comes from the given extension.
     //
     // The name of the extension is the name of its package, the way the
@@ -263,6 +272,15 @@ private:
     // The service is the last one that is made, because it needs the core to
     // tell the page about the picker.
     QuickInputService m_quickInput;
+
+    // The output channels of the extensions, by the id the core gave them.
+    struct OutputChannel {
+        std::string label;      // the name the extension gave the channel
+        std::string path;       // the file the host writes the words into
+        long long sent = 0;     // how far the page has already read
+    };
+    std::unordered_map<std::string, OutputChannel> m_outputChannels;
+    int m_outputChannelCounter = 0;
 
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;
