@@ -42,6 +42,26 @@ export class VruttiOutputView extends LitElement {
       if (!this.outputLogs[channel]) this.outputLogs[channel] = [];
       this.outputLogs[channel].push(msg.params.text);
       this.requestUpdate();
+    } else if (msg.method === 'output/channel' && msg.params) {
+      // A channel of an extension. The registry tells every view of the
+      // output that is open, and the ones that open later take the list
+      // from the registry when they are built.
+      registry.registerOutputChannel(msg.params.channel || 'Extension');
+    } else if (msg.method === 'output/clear' && msg.params) {
+      const channel = msg.params.channel || 'System';
+      this.outputLogs[channel] = [];
+      this.requestUpdate();
+    } else if (msg.method === 'output/reveal' && msg.params) {
+      const channel = msg.params.channel;
+      if (channel && (this.outputChannels.includes(channel) || this.outputLogs[channel] !== undefined)) {
+        this.activeOutputChannel = channel;
+        this.requestUpdate();
+      }
+    } else if (msg.method === 'output/dispose' && msg.params) {
+      const channel = msg.params.channel || '';
+      delete this.outputLogs[channel];
+      registry.removeOutputChannel(channel);
+      this.updateFromRegistry();
     }
   };
 

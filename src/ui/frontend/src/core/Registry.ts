@@ -246,6 +246,11 @@ class ContributionRegistry extends EventTarget {
         this.emitChange('panel');
     }
 
+    removeOutputChannel(name: string) {
+        this.outputChannels.delete(name);
+        this.emitChange('panel');
+    }
+
     registerQuickPickProvider(provider: QuickPickProvider) {
         this.quickPickProviders.set(provider.prefix, provider);
     }

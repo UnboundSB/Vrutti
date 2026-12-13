@@ -4,7 +4,6 @@
 The web renderer: a Lit application that draws the workbench.
 
 ## Files
-- **build_out.log**: The build out file.
 - **Dockerfile**: Container image definition for the renderer.
 - **Dockerfile.frontend**: The Dockerfile file.
 - **index.html**: HTML page: index.
