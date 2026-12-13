@@ -1,18 +1,17 @@
 // =============================================================================
-// Vrutti IDE -- the little that the site does.
+// Vrutti IDE -- site behavior.
 //
-// There is no framework here and there is no build step. The site has to work
-// when it is opened from a disk and when it is served by the pages of GitHub.
-// So: six small things, and the page works without any of them.
+// Plain JavaScript, no dependencies. Everything here degrades gracefully:
+// if this file does not run, the page still reads perfectly.
 //
-//   * the numbers count up when they come into sight,
-//   * the bars of the suites fill when they come into sight,
-//   * the children of a group come in one after another,
-//   * a line at the top says how far the page has been read,
-//   * the window of the editor leans a little towards the reader,
-//   * the navigation says where you are.
+//   * scroll reveals and staggered entrances,
+//   * animated counters and test-suite bars,
+//   * scroll progress line and the compact navigation state,
+//   * a light pointer tilt (and glare) on the editor window,
+//   * scrollspy for the navigation,
+//   * copy buttons on code blocks.
 //
-// Everything is quiet when the reader has asked for less movement.
+// All motion respects the reader's reduced-motion preference.
 // =============================================================================
 
 (function () {
@@ -22,13 +21,14 @@
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // -----------------------------------------------------------------------------
-  // The numbers.
+  // Animated counters.
   // -----------------------------------------------------------------------------
 
   function countUp(el) {
-    var target = parseFloat(el.getAttribute('data-count') || '0');
+    var raw = el.getAttribute('data-count') || '0';
+    var target = parseFloat(raw);
     var suffix = el.getAttribute('data-suffix') || '';
-    var digits = (el.getAttribute('data-count') || '').indexOf('.') !== -1;
+    var digits = raw.indexOf('.') !== -1;
     var duration = 1100;
 
     if (reduced) {
@@ -40,7 +40,6 @@
     function step(now) {
       if (start === null) start = now;
       var t = Math.min(1, (now - start) / duration);
-      // A curve that starts fast and rests at the end.
       var eased = 1 - Math.pow(1 - t, 3);
       var value = target * eased;
       el.textContent = (digits ? value.toFixed(1) : String(Math.round(value))) + suffix;
@@ -49,22 +48,18 @@
     requestAnimationFrame(step);
   }
 
-  // -----------------------------------------------------------------------------
-  // The bars.
-  // -----------------------------------------------------------------------------
-
   function fillBar(el) {
     var pct = parseFloat(el.getAttribute('data-pct') || '0');
     el.style.width = Math.max(1.5, Math.min(100, pct)) + '%';
   }
 
   // -----------------------------------------------------------------------------
-  // The things that come in.
+  // Scroll reveals.
   // -----------------------------------------------------------------------------
 
-  var seen = function () {
-    if (!('IntersectionObserver' in window)) return null;
-    return new IntersectionObserver(
+  var observer = null;
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
@@ -77,14 +72,11 @@
       },
       { threshold: 0.25, rootMargin: '0px 0px -8% 0px' }
     );
-  };
-
-  var observer = seen();
+  }
 
   function watch(el) {
     if (observer) observer.observe(el);
     else {
-      // No observer: show everything at once.
       if (el.hasAttribute('data-count')) countUp(el);
       else if (el.hasAttribute('data-pct')) fillBar(el);
       el.classList.add('is-in');
@@ -93,24 +85,17 @@
 
   var items = document.querySelectorAll('.reveal, [data-count], [data-pct], [data-stagger]');
   for (var i = 0; i < items.length; i++) {
-    // The children of a group come in one after another: the first is given
-    // no wait, the next a little, and so on. The wait is a variable of the
-    // style, so the style sheet decides how long it is.
-    if (el_staggers(items[i])) {
+    if (items[i].hasAttribute('data-stagger') && items[i].children.length > 0) {
       var children = items[i].children;
       for (var j = 0; j < children.length; j++) {
-        children[j].style.setProperty('--d', Math.min(j * 70, 560) + 'ms');
+        children[j].style.setProperty('--d', Math.min(j * 60, 480) + 'ms');
       }
     }
     watch(items[i]);
   }
 
-  function el_staggers(el) {
-    return el.hasAttribute('data-stagger') && el.children.length > 0;
-  }
-
   // -----------------------------------------------------------------------------
-  // The line at the top, and the floor under the navigation.
+  // Scroll progress line and the compact navigation state.
   // -----------------------------------------------------------------------------
 
   var bar = document.querySelector('.progress span');
@@ -134,26 +119,58 @@
   onScroll();
 
   // -----------------------------------------------------------------------------
-  // The window of the editor leans towards the reader.
+  // Pointer tilt and glare on the editor window.
+  //
+  // The target angles are set on pointermove; a requestAnimationFrame loop
+  // eases the current angles toward them, so the motion reads as weight
+  // rather than as a raw transform.
   // -----------------------------------------------------------------------------
 
   var mock = document.querySelector('.mock');
   if (mock && !reduced && window.matchMedia('(hover: hover)').matches) {
+    var targetX = 0, targetY = 0;   // where the tilt wants to go
+    var curX = 0, curY = 0;         // where the tilt is now
+    var rafId = null;
+
+    function settle() {
+      curX += (targetX - curX) * 0.12;
+      curY += (targetY - curY) * 0.12;
+      mock.style.transform =
+        'perspective(1200px) rotateY(' + curX.toFixed(3) + 'deg) rotateX(' +
+        (-curY).toFixed(3) + 'deg)';
+      if (Math.abs(targetX - curX) < 0.005 && Math.abs(targetY - curY) < 0.005) {
+        curX = targetX;
+        curY = targetY;
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(settle);
+    }
+
+    function kick() {
+      if (rafId === null) rafId = requestAnimationFrame(settle);
+    }
+
     mock.addEventListener('pointermove', function (e) {
       var box = mock.getBoundingClientRect();
-      var x = (e.clientX - box.left) / box.width - 0.5;
-      var y = (e.clientY - box.top) / box.height - 0.5;
-      mock.style.transform =
-        'perspective(1200px) rotateY(' + (x * 4).toFixed(2) + 'deg) rotateX(' +
-        (-y * 4).toFixed(2) + 'deg)';
+      var px = (e.clientX - box.left) / box.width;
+      var py = (e.clientY - box.top) / box.height;
+      targetX = (px - 0.5) * 5;
+      targetY = (py - 0.5) * 5;
+      mock.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      mock.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      kick();
     });
+
     mock.addEventListener('pointerleave', function () {
-      mock.style.transform = '';
+      targetX = 0;
+      targetY = 0;
+      kick();
     });
   }
 
   // -----------------------------------------------------------------------------
-  // The navigation.
+  // Scrollspy for the navigation.
   // -----------------------------------------------------------------------------
 
   var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
@@ -172,21 +189,84 @@
       function (entries) {
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
-          var found = sections.filter(function (s) {
-            return s.node === entry.target;
-          })[0];
+          var found = null;
+          for (var s = 0; s < sections.length; s++) {
+            if (sections[s].node === entry.target) { found = sections[s]; break; }
+          }
           if (!found) return;
-          links.forEach(function (a) {
-            a.classList.remove('is-active');
-          });
+          links.forEach(function (a) { a.classList.remove('is-active'); });
           found.link.classList.add('is-active');
         });
       },
       { rootMargin: '-25% 0px -68% 0px' }
     );
 
-    sections.forEach(function (s) {
-      spy.observe(s.node);
+    sections.forEach(function (s) { spy.observe(s.node); });
+  }
+
+  // -----------------------------------------------------------------------------
+  // Copy buttons on code blocks.
+  //
+  // The landing page marks each block with a .code-head; documentation pages
+  // use plain <pre>. The button is added here so the markup stays clean, and
+  // a clipboard fallback covers pages opened straight from disk.
+  // -----------------------------------------------------------------------------
+
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else {
+      fallback();
+    }
+
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); } catch (e) { /* no clipboard */ }
+      document.body.removeChild(area);
+      done();
+    }
+  }
+
+  function makeButton(label) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'code-copy';
+    btn.textContent = label;
+    btn.addEventListener('click', function () {
+      copyText(btn.__text, function () {
+        btn.classList.add('is-ok');
+        btn.textContent = 'Copied';
+        window.setTimeout(function () {
+          btn.classList.remove('is-ok');
+          btn.textContent = label;
+        }, 1600);
+      });
     });
+    return btn;
+  }
+
+  // Landing page blocks.
+  var heads = document.querySelectorAll('.code .code-head');
+  for (var h = 0; h < heads.length; h++) {
+    var block = heads[h].parentNode;
+    var pre = block.querySelector('pre');
+    if (!pre) continue;
+    var b1 = makeButton('Copy');
+    b1.__text = pre.textContent;
+    heads[h].appendChild(b1);
+  }
+
+  // Documentation pages: one button per <pre>, shown on hover.
+  var docPres = document.querySelectorAll('.doc pre');
+  for (var d = 0; d < docPres.length; d++) {
+    var b2 = makeButton('Copy');
+    b2.__text = docPres[d].textContent;
+    docPres[d].appendChild(b2);
   }
 })();
