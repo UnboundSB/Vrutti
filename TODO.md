@@ -125,7 +125,7 @@ never with silence.
 | # | Task | Where the work is | State |
 |---|------|-------------------|-------|
 | PB1 | The messages of an extension reach the page: `window/showMessage` and its family, and the progress of `withProgress`. The page listens for the messages and for the errors of the extensions now; the progress is not there, and the buttons of a message have no way back. | H13, 9.2 | partly |
-| PB2 | The output channel of an extension fills the view of the output. | H17 | open |
+| PB2 | The output channel of an extension fills the view of the output. The words of a channel are read out of the file of the channel and carried to the page. | H17 (`MainThreadOutputService`) | done |
 | PB3 | The thirty calls that are carried to the page bring their answer back. A command of an extension reports what happened instead of a blanket success. | 3.4 | open |
 | PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`100 of 516`) is the state. The table stays; it is the honest part. | README.md | open |
 | PB5 | One version everywhere. `product.json` says 0.0.4 and `package.json` says 0.0.1. The release is made again as 0.0.5. | R6, 10.5 | open |

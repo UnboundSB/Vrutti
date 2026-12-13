@@ -116,11 +116,11 @@ host talk to the core over a **private named pipe**, one per window
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          100
-missing:           416
+answered:          105
+missing:           411
 ```
 
-Of the 100 that are answered: 24 do the work in the core, 34 carry the call
+Of the 105 that are answered: 29 do the work in the core, 34 carry the call
 to the page, and 42 answer with a fixed value.
 
 ---
@@ -164,11 +164,11 @@ Work down this list. Each one is a shape of the upstream protocol.
 | 8 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. |
 | 9 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`src/plugins/search/`), but the extension host cannot use it. |
 | 10 | `MainThreadWebviewPanels` | The panels of the extensions, as opposed to the views. `MainThreadWebviewViews` and `MainThreadWebviews` are done. |
-| 11 | `MainThreadConsole` | The output channel of an extension. |
+| 11 | `MainThreadConsole` | The lines that an extension writes with the console. The channels of the output are done (`MainThreadOutputService`). |
 
 `MainThreadFileSystem`, `MainThreadDocuments`, `MainThreadWebviewViews`,
 `MainThreadWebviews` and the four methods of `MainThreadQuickOpen` are done.
-The sixty-five shapes that have no handler at all carry the other 404
+The sixty-four shapes that have no handler at all carry the other 399
 methods; their names are in `src/core/ipc/TODO.md`.
 The shapes that belong to features Vrutti does not have — chat, agents,
 embeddings, browsers, authentication, notebooks — stay on the fallback

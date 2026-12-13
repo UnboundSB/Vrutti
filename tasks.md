@@ -19,8 +19,8 @@ The contract is the number that says how far the editor is:
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          100
-missing:           416
+answered:          105
+missing:           411
 ```
 
 | # | Task | State |
@@ -41,9 +41,9 @@ missing:           416
 | **H14** | `MainThreadDebugService` — the debug adapters. Twenty-one methods. | open |
 | **H15** | `MainThreadSearch` — the providers of the search. The search of the editor is real (`plugins/search/`), but the host cannot use it. | open |
 | **H16** | `MainThreadWebviewPanels` — the panels of the extensions, as opposed to the views. | open |
-| **H17** | `MainThreadConsole` — the output channel of an extension. | open |
+| **H17** | `MainThreadConsole` — the lines that an extension writes with the console. The channels of the output are done: `MainThreadOutputService` (5 methods) carries the words of a channel to the view of the output. | partly |
 
-Sixty-five shapes have no handler at all; they carry the other 404 methods and are answered by the generated fallback table. The shapes of the features Vrutti does not have — chat, agents, embeddings, browsers, authentication, notebooks — stay on the fallback answer. That is a decision, not an oversight.
+Sixty-four shapes have no handler at all; they carry the other 399 methods and are answered by the generated fallback table. The shapes of the features Vrutti does not have — chat, agents, embeddings, browsers, authentication, notebooks — stay on the fallback answer. That is a decision, not an oversight.
 
 **How to answer one, every time:** read the shape in `../src/vr/workbench/api/common/extHost.protocol.ts`; do the work in C++; register the handler in `src/core/ipc/VSCodeProtocol.cpp` (`setAsyncHandler` when the answer comes later); write a test in `src/tests/integration/` that drives it over the real pipe; update the numbers, the `TODO.md` files and `docs/BACKEND_HARDENING.md`; commit and push.
 
@@ -154,7 +154,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 
 | # | Task | State |
 |---|------|-------|
-| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 100 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
+| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 105 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
 | 5.2 | The bridge of the host resolves every promise when the peer goes away. | done |
 | 5.3 | The header of the debug adapters allows any spacing. | **open** |
 | 5.4 | The duplicate of the debug adapters in the core is removed. | **open** |
