@@ -130,6 +130,24 @@ to the page, and 42 answer with a fixed value.
 The order is in `docs/BACKEND_HARDENING.md` and in `src/core/ipc/TODO.md`.
 This is the queue:
 
+### The presentable bar — the order inside the queue
+
+The public invitation ("try Vrutti") waits for the bar that the root
+`TODO.md` holds (PB1 to PB16). In short: the messages and the output of an
+extension reach the page (H13, H17), the thirty carried calls bring their
+answers back (3.4), the diagnostics reach the panel of the problems (H9),
+the completion and the hover reach the editor (H10 -- the mirror of the
+editors and of the languages is fed first), the widget of find and replace
+and the dialog of "save as" exist (8.4, 6.3), the selections of the page and
+of the host agree (8.5), the page of welcome exists (10.1), the grammar an
+extension brings colours its language (5.6), the matrix of the five extensions a
+stranger tries first is written down in `docs/EXTENSION_COMPATIBILITY.md`,
+one version is everywhere and the release is made again (R6, R3), and the
+line of the promise in the README says only what the audit says.
+
+Work the bar in the order of its table. The shape-by-shape detail of the
+same work follows.
+
 ### P0.3 — the shapes an ordinary extension touches
 
 Work down this list. Each one is a shape of the upstream protocol.
@@ -142,7 +160,7 @@ Work down this list. Each one is a shape of the upstream protocol.
 | 4 | `MainThreadTerminal` | Terminal creation and shell integration. The nineteen methods of `MainThreadTerminalService` carry the call to the page, and the page makes the shell with the bridge of the compositor and not through the extension host. |
 | 5 | `MainThreadTask` | Task providers and execution. |
 | 6 | `MainThreadQuickOpen` | The picker of the extensions: the quick pick and the box in which something is written. The four methods of `showQuickPick` and `showInputBox` are done; the two methods of the picker that the extension owns -- `createQuickPick()` -- are not. |
-| 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and no code of the page listens for it. |
+| 7 | `MainThreadNotification`, `MainThreadMessageService` | Progress and messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and the page listens for it now; the progress and the buttons are not there. |
 | 8 | `MainThreadDebugService` | Debug adapters. Twenty-one methods. |
 | 9 | `MainThreadSearch` | File and text search providers. The search of the editor is real (`src/plugins/search/`), but the extension host cannot use it. |
 | 10 | `MainThreadWebviewPanels` | The panels of the extensions, as opposed to the views. `MainThreadWebviewViews` and `MainThreadWebviews` are done. |
@@ -251,7 +269,7 @@ is in `docs/BACKEND_HARDENING.md`; the proof is
 
 - Remove the duplicate `src/core/plugins/DebugAdapterService.cpp`.
 - Add `src/core/webview/WebViewPanelService.cpp`.
-- Re-ship release `0.0.4` with the new backend.
+- Re-ship the release as `0.0.5` with the new backend (PB5 of the bar).
 
 ---
 

@@ -37,7 +37,7 @@ missing:           416
 | **H10** | `MainThreadLanguageFeatures` — the completion, the hover, the signature providers. Forty-seven methods, the largest shape that is not there. | open |
 | **H11** | `MainThreadTerminal` — the creation of a terminal and the shell. The shell itself is made by the compositor and not through the host. | open |
 | **H12** | `MainThreadTask` — the providers of the tasks. | open |
-| **H13** | `MainThreadNotification`, `MainThreadMessageService` — the progress and the messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and nothing listens for it. | open |
+| **H13** | `MainThreadNotification`, `MainThreadMessageService` — the progress and the messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and the page listens for it now; the progress and the way back of the buttons are not there. | partly |
 | **H14** | `MainThreadDebugService` — the debug adapters. Twenty-one methods. | open |
 | **H15** | `MainThreadSearch` — the providers of the search. The search of the editor is real (`plugins/search/`), but the host cannot use it. | open |
 | **H16** | `MainThreadWebviewPanels` — the panels of the extensions, as opposed to the views. | open |
@@ -48,6 +48,36 @@ Sixty-five shapes have no handler at all; they carry the other 404 methods and a
 **How to answer one, every time:** read the shape in `../src/vr/workbench/api/common/extHost.protocol.ts`; do the work in C++; register the handler in `src/core/ipc/VSCodeProtocol.cpp` (`setAsyncHandler` when the answer comes later); write a test in `src/tests/integration/` that drives it over the real pipe; update the numbers, the `TODO.md` files and `docs/BACKEND_HARDENING.md`; commit and push.
 
 **The trap:** a shape that has a *mirror* on the host side cannot be answered on the spot. `MainThreadDocuments` is the example: the host resolves `workspace.openTextDocument()` only when the document is in its mirror, so the delta has to reach the host *before* the call is answered. The same holds for the editors and the languages.
+
+---
+
+## The presentable bar — the order inside the queue
+
+The invitation on the networks ("try Vrutti") goes out when the bar below is
+cleared. It adds no new work; it orders the work that exists. The rows carry
+the numbers of the phases above, and the full table of the bar, with the
+states, lives in the root `TODO.md`.
+
+| Order | What | Rows |
+|---|------|------|
+| 1 | The messages and the progress of an extension reach the page. | PB1 |
+| 2 | The output channel of an extension fills the view of the output. | PB2 |
+| 3 | The thirty calls that are carried to the page bring their answer back. | PB3 |
+| 4 | The line of the promise in the README made true, one version everywhere with the release made again, the root cleaned. | PB4, PB5, PB6 |
+| 5 | The diagnostics of an extension fill the panel of the problems. | PB7 |
+| 6 | The completion and the hover of an extension reach the editor; the mirror of the editors and of the languages is fed first. | PB8 |
+| 7 | The widget of find and replace inside the editor, and the dialog of "save as". | PB9, PB10 |
+| 8 | The cursors and the selections of the page and of the host agree. | PB11 |
+| 9 | The page of welcome. | PB12 |
+| 10 | The grammar an extension brings colours its language. | PB13 |
+| 11 | The matrix of the five extensions a stranger tries first, written down honestly; the text of the release says what the first click holds. | PB14, PB15 |
+
+Not on the bar: the client of the language server of our own (5.5) -- the
+extensions of the marketplace carry their intelligence to the host, so the
+bar needs no client of its own; the groups of the editor that are dragged
+apart (6.2), the tabs of the terminal (8.6), the providers of the search that
+the host may call (H15), the panels of the views (H16), the diff service
+(8.3). They are the work after the invitation.
 
 ---
 
