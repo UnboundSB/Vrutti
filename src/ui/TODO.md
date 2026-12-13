@@ -34,10 +34,11 @@ page, and the page itself.
       there and the shapes of the protocol are there, but the answers of
       thirty of the calls that the core carries to the page do not come back.
       See `src/core/ipc/TODO.md`, task P4.6.
-- [ ] **UI2.** Let the page answer the messages of the core. The core writes
-      `window/showMessage` to the page and nothing listens for it; the
-      commands, the configuration and the state of the terminal are the same
-      shape of problem.
+- [ ] **UI2.** Let the page answer the messages of the core. The page
+      listens for `window/showMessage` now, in `vrutti-notifications.ts`,
+      and for the errors of the extensions with it; the buttons of a
+      message have no way back yet, and the commands, the configuration and
+      the state of the terminal are the same shape of problem.
 - [ ] **UI3.** Give the page a test runner of its own. The core has 634
       checks on windows and 636 on linux; the page has 103 checks of its own
       safety, but they run in node and not with the suites of the core. See

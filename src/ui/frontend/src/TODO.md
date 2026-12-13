@@ -34,7 +34,9 @@ The source of the page.
       `new TextDecoder('utf-8')` now, and the old way back is refused by
       `scripts/test_page_safety.js`.
 - [ ] **FE2.** Answer the messages of the core. The core writes
-      `window/showMessage` to the page and nothing listens for it.
+      `window/showMessage` to the page, and `vrutti-notifications.ts`
+      listens for it now; the answer of the user to the buttons of a
+      message has no way back yet.
 - [ ] **FE3.** Give the page a way of being told about the changes of the
       extensions, the commands and the views without the page having to
       listen for each one by itself.

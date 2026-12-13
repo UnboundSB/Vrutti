@@ -9,6 +9,7 @@ import './components/vrutti-quick-pick';
 import './components/vrutti-quick-input';
 import './components/vrutti-extension-details';
 import './components/vrutti-tree-view';
+import './components/vrutti-notifications';
 import { VruttiTaskManager } from './components/vrutti-task-manager';
 import { themeBridge } from './ThemeBridge';
 import { registry } from './core/Registry';
@@ -1234,6 +1235,11 @@ export class VruttiApp extends LitElement {
           <!-- The pickers of the extensions. The component listens for the
                messages of the core by itself, so it is always there. -->
           <vrutti-quick-input></vrutti-quick-input>
+
+          <!-- The news of the core. The messages of the extensions and the
+               errors of them are drawn in the corner of the page, so that
+               an extension that has something to say is not silent. -->
+          <vrutti-notifications></vrutti-notifications>
         </div>
       </div>
       ${this.contextMenu ? html`

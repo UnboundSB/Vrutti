@@ -43,7 +43,9 @@ the core, and the messages of the user.
       the one that every part of the page uses, and it has no description
       of itself.
 - [ ] **COR3.** Let the page answer the messages of the core. The core
-      writes `window/showMessage` to the page and nothing listens for it.
+      writes `window/showMessage` to the page, and
+      `vrutti-notifications.ts` listens for it now; the answer of the user
+      to the buttons of a message has no way back yet.
 - [ ] **COR4.** Make the messages of the user come from the core. The
       messages of the page are made in the page; the core has its own.
 

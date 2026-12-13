@@ -16,6 +16,7 @@ The renderer components.
 - **vrutti-extension-details.ts**: The `VruttiExtensionDetails` module.
 - **vrutti-extensions.ts**: The `VruttiExtensions` module.
 - **vrutti-menubar.ts**: The `VruttiMenuBar` module.
+- **vrutti-notifications.ts**: The news that reaches the page is shown here.
 - **vrutti-output-view.ts**: The `VruttiOutputView` module.
 - **vrutti-panel.ts**: The `VruttiPanel` module.
 - **vrutti-problems-view.ts**: The `VruttiProblemsView` module.
@@ -91,6 +92,9 @@ The renderer components.
 - **VruttiMenuBar.connectedCallback()**
 - **VruttiMenuBar.disconnectedCallback()**
 - **VruttiMenuBar.render()**
+- **VruttiNotifications.connectedCallback()**
+- **VruttiNotifications.disconnectedCallback()**
+- **VruttiNotifications.render()**
 - **VruttiOutputView.connectedCallback()**
 - **VruttiOutputView.disconnectedCallback()**
 - **VruttiOutputView.render()**

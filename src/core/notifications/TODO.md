@@ -15,8 +15,8 @@ order and no life of their own:
 
 - the router answers `MainThreadMessageService.$showMessage` and writes
   `window/showMessage` to the page;
-- no code of the page listens for `window/showMessage`, so the message goes
-  nowhere;
+- the page listens for `window/showMessage` now, in
+  `vrutti-notifications.ts`, and shows the words of it as a toast;
 - the legacy extension API sends `window/showInformationMessage`, and no
   handler of the core answers it.
 
@@ -35,8 +35,9 @@ So the path exists on both sides and does not meet in the middle.
 - [ ] **NOT4.** Answer the calls of the extensions: `showInformationMessage`,
       `showWarningMessage`, `showErrorMessage`. The legacy API already sends
       them; nothing answers.
-- [ ] **NOT5.** Build the toast of the page. There is no `vrutti-notification`
-      in `src/ui/frontend/src/components/`.
+- [x] **NOT5.** Build the toast of the page. `vrutti-notifications.ts` is in
+      `src/ui/frontend/src/components/`; the actions of a message are not
+      drawn yet.
 - [ ] **NOT6.** Keep the messages that matter. A failure that the user has to
       acknowledge cannot go away by itself.
 

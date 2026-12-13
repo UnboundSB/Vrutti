@@ -80,8 +80,10 @@ The parts of the page: every button, every panel, every list.
       origin of the page; the style of an extension still goes into the
       document of the page.
 - [ ] **CMP4.** Answer the messages of the core. `window/showMessage` has
-      no listener; the commands, the configuration and the state of the
-      terminal are the same shape of problem.
+      a listener now, in `vrutti-notifications.ts`, and the errors of the
+      extensions with it; the buttons of a message have no way back yet,
+      and the commands, the configuration and the state of the terminal
+      are the same shape of problem.
 - [ ] **CMP5.** Give the replace of the search to the core. The search of
       the core can replace in files; the page never asks it to.
 - [ ] **CMP6.** Let the search be called off. A search runs to the end.
