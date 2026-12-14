@@ -578,6 +578,33 @@ export class VruttiEditor extends LitElement {
         return this._editorView;
     }
 
+    /**
+     * Saves the text of the editor to a path that the user has picked.
+     *
+     * The path is one that the core remembers already, because the dialog
+     * of "save as" has told the core about it. The answer says whether the
+     * file was written.
+     */
+    public async saveAs(newPath: string): Promise<boolean> {
+        if (!this._editorView) return false;
+        const currentContent = this._editorView.state.doc.toString();
+        try {
+            const result = await (window as any).vruttiWriteFile(newPath, currentContent);
+            const parsed = JSON.parse(result);
+            if (parsed.success) {
+                // The saves that follow go to the new file.
+                this.filePath = newPath;
+                return true;
+            }
+            notifyInPage('The file could not be saved');
+            return false;
+        } catch (e) {
+            console.error('Save As failed:', e);
+            notifyInPage('The file could not be saved');
+            return false;
+        }
+    }
+
     public setExecutionLine(line: number | null) {
         if (!this._editorView) return;
         if (line === null) {

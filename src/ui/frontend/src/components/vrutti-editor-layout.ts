@@ -455,6 +455,50 @@ export class VruttiEditorLayout extends LitElement {
         }
     }
 
+    /**
+     * Asks the user where the file of the active editor is saved, writes
+     * the text of it there, and renames the tab to the new file.
+     */
+    public async saveActiveEditorAsDialog() {
+        const leaf = this.findNode(this.rootNode, this.activePaneId) as LeafNode;
+        if (!leaf || !leaf.activeTab) {
+            notifyInPage('No file is open');
+            return;
+        }
+        if (!(window as any).vruttiSaveFileDialog) {
+            notifyInPage('Save As is not available');
+            return;
+        }
+        const oldPath = leaf.activeTab;
+        const suggested = oldPath.split(/[\\/]/).pop() || 'Untitled-1';
+        try {
+            const jsonStr = await (window as any).vruttiSaveFileDialog(suggested);
+            const json = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+            if (!json || !json.path) return; // the dialog was closed
+
+            const newPath = String(json.path);
+            const cachedEl = this.editorCache.get(leaf.id + ':' + oldPath) as any;
+            if (!cachedEl || !cachedEl.saveAs) {
+                notifyInPage('Save As is not available');
+                return;
+            }
+            const ok = await cachedEl.saveAs(newPath);
+            if (!ok) return;
+
+            // The tab of the file takes the name of the new file, and the
+            // editor of it moves to the cache key of the new name.
+            const tabs = leaf.tabs.map(t => (t === oldPath ? newPath : t));
+            this.replaceNode(leaf.id, { ...leaf, tabs, activeTab: newPath });
+            this.editorCache.delete(leaf.id + ':' + oldPath);
+            this.editorCache.set(leaf.id + ':' + newPath, cachedEl);
+            this.dispatchActiveFile(newPath);
+            this.requestUpdate();
+        } catch (err) {
+            console.error('Save As failed:', err);
+            notifyInPage('The file could not be saved');
+        }
+    }
+
     private async runFile(filePath: string | null, mode: 'run' | 'params' | 'debug' = 'run') {
         if (!filePath) return;
         this.openRunDropdownId = null;

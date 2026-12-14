@@ -1531,6 +1531,56 @@ namespace vrutti::ui {
             return json;
         });
 
+        w->bind("vruttiSaveFileDialog", [this](const std::string& req) -> std::string {
+            auto parsedReq = parseBridgeArguments(req);
+            const std::string suggested = vrutti::core::ipc::bridgeStringAt(parsedReq, 0);
+            std::string result = "";
+#ifdef _WIN32
+            IFileDialog *pfd = NULL;
+            if (SUCCEEDED(CoCreateInstance(CLSID_FileSaveDialog, NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd)))) {
+                DWORD dwOptions;
+                if (SUCCEEDED(pfd->GetOptions(&dwOptions))) {
+                    pfd->SetOptions(dwOptions | FOS_OVERWRITEPROMPT | FOS_FORCEFILESYSTEM);
+                }
+                if (!suggested.empty()) {
+                    // The name that the page suggests is put into the box of
+                    // the name, so that the dialog opens with the name of
+                    // the file that is saved.
+                    int size_needed = MultiByteToWideChar(CP_UTF8, 0, suggested.c_str(), (int)suggested.size(), NULL, 0);
+                    std::wstring wname(size_needed, 0);
+                    MultiByteToWideChar(CP_UTF8, 0, suggested.c_str(), (int)suggested.size(), &wname[0], size_needed);
+                    pfd->SetFileName(wname.c_str());
+                }
+                HWND hwnd = static_cast<HWND>(static_cast<webview::webview*>(m_windowHandle)->window());
+                if (SUCCEEDED(pfd->Show(hwnd))) {
+                    IShellItem *psi;
+                    if (SUCCEEDED(pfd->GetResult(&psi))) {
+                        PWSTR pszFilePath = NULL;
+                        if (SUCCEEDED(psi->GetDisplayName(SIGDN_FILESYSPATH, &pszFilePath))) {
+                            std::wstring wstr(pszFilePath);
+                            int size_needed = WideCharToMultiByte(CP_UTF8, 0, &wstr[0], (int)wstr.size(), NULL, 0, NULL, NULL);
+                            std::string strTo(size_needed, 0);
+                            WideCharToMultiByte(CP_UTF8, 0, &wstr[0], (int)wstr.size(), &strTo[0], size_needed, NULL, NULL);
+                            result = strTo;
+                            CoTaskMemFree(pszFilePath);
+                        }
+                        psi->Release();
+                    }
+                }
+                pfd->Release();
+            }
+#endif
+            std::string json = "{\"success\":true,\"path\":" + vrutti::core::utils::JsonSerializer::escapeString(result) + "}";
+            // The file that the user has picked is remembered by the core,
+            // so that the page may write to it: it is a file outside of the
+            // folder that is open, and the policy of the paths would refuse
+            // it otherwise.
+            if (!result.empty()) {
+                vrutti::core::fs::PathPolicy::rememberUserFile(std::filesystem::path(result));
+            }
+            return json;
+        });
+
         w->bind("vruttiOpenNewWindow", [this](const std::string& req) -> std::string {
             auto parsedReq = parseBridgeArguments(req);
             if (parsedReq && parsedReq->type == vrutti::core::utils::JsonNode::Type::Array && parsedReq->arrayElements.size() >= 1) {

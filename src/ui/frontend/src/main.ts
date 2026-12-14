@@ -536,7 +536,12 @@ export class VruttiApp extends LitElement {
         if ((window as any).vruttiOpenNewWindow) (window as any).vruttiOpenNewWindow('');
     });
     registry.registerCommand('vrutti.action.saveAs', () => {
-      notifyInPage('Save As is not built yet');
+      const layout = this.shadowRoot?.querySelector('#main-layout') as any;
+      if (layout && layout.saveActiveEditorAsDialog) {
+        layout.saveActiveEditorAsDialog();
+      } else {
+        notifyInPage('Save As is not available');
+      }
     });
     registry.registerCommand('vrutti.action.saveAll', () => {
       notifyInPage('Save All is not built yet');
