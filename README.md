@@ -170,15 +170,14 @@ configuration every single time.
 
 <img src="docs/images/extensions.svg" alt="How an extension reaches the native core: the extension calls the API, the extension host forwards the call over a named pipe, and the native core answers" width="100%">
 
-The contract Vrutti builds toward:
+The goal of the project:
 
-> **If an extension works in the reference editor, the goal is that it works
-> in Vrutti.**
+> **If an extension works in the reference editor, it should work in
+> Vrutti.**
 
-That means the `vscode` API is served by a real extension host process, not by
-a compatibility layer that grows holes. The extension's own code is what runs.
-The table below says how far the answers reach today; the work that widens it
-is the backlog of the project.
+The `vscode` API is served by a real extension host process, not by a
+compatibility layer that grows holes. The extension's own code is what runs.
+How far the answers reach today is the table below.
 
 ### Where the project stands
 

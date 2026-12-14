@@ -115,10 +115,10 @@ node scripts/check_docs_site.js
 
 ## The presentable bar -- the work before the public invitation
 
-The next public step is the invitation on the networks: "try Vrutti". The
-editor clears the bar below before that goes out. The bar adds no new work;
-it is the order of the work that exists. Until every line of it is done, it
-outranks the lists above and the phases of `tasks.md`.
+The next public step is to ask people to try Vrutti. The editor clears the
+bar below before that happens. The bar adds no new work; it is the order of
+the work that exists. Until every line of it is done, it outranks the lists
+above and the phases of `tasks.md`.
 
 The rule of the bar: a stranger installs the editor, opens a folder, and
 nothing looks broken. What is missing answers with a default or a message,
@@ -138,7 +138,7 @@ never with silence.
 | PB10 | The dialog of "save as". | 6.3 | done |
 | PB11 | The cursors and the selections of the page and of the host are the same. | 8.5 | open |
 | PB12 | The page of welcome, so a first run with no folder is a page and not a void. The empty pane of the editor holds the logo, the name of the editor, the button of the folder, and the keys of the commands. | 10.1 | done |
-| PB13 | The grammar an extension brings colours its language in the editor. The pieces are found and the broken link is known: the editor asks for tokens (`editor/tokenize`) on the bus of the page, where nobody can tokenize, and the engine of the grammars (`src/ext/textmate-engine.js`, with the grammars of the extensions registered) lives in Node. What is missing is the hop from the page to Node and the hop of the tokens back (`editor/tokens`). A process of its own or an actor of the host decides it -- the decision belongs with the work of the completion and the hover. | 5.6 | open |
+| PB13 | The grammar an extension brings colours its language in the editor. The pieces are found: the editor asks for tokens (`editor/tokenize`) on the bus of the page, where nobody can tokenize, and the engine of the grammars (`src/ext/textmate-engine.js`) lives in Node. The missing piece is the hop from the page to Node and the hop of the tokens back. How to make it -- a process of its own or an actor of the host -- is decided with the work of the completion and the hover. | 5.6 | open |
 | PB14 | The matrix of the five extensions a stranger will try first -- Python with Pylance, C/C++, GitLens, ESLint, Prettier -- is run and written down in `docs/EXTENSION_COMPATIBILITY.md`, honestly. | new | open |
 | PB15 | The text of the release says what the first click holds: the warning of SmartScreen, the hash of SHA256, and one line about the word "debugger" in the notes of 0.0.1. It is written in `installer/RELEASE_NOTES_0.0.5.md`. | new | done |
 

@@ -53,9 +53,9 @@ Sixty-four shapes have no handler at all; they carry the other 399 methods and a
 
 ## The presentable bar — the order inside the queue
 
-The invitation on the networks ("try Vrutti") goes out when the bar below is
-cleared. It adds no new work; it orders the work that exists. The rows carry
-the numbers of the phases above, and the full table of the bar, with the
+The public invitation to try Vrutti goes out when the bar below is cleared.
+It adds no new work; it orders the work that exists. The rows carry the
+numbers of the phases above, and the full table of the bar, with the
 states, lives in the root `TODO.md`.
 
 | Order | What | Rows |

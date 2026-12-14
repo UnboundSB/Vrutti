@@ -14,9 +14,8 @@ The installer and the portable zip are attached below. Windows 10 / 11,
   words are in it, and `channel.show()` takes you there.
 - **Save As.** The command asks where the file goes with a dialog of the
   system, writes the file, and the tab takes the name of the new file.
-- **The contract of the extension host moved.** 105 of the 516 methods of
-  the upstream protocol are answered (was 100). The audit that prints the
-  live backlog is part of the build:
+- **More of the upstream protocol is answered.** 105 of the 516 methods
+  (was 100). The audit that prints the backlog is part of the build:
   `python scripts/audit_exthost_handlers.py`.
 - **The tests grew.** 24 suites over the real named pipe now, among them a
   new one for the channels of the output.
@@ -38,15 +37,14 @@ SHA256: f231cb77bbae9d876af4aafd019b0a985684893631c96c9b503bb8d523dc5348
 Get-FileHash .\Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe -Algorithm SHA256
 ```
 
-## One correction about the past
+## A correction
 
 The notes of the release `0.0.1` said "debugger added with stability". That
 wording was ahead of the truth: the debugger of that build did not survive
 the rewrite of the core. Vrutti has no working debug adapters yet — the
-shapes of the protocol that carry them are on the backlog, and the honest
-number of the contract is the one in the README.
+shapes of the protocol that carry them are on the backlog.
 
-## What is still honest about this alpha
+## What the alpha does not do yet
 
 - Completion, hover and the diagnostics of extensions are not answered
   yet: an extension like Pylance installs and runs, but its intelligence
