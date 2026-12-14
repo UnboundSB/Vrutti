@@ -225,7 +225,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 
 | # | Task | State |
 |---|------|-------|
-| 10.1 | The page of welcome. | **open** |
+| 10.1 | The page of welcome. | done: the empty pane of the editor holds the logo, the button of the folder and the keys |
 | 10.2 | The zen mode. | **open** |
 | 10.3 | The `product.json` holds the version, the commit and the addresses. | done |
 | 10.4 | The portable archive: `package_release.ps1`. | done |

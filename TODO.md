@@ -137,7 +137,7 @@ never with silence.
 | PB9 | The widget of find and replace inside the editor. | 8.4 | done |
 | PB10 | The dialog of "save as". | 6.3 | done |
 | PB11 | The cursors and the selections of the page and of the host are the same. | 8.5 | open |
-| PB12 | The page of welcome, so a first run with no folder is a page and not a void. | 10.1 | open |
+| PB12 | The page of welcome, so a first run with no folder is a page and not a void. The empty pane of the editor holds the logo, the name of the editor, the button of the folder, and the keys of the commands. | 10.1 | done |
 | PB13 | The grammar an extension brings colours its language in the editor; the engine of the grammars is there and nothing calls it. | 5.6 | open |
 | PB14 | The matrix of the five extensions a stranger will try first -- Python with Pylance, C/C++, GitLens, ESLint, Prettier -- is run and written down in `docs/EXTENSION_COMPATIBILITY.md`, honestly. | new | open |
 | PB15 | The text of the release says what the first click holds: the warning of SmartScreen, the hash of SHA256, and one line about the word "debugger" in the notes of 0.0.1. It is written in `installer/RELEASE_NOTES_0.0.5.md`. | new | done |
