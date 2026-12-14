@@ -170,6 +170,24 @@
   }
 
   // -----------------------------------------------------------------------------
+  // Pointer-tracked light on the bento cells.
+  //
+  // Each cell carries a radial highlight positioned by --mx/--my, so the
+  // surface reads as lit from where the cursor is.
+  // -----------------------------------------------------------------------------
+
+  if (!reduced && window.matchMedia('(hover: hover)').matches) {
+    var cells = document.querySelectorAll('.b-cell');
+    for (var c = 0; c < cells.length; c++) {
+      cells[c].addEventListener('pointermove', function (e) {
+        var box = this.getBoundingClientRect();
+        this.style.setProperty('--mx', ((e.clientX - box.left) / box.width * 100).toFixed(1) + '%');
+        this.style.setProperty('--my', ((e.clientY - box.top) / box.height * 100).toFixed(1) + '%');
+      });
+    }
+  }
+
+  // -----------------------------------------------------------------------------
   // Scrollspy for the navigation.
   // -----------------------------------------------------------------------------
 
