@@ -89,12 +89,14 @@ node scripts/check_docs_site.js
       `build_installer.ps1`, `package_release.ps1`, `test_install.ps1`,
       `gen_docs.ps1`, `update_structures.js` and `fetch-icons.js`; the
       folder `scripts/` exists and holds the generators.
-- [ ] **R3.** Take out the files of the root that are not ours.
+- [x] **R3.** Take out the files of the root that are not ours.
       `test_scanner.cpp` and `test_scanner.exe` are a program of a probe
       that was run once; `out.json` is 155 kB of the answer of a tool; the
       `Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe` and
       `vrutti_early_release.zip` are 90 MB of build output; `base64_logo.txt`
-      is the logo as text.
+      is the logo as text. All of them are gone from the root; the output of
+      the scripts of the release stays ignored, so the packaging does not
+      put it back into the tree.
 - [ ] **R4.** Say what `product.json` has to have. The file is read by the
       extension host and by the installer, and nothing says what it must
       contain.
@@ -127,13 +129,13 @@ never with silence.
 | PB1 | The messages of an extension reach the page: `window/showMessage` and its family, and the progress of `withProgress`. The page listens for the messages and for the errors of the extensions now; the progress is not there, and the buttons of a message have no way back. | H13, 9.2 | partly |
 | PB2 | The output channel of an extension fills the view of the output. The words of a channel are read out of the file of the channel and carried to the page. | H17 (`MainThreadOutputService`) | done |
 | PB3 | The thirty calls that are carried to the page bring their answer back. A command of an extension reports what happened instead of a blanket success. | 3.4 | open |
-| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`100 of 516`) is the state. The table stays; it is the honest part. | README.md | open |
+| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`105 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
 | PB5 | One version everywhere. `product.json` says 0.0.4 and `package.json` says 0.0.1. The release is made again as 0.0.5. | R6, 10.5 | open |
-| PB6 | The root holds no files that are not ours: `test_scanner.*`, `out.json`, the two artefacts of 90 MB, `base64_logo.txt`. | R3 | open |
+| PB6 | The root holds no files that are not ours: `test_scanner.*`, `out.json`, the two artefacts of 90 MB, `base64_logo.txt`. | R3 | done |
 | PB7 | The diagnostics of an extension fill the panel of the problems, and every field of a marker is carried. | H9, 4.4, 6.5 | open |
 | PB8 | The completion and the hover of an extension reach the editor. The mirror of the editors and of the languages on the host is fed first -- the trap of the shapes. | H10 (scoped to completion, hover, signature help), H8 | open |
-| PB9 | The widget of find and replace inside the editor. | 8.4 | open |
-| PB10 | The dialog of "save as". | 6.3 | open |
+| PB9 | The widget of find and replace inside the editor. | 8.4 | done |
+| PB10 | The dialog of "save as". | 6.3 | done |
 | PB11 | The cursors and the selections of the page and of the host are the same. | 8.5 | open |
 | PB12 | The page of welcome, so a first run with no folder is a page and not a void. | 10.1 | open |
 | PB13 | The grammar an extension brings colours its language in the editor; the engine of the grammars is there and nothing calls it. | 5.6 | open |

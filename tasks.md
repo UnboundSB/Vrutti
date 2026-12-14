@@ -202,7 +202,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 | 8.1 | The minimap. | done |
 | 8.2 | The breadcrumbs. | partly: the bar is there, the symbols are not |
 | 8.3 | The diff editor is wired to a diff service. | **open** |
-| 8.4 | The widget of find and replace inside the editor. | **open** |
+| 8.4 | The widget of find and replace inside the editor. | done: the panel of `@codemirror/search`, opened by the actions `Find` and `Replace` of the editor |
 | 8.5 | The cursors and the selections. | **open** |
 | 8.6 | The tabs of the terminal and several terminals. | **open** |
 
