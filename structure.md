@@ -7,7 +7,6 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 - **.dockerignore**: The dockerignore file.
 - **.gitignore**: The ignore rules of the repository.
 - **architecture.md**: Documentation for architecture.
-- **base64_logo.txt**: Text data for base64 logo.
 - **build_installer.ps1**: PowerShell script: build installer.
 - **CMakeLists.txt**: The CMake build definition.
 - **docker-compose.frontend.yml**: YAML configuration for docker compose frontend.
@@ -19,7 +18,6 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 - **LICENSE**: The license the project is published under.
 - **logger.js**: JavaScript module: logger.
 - **Makefile**: Convenience targets for the build.
-- **out.json**: Package data for out.
 - **package-lock.json**: Package data for package lock.
 - **package.json**: Package data for package.
 - **package_release.ps1**: PowerShell script: package release.
@@ -35,14 +33,10 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 - **tasks.md**: Documentation for tasks.
 - **test.vsix**: The test file.
 - **test_install.ps1**: PowerShell script: test install.
-- **test_scanner.cpp**: Implementation of the test scanner component.
-- **test_scanner.exe**: Executable: test scanner.
 - **THIRD_PARTY_NOTICES.md**: Documentation for THIRD PARTY NOTICES.
 - **TODO.md**: Open questions and planned work for this folder.
 - **tsconfig.exthost.json**: Package data for tsconfig exthost.
 - **update_structures.js**: JavaScript module: update structures.
-- **Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe**: Executable: Vrutti Alpha 0 0 4 SleepyRabbit Setup.
-- **vrutti_early_release.zip**: The vrutti early release file.
 
 ## Child Directories
 - **.agents/**: Instructions for the coding agents that work on this repository.
