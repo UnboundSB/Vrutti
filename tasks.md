@@ -159,7 +159,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 | 5.3 | The header of the debug adapters allows any spacing. | **open** |
 | 5.4 | The duplicate of the debug adapters in the core is removed. | **open** |
 | 5.5 | The client of the language server reaches the features of the language. | **open** |
-| 5.6 | The engine of the grammars colours the editor. | **open**: the engine is there, nothing calls it |
+| 5.6 | The engine of the grammars colours the editor. | **open**: the engine is there (`src/ext/textmate-engine.js`), the editor asks for tokens on the bus of the page, and the hop from the page to Node is the piece that is missing |
 | 5.7 | The themes are resolved. | done, and natively: `core/theme` |
 
 ---
