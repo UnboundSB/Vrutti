@@ -214,6 +214,62 @@ export class VruttiEditorLayout extends LitElement {
             min-height: 0;
         }
 
+        .welcome {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            color: var(--vrutti-text);
+            z-index: 1;
+            padding: 20px;
+        }
+        .welcome-logo {
+            width: 128px;
+            height: 128px;
+            object-fit: contain;
+            opacity: 0.9;
+        }
+        .welcome-title {
+            font-size: 22px;
+            font-weight: 300;
+            color: var(--vrutti-text-bright, #ffffff);
+        }
+        .welcome-sub {
+            font-size: 13px;
+            opacity: 0.75;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .welcome-action {
+            background: var(--vrutti-accent, #007acc);
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 22px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .welcome-action:hover {
+            filter: brightness(1.1);
+        }
+        .welcome-hints {
+            display: flex;
+            gap: 18px;
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .welcome-hints kbd {
+            background: var(--vrutti-surface, #1a1b26);
+            border: 1px solid var(--vrutti-surface-border, #1f2335);
+            border-radius: 3px;
+            padding: 1px 6px;
+            font-family: inherit;
+            margin-right: 4px;
+        }
         .empty-pane {
             flex: 1;
             display: flex;
@@ -950,7 +1006,17 @@ export class VruttiEditorLayout extends LitElement {
                             ` : this.customBgType === 'image' && this.customBgPath ? html`
                                 <img src="${this.getProcessedBgPath()}" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 100%; min-height: 100%; width: auto; height: auto; opacity: ${this.customBgOpacity}; pointer-events: none; user-select: none; object-fit: cover;" />
                             ` : html`
-                                <img src="./vrutti-logo.png" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: ${this.customBgOpacity}; pointer-events: none; user-select: none; width: 400px; height: 400px; object-fit: contain;" />
+                                <div class="welcome">
+                                    <img class="welcome-logo" src="./vrutti-logo.png" alt="" />
+                                    <div class="welcome-title">Vrutti Code Editor</div>
+                                    <div class="welcome-sub">A native code editor that runs your extensions for real.</div>
+                                    <button class="welcome-action" @click=${() => registry.executeCommand('vrutti.action.openFolder')}>Open Folder</button>
+                                    <div class="welcome-hints">
+                                        <span><kbd>Ctrl+Shift+P</kbd> commands</span>
+                                        <span><kbd>Ctrl+P</kbd> go to file</span>
+                                        <span><kbd>Ctrl+Shift+O</kbd> open folder</span>
+                                    </div>
+                                </div>
                             `}
                         </div>
                     `}
