@@ -38,8 +38,8 @@
           <stop offset="1" stop-color="#29bdad"/>
         </linearGradient>
       </defs>
-      <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round"/>
     </svg>
     <span>Vrutti</span>
   </a>
@@ -52,10 +52,7 @@
     <a href="#download">Download</a>
     <a href="#docs">Docs</a>
   </nav>
-  <a class="nav-cta" href="https://github.com/UnboundSB/Vrutti" rel="noopener">
-    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-    GitHub
-  </a>
+  <a class="nav-cta" href="#download">Get 0.0.4</a>
 </header>
 
 <main id="main">
@@ -70,8 +67,12 @@
     <div class="hero-grid">
 
       <div>
-        <span class="pill"><b>0.0.4</b> SleepyRabbit <span class="dot"></span></span>
-        <h1>Fast. Light. <span class="grad">Native.</span></h1>
+        <span class="pill"><b>0.0.4</b> SleepyRabbit &mdash; early release <span class="dot"></span></span>
+        <h1 class="display">
+          <span>Fast.</span>
+          <span class="stroke">Light.</span>
+          <span class="hot">Native.</span>
+        </h1>
         <p class="hero-lede">
           Vrutti is a <strong>6 MB</strong> executable that does the work of an IDE.
           No Electron, no browser shell, no bundled runtime you never asked for &mdash;
@@ -86,54 +87,49 @@
             Download 0.0.4
           </a>
           <a class="btn btn-ghost" href="#performance">Why it's fast</a>
-          <a class="btn btn-ghost" href="VERIFICATION.html">What is verified</a>
-        </div>
-        <div class="chips" data-stagger>
-          <span class="chip chip-speed"><b>6 MB</b> the whole editor</span>
-          <span class="chip chip-speed"><b>400 KB</b> interface, on the wire</span>
-          <span class="chip chip-speed"><b>12.7 s</b> for 634 tests</span>
-          <span class="chip"><b>C++20</b> core</span>
-          <span class="chip"><b>no</b> Electron</span>
         </div>
       </div>
 
       <!-- The editor window, drawn with nothing but HTML and CSS. -->
-      <div class="mock" role="img" aria-label="The Vrutti window on Windows: a title bar with the three window controls, a file tree on the left, a source file in the middle and a terminal at the bottom running the test suites.">
-        <div class="mock-bar">
-          <span class="mock-title">vrutti - vrutti_ide</span>
-          <span class="mock-controls" aria-hidden="true">
-            <span class="mc min"><i></i></span>
-            <span class="mc max"><i></i></span>
-            <span class="mc close"><i></i></span>
-          </span>
-        </div>
-        <div class="mock-body">
-          <div class="mock-activity" aria-hidden="true">
-            <span class="on"></span><span></span><span></span><span></span><span></span>
+      <div class="mock-wrap">
+        <span class="sticker" aria-hidden="true">Alpha &#183; 0.0.4</span>
+        <div class="mock" role="img" aria-label="The Vrutti window on Windows: a title bar with the three window controls, a file tree on the left, a source file in the middle and a terminal at the bottom running the test suites.">
+          <div class="mock-bar">
+            <span class="mock-title">vrutti - vrutti_ide</span>
+            <span class="mock-controls" aria-hidden="true">
+              <span class="mc min"><i></i></span>
+              <span class="mc max"><i></i></span>
+              <span class="mc close"><i></i></span>
+            </span>
           </div>
-          <div class="mock-side" aria-hidden="true">
-            <h5>Explorer</h5>
-            <div class="f h"><i></i>vrutti_ide</div>
-            <div class="f"><i></i>src</div>
-            <div class="f"><i></i>core</div>
-            <div class="f"><i></i>ui</div>
-            <div class="f"><i></i>ext</div>
-            <div class="f"><i></i>tests</div>
-            <div class="f"><i></i>scripts</div>
-            <div class="f"><i></i>docs</div>
-          </div>
-          <div class="mock-main">
-            <div class="mock-tabs"><span class="on">quick-input.ts</span><span>PathPolicy.cpp</span></div>
-            <div class="mock-code" aria-hidden="true">
-              <div class="ln"><span class="t-com">// ask the user a question</span></div>
-              <div class="ln"><span class="t-key">await</span> <span class="t-fn">vscode</span>.<span class="t-fn">window</span>.<span class="t-fn">showQuickPick</span>([</div>
-              <div class="ln">  { label: <span class="t-str">'Open file'</span> },</div>
-              <div class="ln">  { label: <span class="t-str">'Go to line'</span> },</div>
-              <div class="ln">  { label: <span class="t-str">'Run task'</span> },</div>
-              <div class="ln">]);</div>
+          <div class="mock-body">
+            <div class="mock-activity" aria-hidden="true">
+              <span class="on"></span><span></span><span></span><span></span><span></span>
             </div>
-            <div class="mock-term" aria-hidden="true"><span class="p">$</span> <span class="type">ctest --test-dir build --output-on-failure</span><span class="caret"></span></div>
-            <div class="mock-term mock-answer" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
+            <div class="mock-side" aria-hidden="true">
+              <h5>Explorer</h5>
+              <div class="f h"><i></i>vrutti_ide</div>
+              <div class="f"><i></i>src</div>
+              <div class="f"><i></i>core</div>
+              <div class="f"><i></i>ui</div>
+              <div class="f"><i></i>ext</div>
+              <div class="f"><i></i>tests</div>
+              <div class="f"><i></i>scripts</div>
+              <div class="f"><i></i>docs</div>
+            </div>
+            <div class="mock-main">
+              <div class="mock-tabs"><span class="on">quick-input.ts</span><span>PathPolicy.cpp</span></div>
+              <div class="mock-code" aria-hidden="true">
+                <div class="ln"><span class="t-com">// ask the user a question</span></div>
+                <div class="ln"><span class="t-key">await</span> <span class="t-fn">vscode</span>.<span class="t-fn">window</span>.<span class="t-fn">showQuickPick</span>([</div>
+                <div class="ln">  { label: <span class="t-str">'Open file'</span> },</div>
+                <div class="ln">  { label: <span class="t-str">'Go to line'</span> },</div>
+                <div class="ln">  { label: <span class="t-str">'Run task'</span> },</div>
+                <div class="ln">]);</div>
+              </div>
+              <div class="mock-term" aria-hidden="true"><span class="p">$</span> <span class="type">ctest --test-dir build --output-on-failure</span><span class="caret"></span></div>
+              <div class="mock-term mock-answer" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
+            </div>
           </div>
         </div>
       </div>
@@ -143,11 +139,21 @@
 </section>
 
 <!-- ========================================================================
+     Ticker
+     ===================================================================== -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>6 MB executable <b>//</b> No Electron <b>//</b> C++20 core <b>//</b> 400 KB on the wire <b>//</b> 634 checks green <b>//</b> Real extension host <b>//</b> MIT license <b>//</b>&nbsp;</span>
+    <span>6 MB executable <b>//</b> No Electron <b>//</b> C++20 core <b>//</b> 400 KB on the wire <b>//</b> 634 checks green <b>//</b> Real extension host <b>//</b> MIT license <b>//</b>&nbsp;</span>
+  </div>
+</div>
+
+<!-- ========================================================================
      Numbers
      ===================================================================== -->
-<section>
+<section class="stats-band">
   <div class="wrap">
-    <div class="stats reveal">
+    <div class="stats" data-stagger>
       <div class="stat"><b data-count="6">6</b><span>MB on disk, everything included</span></div>
       <div class="stat"><b data-count="400">400</b><span>KB interface, on the wire</span></div>
       <div class="stat"><b data-count="23">23</b><span>test suites, Windows and Linux</span></div>
@@ -164,7 +170,7 @@
 <section id="performance">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Performance</span>
+      <div class="idx-row"><span class="idx">01</span><span class="idx-rule"></span><span class="eyebrow">Performance</span></div>
       <h2>Small enough to be fast, native enough to stay that way</h2>
       <p class="lede">
         Most editors start with a browser and grow from there. Vrutti starts with the
@@ -231,7 +237,7 @@
 <section id="architecture">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Architecture</span>
+      <div class="idx-row"><span class="idx">02</span><span class="idx-rule"></span><span class="eyebrow">Architecture</span></div>
       <h2>Three tiers, two pipes, one contract</h2>
       <p class="lede">
         The interface, the state and the extensions live in three separate places. What
@@ -255,39 +261,39 @@
         </defs>
 
         <!-- The interface. -->
-        <rect class="dm-box dm-box-a" x="16" y="52" width="240" height="176" rx="13"/>
-        <rect x="16" y="52" width="240" height="38" rx="13" fill="rgba(222,69,0,0.10)"/>
+        <rect class="dm-box dm-box-a" x="16" y="52" width="240" height="176" rx="4"/>
+        <rect x="16" y="52" width="240" height="38" rx="4" fill="rgba(222,69,0,0.10)"/>
         <rect x="16" y="78" width="240" height="12" fill="rgba(222,69,0,0.10)"/>
         <text class="dm-title" x="36" y="77">The interface</text>
         <text class="dm-sub" x="36" y="115">Lit &#183; Vite &#183; CodeMirror 6</text>
         <text class="dm-label" x="36" y="146">renders the workbench</text>
         <text class="dm-label" x="36" y="168">holds no state of its own</text>
         <text class="dm-label" x="36" y="190">400 KB on the wire</text>
-        <rect class="dm-chip" x="36" y="200" width="112" height="20" rx="6"/>
+        <rect class="dm-chip" x="36" y="200" width="112" height="20" rx="3"/>
         <text class="dm-chip-text" x="46" y="214">the browser layer</text>
 
         <!-- The core. -->
-        <rect class="dm-box dm-box-b" x="340" y="52" width="240" height="176" rx="13"/>
-        <rect x="340" y="52" width="240" height="38" rx="13" fill="rgba(176,111,124,0.12)"/>
+        <rect class="dm-box dm-box-b" x="340" y="52" width="240" height="176" rx="4"/>
+        <rect x="340" y="52" width="240" height="38" rx="4" fill="rgba(176,111,124,0.12)"/>
         <rect x="340" y="78" width="240" height="12" fill="rgba(176,111,124,0.12)"/>
         <text class="dm-title" x="360" y="77">The core</text>
         <text class="dm-sub" x="360" y="115">C++20 &#183; native plugins</text>
         <text class="dm-label" x="360" y="146">files, buffers, search</text>
         <text class="dm-label" x="360" y="168">terminal, settings, themes</text>
         <text class="dm-label" x="360" y="190">answers every call</text>
-        <rect class="dm-chip" x="360" y="200" width="126" height="20" rx="6"/>
+        <rect class="dm-chip" x="360" y="200" width="126" height="20" rx="3"/>
         <text class="dm-chip-text" x="370" y="214">the process</text>
 
         <!-- The extension host. -->
-        <rect class="dm-box dm-box-c" x="664" y="52" width="240" height="176" rx="13"/>
-        <rect x="664" y="52" width="240" height="38" rx="13" fill="rgba(41,189,173,0.12)"/>
+        <rect class="dm-box dm-box-c" x="664" y="52" width="240" height="176" rx="4"/>
+        <rect x="664" y="52" width="240" height="38" rx="4" fill="rgba(41,189,173,0.12)"/>
         <rect x="664" y="78" width="240" height="12" fill="rgba(41,189,173,0.12)"/>
         <text class="dm-title" x="684" y="77">The extension host</text>
         <text class="dm-sub" x="684" y="115">Node.js &#183; unmodified upstream</text>
         <text class="dm-label" x="684" y="146">the extensions themselves</text>
         <text class="dm-label" x="684" y="168">language servers</text>
         <text class="dm-label" x="684" y="190">debug adapters</text>
-        <rect class="dm-chip" x="684" y="200" width="134" height="20" rx="6"/>
+        <rect class="dm-chip" x="684" y="200" width="134" height="20" rx="3"/>
         <text class="dm-chip-text" x="694" y="214">a separate process</text>
 
         <!-- The first pipe. -->
@@ -305,7 +311,7 @@
         <text class="dm-sub" x="622" y="198" text-anchor="middle" font-size="10.5">one line each</text>
 
         <!-- The rule. -->
-        <rect x="16" y="264" width="888" height="52" rx="11" fill="rgba(135,197,64,0.08)" stroke="rgba(135,197,64,0.4)" stroke-width="1"/>
+        <rect x="16" y="264" width="888" height="52" rx="4" fill="rgba(135,197,64,0.08)" stroke="rgba(135,197,64,0.4)" stroke-width="1"/>
         <text class="dm-title" x="40" y="287" fill="#87c540" font-size="13">The fallback rule</text>
         <text class="dm-label" x="40" y="305">A call the core does not implement returns the typed default for its signature &#8212; never an error, never a hang.</text>
         <text class="dm-sub" x="880" y="296" text-anchor="end">100 implemented &#183; 416 defaulted</text>
@@ -359,7 +365,7 @@
 <section id="extensions">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Compatibility</span>
+      <div class="idx-row"><span class="idx">03</span><span class="idx-rule"></span><span class="eyebrow">Compatibility</span></div>
       <h2>Marketplace extensions, with coverage you can measure</h2>
       <p class="lede">
         Lightweight should not mean locked down. Vrutti runs the upstream Node.js
@@ -437,16 +443,11 @@
             <div><b>Limits are explicit.</b>
             <span><code>32 MiB</code> per frame, <code>256</code> characters per method name, <code>64 KiB</code> per embedded string.</span></div>
           </div>
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>56 bindings, 21 doors.</b>
-            <span>the window handles many messages; the interface may send exactly twenty-one kinds.</span></div>
-          </div>
         </div>
       </div>
     </div>
 
-    <div class="cover" style="margin-top:22px">
+    <div class="cover" style="margin-top:26px">
       <div class="reveal">
         <div class="stack">
           <div class="yes">100</div>
@@ -497,7 +498,7 @@
 <section id="security">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Security</span>
+      <div class="idx-row"><span class="idx">04</span><span class="idx-rule"></span><span class="eyebrow">Security</span></div>
       <h2>A small attack surface, on purpose</h2>
       <p class="lede">
         The interface renders whatever an extension or a webview shows, so it is never
@@ -540,7 +541,7 @@
       </div>
 
       <div class="reveal">
-        <h3 style="margin-bottom:12px">The paths the interface may touch</h3>
+        <h3 class="sub-head">The paths the interface may touch</h3>
         <p style="color:var(--text-dim);font-size:.94rem">
           Every path coming from the interface is resolved inside a root the editor
           owns. A path outside every root is refused &mdash; and the refusal reveals
@@ -611,7 +612,7 @@
 <section id="verification">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Verification</span>
+      <div class="idx-row"><span class="idx">05</span><span class="idx-rule"></span><span class="eyebrow">Verification</span></div>
       <h2>23 suites, 634 checks on Windows, 636 on Linux</h2>
       <p class="lede">
         The same suites run on Windows and on Linux in the container. No keyboard or
@@ -629,7 +630,7 @@
 
     <div class="grid-2" data-stagger>
       <div class="reveal">
-        <h3 style="margin-bottom:14px">Every suite, and what it proves</h3>
+        <h3 class="sub-head">Every suite, and what it proves</h3>
         <div class="bars">
           <div class="bar-row"><span class="lbl">ExtensionInstallerTest</span><span class="track"><span class="fill" data-pct="100"></span></span><span class="v">106</span></div>
           <div class="bar-row"><span class="lbl">CoreHardeningTest</span><span class="track"><span class="fill" data-pct="52.8"></span></span><span class="v">56</span></div>
@@ -658,7 +659,7 @@
       </div>
 
       <div class="reveal">
-        <h3 style="margin-bottom:14px">Two platforms, the same suites</h3>
+        <h3 class="sub-head">Two platforms, the same suites</h3>
         <div class="table-wrap scroll-x">
           <table>
             <thead>
@@ -707,7 +708,7 @@
 <section id="download">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Download</span>
+      <div class="idx-row"><span class="idx">06</span><span class="idx-rule"></span><span class="eyebrow">Download</span></div>
       <h2>Ready to run, no toolchain required</h2>
       <p class="lede">
         The installer ships pre-built &mdash; no Docker, CMake or compiler needed. Prefer
@@ -717,7 +718,7 @@
 
     <div class="grid-2" data-stagger>
       <div class="reveal">
-        <h3 style="margin-bottom:14px">Get Vrutti 0.0.4</h3>
+        <h3 class="sub-head">Get Vrutti 0.0.4</h3>
         <div class="table-wrap scroll-x">
           <table>
             <thead>
@@ -752,7 +753,7 @@
       </div>
 
       <div class="reveal">
-        <h3 style="margin-bottom:14px">System requirements</h3>
+        <h3 class="sub-head">System requirements</h3>
         <div class="table-wrap">
           <table>
             <tbody>
@@ -788,7 +789,7 @@
 <section id="build">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Build</span>
+      <div class="idx-row"><span class="idx">07</span><span class="idx-rule"></span><span class="eyebrow">Build</span></div>
       <h2>One source, two platforms, one command each</h2>
       <p class="lede">
         The image contains the whole editor: the interface, the core and the program
@@ -870,7 +871,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
 <section id="docs">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Documentation</span>
+      <div class="idx-row"><span class="idx">08</span><span class="idx-rule"></span><span class="eyebrow">Documentation</span></div>
       <h2>The whole story, written down</h2>
       <p class="lede">
         Sixty-one folders each carry a generated map of their files, and seventy carry a
@@ -881,7 +882,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
 
     <div class="grid-2" style="margin-top:20px">
       <div class="reveal">
-        <h3 style="margin-bottom:14px">Project documents</h3>
+        <h3 class="sub-head">Project documents</h3>
         <div class="table-wrap">
           <table>
             <tbody>
@@ -896,7 +897,7 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
         </div>
       </div>
       <div class="reveal">
-        <h3 style="margin-bottom:14px">Known limits</h3>
+        <h3 class="sub-head">Known limits</h3>
         <div class="facts">
           <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The interface has no test suite of its own.</b><span>the panel, terminal buttons and git graph are covered by the build and by code review.</span></div></div>
           <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>Thirty calls do not return their result yet.</b><span>commands, configuration and terminal state. The pickers are the exception.</span></div></div>
@@ -913,16 +914,16 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
      ===================================================================== -->
 <section>
   <div class="wrap">
-    <div class="cta reveal">
-      <h2>Try it</h2>
+    <div class="cta-band reveal">
+      <h2>Take it for a spin.</h2>
       <p>
         Vrutti is early, and honest about it. Download the installer, or clone and build
         it &mdash; then run the suites and see for yourself what holds and what does not.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.4">Download 0.0.4</a>
-        <a class="btn btn-ghost" href="https://github.com/UnboundSB/Vrutti">Clone the repository</a>
-        <a class="btn btn-ghost" href="VERIFICATION.html">Read the verification</a>
+        <a class="btn btn-ink" href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.4">Download 0.0.4</a>
+        <a class="btn btn-ink-ghost" href="https://github.com/UnboundSB/Vrutti">Clone the repository</a>
+        <a class="btn btn-ink-ghost" href="VERIFICATION.html">Read the verification</a>
       </div>
     </div>
   </div>
@@ -939,8 +940,8 @@ docker run --rm -e DISPLAY=<span class="s">"$DISPLAY"</span> \
       <div class="footer-brand">
         <a class="nav-brand" href="#top">
           <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round"/>
           </svg>
           <span>Vrutti</span>
         </a>

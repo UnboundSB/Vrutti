@@ -4,7 +4,7 @@
 
 # Vrutti IDE
 
-### A native code editor that runs your extensions for real.
+### Fast. Light. Native. A 6 MB code editor with no Electron.
 
 <img src="https://img.shields.io/badge/release-0.0.4%20SleepyRabbit-7aa2f7?style=flat-square&labelColor=1a1b26" alt="Latest release">
 <img src="https://img.shields.io/badge/license-MIT-9ece6a?style=flat-square&labelColor=1a1b26" alt="License">
@@ -170,12 +170,15 @@ configuration every single time.
 
 <img src="docs/images/extensions.svg" alt="How an extension reaches the native core: the extension calls the API, the extension host forwards the call over a named pipe, and the native core answers" width="100%">
 
-The rule Vrutti is built around:
+The contract Vrutti builds toward:
 
-> **If an extension works in the reference editor, it works in Vrutti.**
+> **If an extension works in the reference editor, the goal is that it works
+> in Vrutti.**
 
 That means the `vscode` API is served by a real extension host process, not by
 a compatibility layer that grows holes. The extension's own code is what runs.
+The table below says how far the answers reach today; the work that widens it
+is the backlog of the project.
 
 ### Where the project stands
 
