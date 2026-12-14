@@ -6,7 +6,7 @@
 
 ### Fast. Light. Native. A 6 MB code editor with no Electron.
 
-<img src="https://img.shields.io/badge/release-0.0.4%20SleepyRabbit-7aa2f7?style=flat-square&labelColor=1a1b26" alt="Latest release">
+<img src="https://img.shields.io/badge/release-0.0.5%20SleepyRabbit-7aa2f7?style=flat-square&labelColor=1a1b26" alt="Latest release">
 <img src="https://img.shields.io/badge/license-MIT-9ece6a?style=flat-square&labelColor=1a1b26" alt="License">
 <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-e0af68?style=flat-square&labelColor=1a1b26" alt="Platform">
 <img src="https://img.shields.io/github/stars/UnboundSB/Vrutti?style=flat-square&label=stars&labelColor=1a1b26" alt="Stars">
@@ -15,11 +15,11 @@
 
 <br>
 
-<a href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.4/Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe"><img src="https://img.shields.io/badge/%E2%9A%99%20Download%20for%20Windows-7aa2f7?style=for-the-badge&logo=github&logoColor=white" alt="Download Vrutti for Windows"></a>
+<a href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.5/Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe"><img src="https://img.shields.io/badge/%E2%9A%99%20Download%20for%20Windows-7aa2f7?style=for-the-badge&logo=github&logoColor=white" alt="Download Vrutti for Windows"></a>
 &nbsp;&nbsp;
 <a href="https://github.com/UnboundSB/Vrutti/releases"><img src="https://img.shields.io/badge/%F0%9F%93%96%20All%20releases-414868?style=for-the-badge&logo=github&logoColor=white" alt="All Vrutti releases"></a>
 &nbsp;&nbsp;
-<a href="https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.4.tar.gz"><img src="https://img.shields.io/badge/%F0%9F%93%BC%20Source%20code-414868?style=for-the-badge&logo=github&logoColor=white" alt="Download the Vrutti source"></a>
+<a href="https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.5.tar.gz"><img src="https://img.shields.io/badge/%F0%9F%93%BC%20Source%20code-414868?style=for-the-badge&logo=github&logoColor=white" alt="Download the Vrutti source"></a>
 &nbsp;&nbsp;
 <a href="https://unboundsb.github.io/Vrutti/"><img src="https://img.shields.io/badge/%F0%9F%93%A8%20The%20site-7aa2f7?style=for-the-badge&logo=github&logoColor=white" alt="The site of Vrutti"></a>
 
@@ -51,11 +51,11 @@ Node.js extension host against the real `vscode` API — not a shim, not a mock.
 
 | | 🪟 Windows installer | 📦 Source code | 📚 Older builds |
 |---|:---:|:---:|:---:|
-| **What** | `Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe` | The full repository | Every tagged release |
-| **Size** | 31.0 MB | — | — |
+| **What** | `Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe` | The full repository | Every tagged release |
+| **Size** | 31.4 MB | — | — |
 | **Format** | Inno Setup 6, LZMA2 | `.tar.gz` / `.zip` | `.exe` |
 | **Needs admin** | Yes — installs to `Program Files` | No | — |
-| **Get it** | [**Download →**](https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.4/Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe) | [**Download →**](https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.4.tar.gz) | [**Releases →**](https://github.com/UnboundSB/Vrutti/releases) |
+| **Get it** | [**Download →**](https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.5/Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe) | [**Download →**](https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.5.tar.gz) | [**Releases →**](https://github.com/UnboundSB/Vrutti/releases) |
 
 </div>
 
@@ -66,7 +66,7 @@ Node.js extension host against the real `vscode` API — not a shim, not a mock.
 Every release ships a checksum. To confirm the file is the one we published:
 
 ```powershell
-Get-FileHash .\Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe -Algorithm SHA256
+Get-FileHash .\Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe -Algorithm SHA256
 ```
 
 ```

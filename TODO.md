@@ -130,7 +130,7 @@ never with silence.
 | PB2 | The output channel of an extension fills the view of the output. The words of a channel are read out of the file of the channel and carried to the page. | H17 (`MainThreadOutputService`) | done |
 | PB3 | The thirty calls that are carried to the page bring their answer back. A command of an extension reports what happened instead of a blanket success. | 3.4 | open |
 | PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`105 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
-| PB5 | One version everywhere. `product.json` says 0.0.4 and `package.json` says 0.0.1. The release is made again as 0.0.5. | R6, 10.5 | open |
+| PB5 | One version everywhere. The product, the package, the installer and the badge of the README all say 0.0.5 now, and the installer and the zip are built from the tree of this round. The release waits to be put on the networks by the publisher. | R6, 10.5 | partly |
 | PB6 | The root holds no files that are not ours: `test_scanner.*`, `out.json`, the two artefacts of 90 MB, `base64_logo.txt`. | R3 | done |
 | PB7 | The diagnostics of an extension fill the panel of the problems, and every field of a marker is carried. | H9, 4.4, 6.5 | open |
 | PB8 | The completion and the hover of an extension reach the editor. The mirror of the editors and of the languages on the host is fed first -- the trap of the shapes. | H10 (scoped to completion, hover, signature help), H8 | open |
@@ -140,7 +140,7 @@ never with silence.
 | PB12 | The page of welcome, so a first run with no folder is a page and not a void. | 10.1 | open |
 | PB13 | The grammar an extension brings colours its language in the editor; the engine of the grammars is there and nothing calls it. | 5.6 | open |
 | PB14 | The matrix of the five extensions a stranger will try first -- Python with Pylance, C/C++, GitLens, ESLint, Prettier -- is run and written down in `docs/EXTENSION_COMPATIBILITY.md`, honestly. | new | open |
-| PB15 | The text of the release says what the first click holds: the warning of SmartScreen, the hash of SHA256, and one line about the word "debugger" in the notes of 0.0.1. | new | open |
+| PB15 | The text of the release says what the first click holds: the warning of SmartScreen, the hash of SHA256, and one line about the word "debugger" in the notes of 0.0.1. It is written in `installer/RELEASE_NOTES_0.0.5.md`. | new | done |
 
 The bar is done when: the installer is 0.0.5, the README promises only what
 the audit says, completion and hover work in one language, the messages and

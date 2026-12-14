@@ -1,11 +1,11 @@
-[Setup]
+﻿[Setup]
 AppName=Vrutti Alpha SleepyRabbit
-AppVersion=0.0.4
+AppVersion=0.0.5
 AppPublisher=UnboundSB
 AppPublisherURL=https://github.com/UnboundSB/Vrutti
 DefaultDirName={autopf}\Vrutti
 DefaultGroupName=Vrutti
-OutputBaseFilename=Vrutti_Alpha_0.0.4_SleepyRabbit_Setup
+OutputBaseFilename=Vrutti_Alpha_0.0.5_SleepyRabbit_Setup
 OutputDir=..\
 Compression=lzma2/ultra64
 SolidCompression=yes
