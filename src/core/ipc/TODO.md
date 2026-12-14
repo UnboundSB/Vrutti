@@ -18,7 +18,7 @@ core cannot answer must therefore never become an error reply -- see
 | File | What it does | State |
 |------|--------------|-------|
 | `IPCClient.cpp/.h` | The pipe transport, the decoding of the frames, the table of the calls that wait | Working |
-| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 105 handlers |
+| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 107 handlers |
 | `QuickInputService.cpp/.h` | The pickers of the extensions: the quick pick and the box in which something is written | Working |
 | `BridgeProtocol.cpp/.h` | The rules of the bridge between the page and the core | Working |
 | `ExtensionHostSpawner.cpp/.h` | Starts the Node.js extension host | Working |
@@ -67,11 +67,11 @@ python scripts/audit_exthost_handlers.py
 ```
 [audit] upstream shapes: 87
 [audit] upstream methods: 516
-[audit] handled by Vrutti: 105
-[audit] missing: 411
+[audit] handled by Vrutti: 107
+[audit] missing: 409
 ```
 
-Of the 105 that are answered, **29 do the work**, **34 carry the call to the
+Of the 107 that are answered, **31 do the work**, **34 carry the call to the
 page** and **42 answer with a fixed value**.
 
 | | Shapes | Methods | What they do |
@@ -98,7 +98,7 @@ The sixty-five shapes, with the number of methods of each:
 `MainThreadCodeMapper` (3), `MainThreadComments` (9),
 `MainThreadConsole` (1), `MainThreadCustomEditors` (5),
 `MainThreadDebugService` (21),
-`MainThreadDecorations` (3), `MainThreadDiagnostics` (2),
+`MainThreadDecorations` (3),
 `MainThreadDialogs` (2), `MainThreadDocumentContentProviders` (3),
 `MainThreadDocumentDiff` (1), `MainThreadDownloadService` (1),
 `MainThreadEditorInsets` (5), `MainThreadEditorTabs` (3),
@@ -205,8 +205,8 @@ whose checksum does not match.
       `scripts/generate_exthost_fallbacks.py`, so it cannot drift.
 - [x] **P0.2.** Know the gap. `scripts/audit_exthost_handlers.py` compares the
       upstream protocol with the registered handlers and prints the backlog.
-      Current state: 87 shapes, 516 methods, 105 answered, 411 missing. Of the
-      105, 29 do the work, 34 carry the call to the page and 42 answer with a
+      Current state: 87 shapes, 516 methods, 107 answered, 409 missing. Of the
+      107, 31 do the work, 34 carry the call to the page and 42 answer with a
       fixed value.
 - [ ] **P0.3.** Implement the shapes an ordinary extension touches, in this
       order:

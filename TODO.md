@@ -129,10 +129,10 @@ never with silence.
 | PB1 | The messages of an extension reach the page: `window/showMessage` and its family, and the progress of `withProgress`. The page listens for the messages and for the errors of the extensions now; the progress is not there, and the buttons of a message have no way back. | H13, 9.2 | partly |
 | PB2 | The output channel of an extension fills the view of the output. The words of a channel are read out of the file of the channel and carried to the page. | H17 (`MainThreadOutputService`) | done |
 | PB3 | The thirty calls that are carried to the page bring their answer back. A command of an extension reports what happened instead of a blanket success. | 3.4 | open |
-| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`105 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
+| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`107 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
 | PB5 | One version everywhere. The product, the package, the installer and the badge of the README all say 0.0.5 now, and the installer and the zip are built from the tree of this round. The release waits to be put on the networks by the publisher. | R6, 10.5 | partly |
 | PB6 | The root holds no files that are not ours: `test_scanner.*`, `out.json`, the two artefacts of 90 MB, `base64_logo.txt`. | R3 | done |
-| PB7 | The diagnostics of an extension fill the panel of the problems, and every field of a marker is carried. | H9, 4.4, 6.5 | open |
+| PB7 | The diagnostics of an extension fill the panel of the problems, and every field of a marker is carried: `MainThreadDiagnostics` (2 methods) translates the markers of the host to the page, and the panel of the problems takes them. The squiggles inside the text of the editor are the work of the editor, and the language of a document (`MainThreadLanguages`) is still open. | H9, 4.4, 6.5 | done |
 | PB8 | The completion and the hover of an extension reach the editor. The mirror of the editors and of the languages on the host is fed first -- the trap of the shapes. | H10 (scoped to completion, hover, signature help), H8 | open |
 | PB9 | The widget of find and replace inside the editor. | 8.4 | done |
 | PB10 | The dialog of "save as". | 6.3 | done |

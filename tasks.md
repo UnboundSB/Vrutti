@@ -19,8 +19,8 @@ The contract is the number that says how far the editor is:
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          105
-missing:           411
+answered:          107
+missing:           409
 ```
 
 | # | Task | State |
@@ -33,7 +33,7 @@ missing:           411
 | **H6** | `MainThreadWebviewViews`, `MainThreadWebviews` — the views of the extensions. | done |
 | **H7** | `MainThreadQuickOpen` — the quick pick and the box in which something is written. The answer of the user comes back. | done, except the picker that the extension owns (`createQuickPick()`) |
 | **H8** | `MainThreadTextEditors` — the visible state of an editor: the selections, the visible ranges. | open |
-| **H9** | `MainThreadLanguages` — the diagnostics, the tokenization, the language of a document. | open |
+| **H9** | `MainThreadLanguages` — the tokenization and the language of a document. The diagnostics are done: `MainThreadDiagnostics` (2 methods) carries the markers of a collection to the panel of the problems. | partly |
 | **H10** | `MainThreadLanguageFeatures` — the completion, the hover, the signature providers. Forty-seven methods, the largest shape that is not there. | open |
 | **H11** | `MainThreadTerminal` — the creation of a terminal and the shell. The shell itself is made by the compositor and not through the host. | open |
 | **H12** | `MainThreadTask` — the providers of the tasks. | open |
@@ -154,7 +154,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 
 | # | Task | State |
 |---|------|-------|
-| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 105 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
+| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 107 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
 | 5.2 | The bridge of the host resolves every promise when the peer goes away. | done |
 | 5.3 | The header of the debug adapters allows any spacing. | **open** |
 | 5.4 | The duplicate of the debug adapters in the core is removed. | **open** |
