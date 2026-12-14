@@ -70,6 +70,15 @@ namespace {
         return node->boolValue;
     }
 
+    // The number of a field of an object. A field that is not there keeps
+    // the value that was given.
+    double numberField(const std::shared_ptr<JsonNode>& node, const char* name, double fallback) {
+        if (!node || node->type != JsonNode::Type::Object) return fallback;
+        auto field = node->get(name);
+        if (!field || field->type != JsonNode::Type::Number) return fallback;
+        return field->numberValue;
+    }
+
     // The text of a field of an object. A field that is not there is empty.
     std::string textField(const std::shared_ptr<JsonNode>& node, const char* name) {
         if (!node || node->type != JsonNode::Type::Object) return "";
@@ -1248,6 +1257,102 @@ void VSCodeProtocol::registerHandlers() {
             setProp(ev, "channel", makeString(it->second.label));
             emitToUi("output/dispose", ev);
             m_outputChannels.erase(it);
+        }
+        return okResult();
+    };
+
+    // --- MainThreadDiagnostics --------------------------------------------------
+    //
+    // The collections of the diagnostics of the extensions. The host sends
+    // the markers of a collection in groups of one file, and the page
+    // replaces the markers of exactly those files. A marker of the host
+    // counts its lines from one and its severity in powers of two; the page
+    // counts its lines from zero and its severity from zero, so the core
+    // translates the one into the other.
+    m_handlers["MainThreadDiagnostics.$changeMany"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const std::string owner = argString(args, 0);
+        auto entries = argAt(args, 1);
+        if (!owner.empty() && entries && entries->type == JsonNode::Type::Array) {
+            auto out = makeArray();
+            for (const auto& entry : entries->arrayElements) {
+                // One entry is a pair: the URI of a file and the markers of
+                // it. A pair whose markers are missing empties the file.
+                if (!entry || entry->type != JsonNode::Type::Array || entry->arrayElements.size() < 2) continue;
+                auto uriNode = entry->arrayElements[0];
+                auto markers = entry->arrayElements[1];
+
+                const std::string scheme = uriScheme(uriNode);
+                const std::string path = uriPathOf(uriNode);
+                if (scheme.empty() || path.empty()) continue;
+                const std::string uriText = scheme + "://" + path;
+
+                auto diagnostics = makeArray();
+                if (markers && markers->type == JsonNode::Type::Array) {
+                    for (const auto& marker : markers->arrayElements) {
+                        if (!marker || marker->type != JsonNode::Type::Object) continue;
+
+                        // The severity of a marker: 8 is an error, 4 a
+                        // warning, 2 the news, 1 a hint. The page counts
+                        // from zero.
+                        int severity = 2;
+                        auto sevNode = marker->get("severity");
+                        if (sevNode && sevNode->type == JsonNode::Type::Number) {
+                            switch (static_cast<int>(sevNode->numberValue)) {
+                                case 8: severity = 0; break;
+                                case 4: severity = 1; break;
+                                case 2: severity = 2; break;
+                                case 1: severity = 3; break;
+                                default: severity = 2; break;
+                            }
+                        }
+
+                        auto diagnostic = makeObject();
+                        setProp(diagnostic, "severity", makeNumber(severity));
+                        setProp(diagnostic, "message", makeString(textField(marker, "message")));
+                        auto source = marker->get("source");
+                        if (source && source->type == JsonNode::Type::String) {
+                            setProp(diagnostic, "source", makeString(std::string(source->stringValue.data(), source->stringValue.length())));
+                        }
+                        auto code = marker->get("code");
+                        if (code && code->type == JsonNode::Type::String) {
+                            setProp(diagnostic, "code", makeString(std::string(code->stringValue.data(), code->stringValue.length())));
+                        }
+
+                        auto range = makeObject();
+                        auto start = makeObject();
+                        setProp(start, "line", makeNumber(numberField(marker, "startLineNumber", 1) - 1));
+                        setProp(start, "character", makeNumber(numberField(marker, "startColumn", 1) - 1));
+                        auto end = makeObject();
+                        setProp(end, "line", makeNumber(numberField(marker, "endLineNumber", 1) - 1));
+                        setProp(end, "character", makeNumber(numberField(marker, "endColumn", 1) - 1));
+                        setProp(range, "start", start);
+                        setProp(range, "end", end);
+                        setProp(diagnostic, "range", range);
+
+                        diagnostics->arrayElements.push_back(diagnostic);
+                    }
+                }
+
+                auto entryOut = makeObject();
+                setProp(entryOut, "uri", makeString(uriText));
+                setProp(entryOut, "diagnostics", diagnostics);
+                out->arrayElements.push_back(entryOut);
+            }
+
+            auto ev = makeObject();
+            setProp(ev, "collection", makeString(owner));
+            setProp(ev, "entries", out);
+            emitToUi("languages/diagnostics", ev);
+        }
+        return okResult();
+    };
+
+    m_handlers["MainThreadDiagnostics.$clear"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        const std::string owner = argString(args, 0);
+        if (!owner.empty()) {
+            auto ev = makeObject();
+            setProp(ev, "collection", makeString(owner));
+            emitToUi("languages/diagnostics/clear", ev);
         }
         return okResult();
     };
