@@ -37,6 +37,8 @@ Root of the Vrutti IDE workspace: build configuration, scripts and documentation
 - **TODO.md**: Open questions and planned work for this folder.
 - **tsconfig.exthost.json**: Package data for tsconfig exthost.
 - **update_structures.js**: JavaScript module: update structures.
+- **Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe**: Executable: Vrutti Alpha 0 0 5 SleepyRabbit Setup.
+- **vrutti_early_release.zip**: The vrutti early release file.
 
 ## Child Directories
 - **.agents/**: Instructions for the coding agents that work on this repository.
