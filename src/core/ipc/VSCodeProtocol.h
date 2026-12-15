@@ -282,6 +282,11 @@ private:
     std::unordered_map<std::string, OutputChannel> m_outputChannels;
     int m_outputChannelCounter = 0;
 
+    // The handles of the providers of the hover, as the host gave them.
+    // Every one of them is asked when the page asks for the hover of a
+    // place in a file.
+    std::vector<long long> m_hoverProviders;
+
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;
 

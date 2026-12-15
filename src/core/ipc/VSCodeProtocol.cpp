@@ -818,6 +818,54 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         return;
     }
 
+    if (method == "languages/hover") {
+        // The page asks for the words of the hover at a place in a file.
+        // Every provider of the hover that the host registered is asked,
+        // and the first answer that has words in it reaches the page. The
+        // host counts the lines of a place from one, so the place of the
+        // page is moved by one on the way through.
+        const double requestId = numberField(params, "requestId", 0);
+        std::string fileId = textField(params, "fileId");
+        if (fileId.rfind("file:///", 0) == 0) fileId = fileId.substr(8);
+        else if (fileId.rfind("file://", 0) == 0) fileId = fileId.substr(7);
+
+        if (fileId.empty() || m_hoverProviders.empty()) {
+            auto ev = makeObject();
+            setProp(ev, "requestId", makeNumber(requestId));
+            setProp(ev, "hover", makeNull());
+            emitToUi("editor/hover", ev);
+            return;
+        }
+
+        auto resource = makeFileUri(fileId);
+        auto position = makeObject();
+        setProp(position, "lineNumber", makeNumber(numberField(params, "line", 0) + 1));
+        setProp(position, "column", makeNumber(numberField(params, "character", 0) + 1));
+
+        for (long long handle : m_hoverProviders) {
+            auto args = makeArray();
+            args->arrayElements.push_back(makeNumber(static_cast<double>(handle)));
+            args->arrayElements.push_back(resource);
+            args->arrayElements.push_back(position);
+            sendRequest(proxy::Ext::ExtHostLanguageFeatures, "$provideHover", args,
+                [this, requestId](const std::shared_ptr<JsonNode>& res) {
+                    auto ev = makeObject();
+                    setProp(ev, "requestId", makeNumber(requestId));
+                    setProp(ev, "hover", res ? res : makeNull());
+                    emitToUi("editor/hover", ev);
+                },
+                [this, requestId](const std::string& err, const std::string&) {
+                    std::cerr << "[VSCodeProtocol] $provideHover failed: " << err << "\n";
+                    auto ev = makeObject();
+                    setProp(ev, "requestId", makeNumber(requestId));
+                    setProp(ev, "hover", makeNull());
+                    emitToUi("editor/hover", ev);
+                },
+                true); // the call may be called off: the host hands the token
+        }
+        return;
+    }
+
     if (method == "extensions/install") {
         // The extension is either a file on the disk or an address. The
         // address is fetched first, and the file is installed from there.
@@ -1353,6 +1401,20 @@ void VSCodeProtocol::registerHandlers() {
             auto ev = makeObject();
             setProp(ev, "collection", makeString(owner));
             emitToUi("languages/diagnostics/clear", ev);
+        }
+        return okResult();
+    };
+
+    // --- MainThreadLanguageFeatures ---------------------------------------------
+    //
+    // The features of the language that an extension brings. The host keeps
+    // the providers and gives a handle for every one of them; the handles
+    // are what the core sends back when the page asks for the words of a
+    // feature at a place in a file.
+    m_handlers["MainThreadLanguageFeatures.$registerHoverProvider"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto handleNode = argAt(args, 0);
+        if (handleNode && handleNode->type == JsonNode::Type::Number) {
+            m_hoverProviders.push_back(static_cast<long long>(handleNode->numberValue));
         }
         return okResult();
     };

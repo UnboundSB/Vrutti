@@ -2,7 +2,7 @@ import { LitElement, html, css } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { notifyInPage } from '../core/dialogs';
 import { EditorState, StateField, StateEffect, RangeSet, RangeSetBuilder } from '@codemirror/state';
-import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, gutter, GutterMarker, Decoration, DecorationSet } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, gutter, GutterMarker, Decoration, DecorationSet, hoverTooltip } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
@@ -282,7 +282,68 @@ export class VruttiEditor extends LitElement {
                     effects: setTokensEffect.of(msg.params.tokens)
                 });
             }
+        } else if (msg.method === 'editor/hover' && msg.params) {
+            const resolve = this._hoverResolvers.get(msg.params.requestId);
+            if (resolve) {
+                this._hoverResolvers.delete(msg.params.requestId);
+                resolve(msg.params.hover || null);
+            }
         }
+    };
+
+    // The hover of a word. The page asks the core for the words of the
+    // hover, and the core asks the providers that the extensions
+    // registered. The answer comes back as an event of the page, and the
+    // resolver of the question that asked for it takes it. A hover that
+    // never comes back does not hold the page: the question is given up on
+    // after a while.
+    private _hoverReqId = 0;
+    private _hoverResolvers = new Map<number, (hover: any | null) => void>();
+
+    private _hoverSource = (view: EditorView, pos: number) => {
+        if (!this.filePath || !this._editorView) return null;
+        const line = view.state.doc.lineAt(pos);
+        const requestId = ++this._hoverReqId;
+        const answer = new Promise<any | null>((resolve) => {
+            this._hoverResolvers.set(requestId, resolve);
+            if ((window as any).sendIpcMessage) {
+                // The page counts the lines of a place from zero; the core
+                // moves it on the way through to the host.
+                (window as any).sendIpcMessage('languages/hover', JSON.stringify({
+                    requestId: requestId,
+                    fileId: this.filePath,
+                    line: line.number - 1,
+                    character: pos - line.from
+                }));
+            } else {
+                resolve(null);
+                return;
+            }
+            setTimeout(() => {
+                if (this._hoverResolvers.has(requestId)) {
+                    this._hoverResolvers.delete(requestId);
+                    resolve(null);
+                }
+            }, 3000);
+        });
+        return answer.then(hover => {
+            if (!hover) return null;
+            const container = hover.hover && hover.hover.contents ? hover.hover.contents : (hover.contents || []);
+            const texts: string[] = [];
+            for (const piece of container) {
+                if (piece && typeof piece.value === 'string' && piece.value.trim()) texts.push(piece.value);
+            }
+            if (texts.length === 0) return null;
+            return {
+                pos: pos,
+                create: () => {
+                    const dom = document.createElement('div');
+                    dom.textContent = texts.join('\n\n');
+                    dom.setAttribute('style', 'max-width: 480px; white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.5; color: var(--vrutti-text-bright, #c0caf5); padding: 6px 8px;');
+                    return { dom };
+                }
+            };
+        });
     };
 
     private requestTokens() {
@@ -688,6 +749,7 @@ export class VruttiEditor extends LitElement {
             bracketMatching(),
             closeBrackets(),
             autocompletion(),
+            hoverTooltip(this._hoverSource, { hoverTime: 300 }),
             rectangularSelection(),
             crosshairCursor(),
             highlightActiveLine(),
