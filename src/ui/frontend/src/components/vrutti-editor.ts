@@ -5,7 +5,7 @@ import { EditorState, StateField, StateEffect, RangeSet, RangeSetBuilder } from 
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, gutter, GutterMarker, Decoration, DecorationSet, hoverTooltip } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completeAnyWord, type CompletionContext as CmCompletionContext } from '@codemirror/autocomplete';
 import { lintKeymap } from '@codemirror/lint';
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, defaultHighlightStyle, HighlightStyle } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
@@ -288,6 +288,12 @@ export class VruttiEditor extends LitElement {
                 this._hoverResolvers.delete(msg.params.requestId);
                 resolve(msg.params.hover || null);
             }
+        } else if (msg.method === 'editor/completion' && msg.params) {
+            const resolve = this._completionResolvers.get(msg.params.requestId);
+            if (resolve) {
+                this._completionResolvers.delete(msg.params.requestId);
+                resolve(msg.params.list || null);
+            }
         }
     };
 
@@ -299,6 +305,84 @@ export class VruttiEditor extends LitElement {
     // after a while.
     private _hoverReqId = 0;
     private _hoverResolvers = new Map<number, (hover: any | null) => void>();
+
+    // The completions of the extensions. The answer of the host is the
+    // compacted form of the list: the ranges of the result are in `a`, the
+    // completions are in `b`, and every completion holds its words in
+    // single letters -- the label is `a`, the kind is `b`, the detail is
+    // `c`, the text to insert is `h`.
+    private _completionReqId = 0;
+    private _completionResolvers = new Map<number, (list: any | null) => void>();
+    private _completionInFlight = false;
+
+    private _completionKind(kind: number | undefined): string | undefined {
+        switch (kind) {
+            case 1: return 'method';
+            case 2: return 'function';
+            case 3: return 'constructor';
+            case 4: return 'field';
+            case 5: return 'variable';
+            case 6: return 'class';
+            case 7: return 'interface';
+            case 8: return 'namespace';
+            case 9: return 'property';
+            case 13: return 'keyword';
+            case 14: return 'text';
+            case 20: return 'constant';
+            default: return undefined;
+        }
+    }
+
+    private _completionSource = (cmContext: CmCompletionContext) => {
+        if (!this.filePath || !this._editorView) return null;
+        if (this._completionInFlight) return null;
+        const word = cmContext.matchBefore(/[\w.$]/);
+        if (!word && !cmContext.explicit) return null;
+        if (word && (word.to - word.from) === 0 && !cmContext.explicit) return null;
+
+        const requestId = ++this._completionReqId;
+        this._completionInFlight = true;
+        const answer = new Promise<any | null>((resolve) => {
+            this._completionResolvers.set(requestId, resolve);
+            if ((window as any).sendIpcMessage) {
+                const line = cmContext.state.doc.lineAt(cmContext.pos);
+                (window as any).sendIpcMessage('languages/completion', JSON.stringify({
+                    requestId: requestId,
+                    fileId: this.filePath,
+                    line: line.number - 1,
+                    character: cmContext.pos - line.from
+                }));
+            } else {
+                resolve(null);
+                return;
+            }
+            setTimeout(() => {
+                if (this._completionResolvers.has(requestId)) {
+                    this._completionResolvers.delete(requestId);
+                    resolve(null);
+                }
+            }, 3000);
+        });
+        return answer.then(list => {
+            this._completionInFlight = false;
+            if (!list) return null;
+            const completions: any[] = Array.isArray(list.b) ? list.b : [];
+            const options: any[] = [];
+            for (const d of completions) {
+                const label = typeof d.a === 'string' ? d.a : (d.a && d.a.label);
+                if (!label) continue;
+                options.push({
+                    label: label,
+                    detail: typeof d.c === 'string' ? d.c : undefined,
+                    type: this._completionKind(d.b),
+                    apply: typeof d.h === 'string' ? d.h : undefined,
+                    boost: d.g ? 1 : 0
+                });
+            }
+            if (options.length === 0) return null;
+            return { from: word ? word.from : cmContext.pos, options, validFor: undefined };
+        });
+    };
 
     private _hoverSource = (view: EditorView, pos: number) => {
         if (!this.filePath || !this._editorView) return null;
@@ -748,7 +832,9 @@ export class VruttiEditor extends LitElement {
             syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
             bracketMatching(),
             closeBrackets(),
-            autocompletion(),
+            autocompletion({
+                override: [this._completionSource, completeAnyWord]
+            }),
             hoverTooltip(this._hoverSource, { hoverTime: 300 }),
             rectangularSelection(),
             crosshairCursor(),

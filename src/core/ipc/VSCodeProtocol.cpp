@@ -866,6 +866,59 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         return;
     }
 
+    if (method == "languages/completion") {
+        // The page asks for the completions at a place in a file. The
+        // answer of the host is the compacted form of the list, and the
+        // page knows how to read it. When more than one provider is
+        // registered, the first answer that has completions in it wins.
+        const double requestId = numberField(params, "requestId", 0);
+        std::string fileId = textField(params, "fileId");
+        if (fileId.rfind("file:///", 0) == 0) fileId = fileId.substr(8);
+        else if (fileId.rfind("file://", 0) == 0) fileId = fileId.substr(7);
+
+        if (fileId.empty() || m_completionProviders.empty()) {
+            auto ev = makeObject();
+            setProp(ev, "requestId", makeNumber(requestId));
+            setProp(ev, "list", makeNull());
+            emitToUi("editor/completion", ev);
+            return;
+        }
+
+        auto resource = makeFileUri(fileId);
+        auto position = makeObject();
+        setProp(position, "lineNumber", makeNumber(numberField(params, "line", 0) + 1));
+        setProp(position, "column", makeNumber(numberField(params, "character", 0) + 1));
+
+        // The kind of the call: the page asks without a character that
+        // called it, so the kind is the one of a plain invocation.
+        auto completionContext = makeObject();
+        setProp(completionContext, "triggerKind", makeNumber(0));
+
+        for (long long handle : m_completionProviders) {
+            auto args = makeArray();
+            args->arrayElements.push_back(makeNumber(static_cast<double>(handle)));
+            args->arrayElements.push_back(resource);
+            args->arrayElements.push_back(position);
+            args->arrayElements.push_back(completionContext);
+            sendRequest(proxy::Ext::ExtHostLanguageFeatures, "$provideCompletionItems", args,
+                [this, requestId](const std::shared_ptr<JsonNode>& res) {
+                    auto ev = makeObject();
+                    setProp(ev, "requestId", makeNumber(requestId));
+                    setProp(ev, "list", res ? res : makeNull());
+                    emitToUi("editor/completion", ev);
+                },
+                [this, requestId](const std::string& err, const std::string&) {
+                    std::cerr << "[VSCodeProtocol] $provideCompletionItems failed: " << err << "\n";
+                    auto ev = makeObject();
+                    setProp(ev, "requestId", makeNumber(requestId));
+                    setProp(ev, "list", makeNull());
+                    emitToUi("editor/completion", ev);
+                },
+                true);
+        }
+        return;
+    }
+
     if (method == "extensions/install") {
         // The extension is either a file on the disk or an address. The
         // address is fetched first, and the file is installed from there.
@@ -1416,6 +1469,36 @@ void VSCodeProtocol::registerHandlers() {
         if (handleNode && handleNode->type == JsonNode::Type::Number) {
             m_hoverProviders.push_back(static_cast<long long>(handleNode->numberValue));
         }
+        return okResult();
+    };
+
+    m_handlers["MainThreadLanguageFeatures.$registerCompletionsProvider"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto handleNode = argAt(args, 0);
+        if (!handleNode || handleNode->type != JsonNode::Type::Number) return okResult();
+        const long long handle = static_cast<long long>(handleNode->numberValue);
+        m_completionProviders.push_back(handle);
+
+        std::vector<std::string> triggers;
+        auto triggerNodes = argAt(args, 2);
+        if (triggerNodes && triggerNodes->type == JsonNode::Type::Array) {
+            for (const auto& trigger : triggerNodes->arrayElements) {
+                if (trigger && trigger->type == JsonNode::Type::String) {
+                    triggers.push_back(std::string(trigger->stringValue.data(), trigger->stringValue.length()));
+                }
+            }
+        }
+        m_completionTriggerCharacters[handle] = triggers;
+        return okResult();
+    };
+
+    // An extension that goes away takes its providers with it.
+    m_handlers["MainThreadLanguageFeatures.$unregister"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto handleNode = argAt(args, 0);
+        if (!handleNode || handleNode->type != JsonNode::Type::Number) return okResult();
+        const long long handle = static_cast<long long>(handleNode->numberValue);
+        m_hoverProviders.erase(std::remove(m_hoverProviders.begin(), m_hoverProviders.end(), handle), m_hoverProviders.end());
+        m_completionProviders.erase(std::remove(m_completionProviders.begin(), m_completionProviders.end(), handle), m_completionProviders.end());
+        m_completionTriggerCharacters.erase(handle);
         return okResult();
     };
 

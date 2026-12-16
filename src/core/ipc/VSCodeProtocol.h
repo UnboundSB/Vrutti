@@ -287,6 +287,11 @@ private:
     // place in a file.
     std::vector<long long> m_hoverProviders;
 
+    // The handles of the providers of the completions, with the characters
+    // that call one of them without being asked.
+    std::vector<long long> m_completionProviders;
+    std::unordered_map<long long, std::vector<std::string>> m_completionTriggerCharacters;
+
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;
 
