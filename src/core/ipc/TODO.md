@@ -18,7 +18,7 @@ core cannot answer must therefore never become an error reply -- see
 | File | What it does | State |
 |------|--------------|-------|
 | `IPCClient.cpp/.h` | The pipe transport, the decoding of the frames, the table of the calls that wait | Working |
-| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 108 handlers |
+| `VSCodeProtocol.cpp/.h` | The router for the `MainThread*` / `ExtHost*` shapes | 110 handlers |
 | `QuickInputService.cpp/.h` | The pickers of the extensions: the quick pick and the box in which something is written | Working |
 | `BridgeProtocol.cpp/.h` | The rules of the bridge between the page and the core | Working |
 | `ExtensionHostSpawner.cpp/.h` | Starts the Node.js extension host | Working |
@@ -67,11 +67,11 @@ python scripts/audit_exthost_handlers.py
 ```
 [audit] upstream shapes: 87
 [audit] upstream methods: 516
-[audit] handled by Vrutti: 108
-[audit] missing: 408
+[audit] handled by Vrutti: 110
+[audit] missing: 406
 ```
 
-Of the 108 that are answered, **32 do the work**, **34 carry the call to the
+Of the 110 that are answered, **34 do the work**, **34 carry the call to the
 page** and **42 answer with a fixed value**.
 
 | | Shapes | Methods | What they do |
@@ -104,7 +104,7 @@ The sixty-five shapes, with the number of methods of each:
 `MainThreadEditorInsets` (5), `MainThreadEditorTabs` (3),
 `MainThreadEmbeddings` (3), `MainThreadFileSystemEventService` (2),
 `MainThreadGitExtension` (1),
-`MainThreadLabelService` (2), `MainThreadLanguageFeatures` (46),
+`MainThreadLabelService` (2), `MainThreadLanguageFeatures` (44),
 `MainThreadLanguageModels` (12), `MainThreadLanguages` (5),
 `MainThreadLocalization` (2), `MainThreadManagedSockets` (5),
 `MainThreadMcp` (10),
@@ -205,8 +205,8 @@ whose checksum does not match.
       `scripts/generate_exthost_fallbacks.py`, so it cannot drift.
 - [x] **P0.2.** Know the gap. `scripts/audit_exthost_handlers.py` compares the
       upstream protocol with the registered handlers and prints the backlog.
-      Current state: 87 shapes, 516 methods, 108 answered, 408 missing. Of the
-      108, 32 do the work, 34 carry the call to the page and 42 answer with a
+      Current state: 87 shapes, 516 methods, 110 answered, 406 missing. Of the
+      110, 34 do the work, 34 carry the call to the page and 42 answer with a
       fixed value.
 - [ ] **P0.3.** Implement the shapes an ordinary extension touches, in this
       order:

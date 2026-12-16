@@ -52,11 +52,11 @@ current state:
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          108
-missing:           408
+answered:          110
+missing:           406
 ```
 
-Of the 108 that are answered: 32 do the work in the core, 34 carry the call
+Of the 110 that are answered: 34 do the work in the core, 34 carry the call
 to the page, and 42 answer with a fixed value.
 
 A missing call is a missing feature, not a failure -- but it is a gap, and
