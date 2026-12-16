@@ -14,9 +14,13 @@ The installer and the portable zip are attached below. Windows 10 / 11,
   words are in it, and `channel.show()` takes you there.
 - **Save As.** The command asks where the file goes with a dialog of the
   system, writes the file, and the tab takes the name of the new file.
-- **More of the upstream protocol is answered.** 105 of the 516 methods
+- **More of the upstream protocol is answered.** 110 of the 516 methods
   (was 100). The audit that prints the backlog is part of the build:
   `python scripts/audit_exthost_handlers.py`.
+- **The views of the sidebar are back.** The Explorer, the Search, the
+  Source Control, the Run and Debug and the Extensions render again.
+- **A page of welcome** holds the place of the editor while no file is
+  open.
 - **The tests grew.** 24 suites over the real named pipe now, among them a
   new one for the channels of the output.
 - **The root of the repository is clean.** The artefacts of the last
@@ -30,7 +34,7 @@ anyway, choose `More info` and then `Run anyway`. To check that the file
 is the one that was published:
 
 ```
-SHA256: f231cb77bbae9d876af4aafd019b0a985684893631c96c9b503bb8d523dc5348
+SHA256: 48894248ca7664e6648b6871299629a61652fb91295c20f135650272480fdf79
 ```
 
 ```powershell

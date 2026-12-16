@@ -107,7 +107,7 @@ if (-Not (Test-Path $ISCC)) {
 if (Test-Path $ISCC) {
     Write-Host "Found Inno Setup at $ISCC. Compiling installer..."
     & $ISCC "installer\VruttiSetup.iss"
-    Write-Host "Done! Installer created at Vrutti_Alpha_0.0.4_SleepyRabbit_Setup.exe"
+    Write-Host "Done! Installer created (see the name of the file that Inno Setup printed)."
 } else {
     Write-Host "WARNING: Inno Setup compiler (ISCC.exe) not found!"
     Write-Host "The release folder was built, but the installer executable was not created."
