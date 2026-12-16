@@ -1009,7 +1009,6 @@ export class VruttiEditorLayout extends LitElement {
                                 <div class="welcome">
                                     <img class="welcome-logo" src="./vrutti-logo.png" alt="" />
                                     <div class="welcome-title">Vrutti Code Editor</div>
-                                    <div class="welcome-sub">A native code editor that runs your extensions for real.</div>
                                     <button class="welcome-action" @click=${() => registry.executeCommand('vrutti.action.openFolder')}>Open Folder</button>
                                     <div class="welcome-hints">
                                         <span><kbd>Ctrl+Shift+P</kbd> commands</span>

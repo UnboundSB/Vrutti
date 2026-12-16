@@ -466,6 +466,11 @@ export class VruttiSidebar extends LitElement {
                       <div class="custom-view-content" style="flex: 1; position: relative; min-height: 0;">
                         ${view.component === 'vrutti-webview' ? html`<vrutti-webview .viewId=${view.id}></vrutti-webview>` :
                           view.component === 'vrutti-tree-view' ? html`<vrutti-tree-view .viewId=${view.id}></vrutti-tree-view>` :
+                          view.component === 'vrutti-explorer-view' ? html`<vrutti-explorer-view></vrutti-explorer-view>` :
+                          view.component === 'vrutti-search' ? html`<vrutti-search></vrutti-search>` :
+                          view.component === 'vrutti-scm' ? html`<vrutti-scm></vrutti-scm>` :
+                          view.component === 'vrutti-debug-sidebar' ? html`<vrutti-debug-sidebar></vrutti-debug-sidebar>` :
+                          view.component === 'vrutti-extensions' ? html`<vrutti-extensions></vrutti-extensions>` :
                           html`<div style="padding: 15px; opacity: 0.5;">${view.name} view not yet implemented.</div>`}
                       </div>
                     </div>
