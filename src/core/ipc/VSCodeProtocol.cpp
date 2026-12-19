@@ -9,11 +9,14 @@
 #include "core/utils/HttpDownload.h"
 #include <iostream>
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <cctype>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <set>
+#include <thread>
 #include "core/utils/Json.h"
 #include "core/plugins/PluginLoader.h"
 #include "core/config/ThemeSettings.h"
@@ -818,6 +821,29 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
         return;
     }
 
+    if (method == "window/answerMessage") {
+        // The page says which button of a message was pressed. The number
+        // is the one of the list of the buttons of the message; a message
+        // without a number was closed and nothing was chosen.
+        const double reqId = numberField(params, "reqId", 0);
+        auto answer = params ? params->get("index") : nullptr;
+        std::function<void(const std::shared_ptr<JsonNode>&)> reply;
+        {
+            std::lock_guard<std::mutex> lock(m_pendingMessagesMutex);
+            auto it = m_pendingMessages.find(static_cast<long long>(reqId));
+            if (it != m_pendingMessages.end()) {
+                reply = it->second;
+                m_pendingMessages.erase(it);
+            }
+        }
+        if (reply) {
+            reply(answer && answer->type == JsonNode::Type::Number
+                      ? makeNumber(answer->numberValue)
+                      : makeNull());
+        }
+        return;
+    }
+
     if (method == "languages/hover") {
         // The page asks for the words of the hover at a place in a file.
         // Every provider of the hover that the host registered is asked,
@@ -1291,15 +1317,47 @@ void VSCodeProtocol::registerHandlers() {
     };
 
     // --- MainThreadMessageService ---------------------------------------------
-    m_handlers["MainThreadMessageService.$showMessage"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
-        // severity: 1=Error 2=Warning 3=Info
-        auto ev = makeObject();
-        setProp(ev, "severity", makeNumber(argNumber(args, 0)));
-        setProp(ev, "message", makeString(argString(args, 1)));
-        setProp(ev, "commands", argAt(args, 3) ? argAt(args, 3) : makeArray());
-        emitToUi("window/showMessage", ev);
-        return okResult(); // undefined -- no interactive response channel yet
-    };
+    //
+    // The message of an extension waits for the answer of the user: the
+    // page shows the words of it with the buttons of it, and the number of
+    // the pressed button comes back as the answer of the call. A message
+    // that the page never answers is given up on after a minute, so the
+    // calling extension does not wait for ever.
+    setAsyncHandler("MainThreadMessageService", "$showMessage",
+        [this](const std::shared_ptr<JsonNode>& args,
+               std::function<void(const std::shared_ptr<JsonNode>&)> reply,
+               std::function<void(const std::string&, const std::string&)> fail) {
+            (void)fail;
+            // severity: 1=Error 2=Warning 3=Info
+            const long long reqId = ++m_messageCounter;
+
+            auto ev = makeObject();
+            setProp(ev, "severity", makeNumber(argNumber(args, 0)));
+            setProp(ev, "message", makeString(argString(args, 1)));
+            setProp(ev, "reqId", makeNumber(static_cast<double>(reqId)));
+            setProp(ev, "commands", argAt(args, 3) ? argAt(args, 3) : makeArray());
+            emitToUi("window/showMessage", ev);
+
+            {
+                std::lock_guard<std::mutex> lock(m_pendingMessagesMutex);
+                m_pendingMessages[reqId] = reply;
+            }
+
+            std::thread([this, reqId]() {
+                std::this_thread::sleep_for(std::chrono::seconds(60));
+                std::function<void(const std::shared_ptr<JsonNode>&)> reply;
+                {
+                    std::lock_guard<std::mutex> lock(m_pendingMessagesMutex);
+                    auto it = m_pendingMessages.find(reqId);
+                    if (it == m_pendingMessages.end()) return;
+                    reply = it->second;
+                    m_pendingMessages.erase(it);
+                }
+                // Nothing was chosen: the host turns an empty answer into
+                // "the message was closed".
+                reply(makeNull());
+            }).detach();
+        });
 
     // --- MainThreadOutputService -----------------------------------------------
     //

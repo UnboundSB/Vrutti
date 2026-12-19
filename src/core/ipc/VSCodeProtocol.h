@@ -2,6 +2,7 @@
 #include <string>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -291,6 +292,14 @@ private:
     // that call one of them without being asked.
     std::vector<long long> m_completionProviders;
     std::unordered_map<long long, std::vector<std::string>> m_completionTriggerCharacters;
+
+    // The messages of the extensions that wait for the answer of the user.
+    // The page shows the words of a message with the buttons of it, and the
+    // answer says which button was pressed: the number of it in the list of
+    // the buttons, or nothing when the message was closed.
+    std::mutex m_pendingMessagesMutex;
+    std::unordered_map<long long, std::function<void(const std::shared_ptr<JsonNode>&)>> m_pendingMessages;
+    long long m_messageCounter = 0;
 
     IPCClient* m_ipc;
     std::unordered_map<std::string, Handler> m_handlers;

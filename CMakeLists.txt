@@ -309,6 +309,11 @@ target_link_libraries(vrutti_output_channel_test PRIVATE vrutti_core)
 add_test(NAME OutputChannelTest COMMAND vrutti_output_channel_test)
 set_tests_properties(OutputChannelTest PROPERTIES TIMEOUT 300)
 
+add_executable(vrutti_message_test src/tests/integration/MessageTest.cpp)
+target_link_libraries(vrutti_message_test PRIVATE vrutti_core)
+add_test(NAME MessageTest COMMAND vrutti_message_test)
+set_tests_properties(MessageTest PROPERTIES TIMEOUT 300)
+
 # The paths that the page may reach. The page is not a trusted caller, and a
 # path that comes from it has to be inside a root that the editor owns. The
 # harness reads the source of the window as well: a binding that takes a path

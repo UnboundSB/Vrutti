@@ -16,7 +16,7 @@ namespace {
     //
     // A method that is not on the list is dropped. The page is not a
     // trusted caller, and a name that is not on the list has no meaning.
-    constexpr std::array<const char*, 23> kAllowedMethods = {{
+    constexpr std::array<const char*, 24> kAllowedMethods = {{
         // The extensions.
         "extensions/activateEvent",
         "extensions/request_installed",
@@ -34,6 +34,8 @@ namespace {
         // The features of the language.
         "languages/hover",
         "languages/completion",
+        // The answer of the user to a message of an extension.
+        "window/answerMessage",
         // The pickers of the extensions.
         "quickinput/answer",
         // The debugger.
@@ -202,6 +204,10 @@ bool checkBridgeParams(const std::string& method,
                saneTextField(params, "fileId") &&
                saneNumberField(params, "line") &&
                saneNumberField(params, "character");
+    }
+
+    if (method == "window/answerMessage") {
+        return saneNumberField(params, "reqId");
     }
 
     if (method == "extensions/uninstall" || method == "extensions/enable" ||

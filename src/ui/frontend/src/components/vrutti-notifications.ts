@@ -19,6 +19,12 @@ interface Toast {
     id: number;
     severity: 'error' | 'warning' | 'info';
     message: string;
+    // The number of the message on the side of the core, when the message
+    // waits for the answer of the user. The buttons are the ones that the
+    // extension offered: the page says which one was pressed, and the
+    // answer travels back to the extension.
+    reqId?: number;
+    commands?: Array<{ title?: string }>;
 }
 
 // The severities of the core: 1 is an error, 2 is a warning, 3 is news.
@@ -29,8 +35,11 @@ const SEVERITY_WARNING = 2;
 // end must not cover the page with them; the oldest one goes first.
 const MAX_TOASTS = 5;
 
-// The time a toast stays, in milliseconds.
+// The time a toast stays, in milliseconds. A message that waits for the
+// answer of the user stays longer, and its going away says that nothing
+// was chosen.
 const TOAST_MS = 6000;
+const TOAST_WITH_BUTTONS_MS = 30000;
 
 @customElement('vrutti-notifications')
 export class VruttiNotifications extends LitElement {
@@ -68,6 +77,26 @@ export class VruttiNotifications extends LitElement {
         }
         .toast.error { border-left-color: #e81123; }
         .toast.warning { border-left-color: #e0af68; }
+        .toast-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+        .toast-actions button {
+            background: transparent;
+            color: var(--vrutti-accent, #7aa2f7);
+            border: 1px solid var(--vrutti-surface-border, #1f2335);
+            border-radius: 4px;
+            padding: 4px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .toast-actions button:hover {
+            background: var(--vrutti-surface-border, #1f2335);
+            color: var(--vrutti-text-bright, #c0caf5);
+        }
     `;
 
     connectedCallback() {
@@ -87,15 +116,17 @@ export class VruttiNotifications extends LitElement {
         if (!msg || !msg.method) return;
 
         if (msg.method === 'window/showMessage') {
-            // The message of an extension: the severity, the words, and the
-            // commands that it offers. The commands are not drawn yet; see
-            // the note at the top of the file.
+            // The message of an extension: the severity, the words, the
+            // buttons that it offers, and the number that the answer of the
+            // user carries back to the core.
             const params = msg.params || {};
             const message = typeof params.message === 'string' ? params.message : '';
             if (!message) return;
             const severity = params.severity === SEVERITY_ERROR ? 'error'
                 : params.severity === SEVERITY_WARNING ? 'warning' : 'info';
-            this.show(severity, message);
+            const reqId = typeof params.reqId === 'number' ? params.reqId : undefined;
+            const commands = Array.isArray(params.commands) ? params.commands : [];
+            this.show(severity, message, reqId, commands);
         } else if (msg.method === 'extensions/unexpected-error') {
             // An extension reported an error of its own. The reason is
             // shown, so that the extension does not look idle.
@@ -106,10 +137,19 @@ export class VruttiNotifications extends LitElement {
         }
     };
 
-    private show(severity: Toast['severity'], message: string) {
+    private show(severity: Toast['severity'], message: string,
+                 reqId?: number, commands?: Array<{ title?: string }>) {
         const id = this.nextId++;
-        this.toasts = [...this.toasts.slice(-(MAX_TOASTS - 1)), { id, severity, message }];
-        const timer = setTimeout(() => this.dismiss(id), TOAST_MS);
+        const toast: Toast = { id, severity, message, reqId, commands };
+        this.toasts = [...this.toasts.slice(-(MAX_TOASTS - 1)), toast];
+        const stay = reqId !== undefined && commands && commands.length > 0
+            ? TOAST_WITH_BUTTONS_MS : TOAST_MS;
+        const timer = setTimeout(() => {
+            // The toast went away by itself. A message that waited for the
+            // answer says now that nothing was chosen.
+            this.answer(toast.reqId, undefined);
+            this.dismiss(id);
+        }, stay);
         this.timers.set(id, timer);
     }
 
@@ -122,13 +162,34 @@ export class VruttiNotifications extends LitElement {
         this.toasts = this.toasts.filter(t => t.id !== id);
     }
 
+    // The answer of the user: the number of the pressed button, or nothing
+    // when the message was closed without one.
+    private answer(reqId: number | undefined, index: number | undefined) {
+        if (reqId === undefined) return;
+        if (!(window as any).sendIpcMessage) return;
+        const params: any = { reqId: reqId };
+        if (index !== undefined) params.index = index;
+        (window as any).sendIpcMessage('window/answerMessage', JSON.stringify(params));
+    }
+
     render() {
         // The words of a message are drawn as the text of the page, and as
         // nothing else. A message of an extension never reaches the page as
         // the HTML of it.
         return html`
             ${this.toasts.map(t => html`
-                <div class="toast ${t.severity}" @click=${() => this.dismiss(t.id)}>${t.message}</div>
+                <div class="toast ${t.severity}">
+                    <div @click=${() => { this.answer(t.reqId, undefined); this.dismiss(t.id); }}>${t.message}</div>
+                    ${t.commands && t.commands.length > 0 && t.reqId !== undefined ? html`
+                        <div class="toast-actions">
+                            ${t.commands.map((command, index) => html`
+                                <button @click=${() => { this.answer(t.reqId, index); this.dismiss(t.id); }}>
+                                    ${command.title}
+                                </button>
+                            `)}
+                        </div>
+                    ` : ''}
+                </div>
             `)}
         `;
     }
