@@ -5,10 +5,12 @@ The installer and the portable zip are attached below. Windows 10 / 11,
 
 ## What is new
 
-- **The messages of extensions are shown.** An extension that calls
-  `showInformationMessage`, `showWarningMessage` or `showErrorMessage` has
-  its words on the page now, in the corner, with the colour of how serious
-  it is. An extension that reports an error of its own is seen as well.
+- **The messages of extensions are shown, and they answer.** An extension
+  that calls `showInformationMessage`, `showWarningMessage` or
+  `showErrorMessage` has its words on the page now, in the corner, with the
+  colour of how serious it is. A message that offers buttons shows them,
+  and the button that is pressed travels back to the extension as its
+  answer. An extension that reports an error of its own is seen as well.
 - **The channels of the output.** An extension that writes to an output
   channel fills the view of the output: the channel is in the list, the
   words are in it, and `channel.show()` takes you there.
@@ -21,8 +23,9 @@ The installer and the portable zip are attached below. Windows 10 / 11,
   Source Control, the Run and Debug and the Extensions render again.
 - **A page of welcome** holds the place of the editor while no file is
   open.
-- **The tests grew.** 24 suites over the real named pipe now, among them a
-  new one for the channels of the output.
+- **The tests grew.** 25 suites over the real named pipe now, among them
+  new ones for the channels of the output and for the messages that wait
+  for the answer of the user.
 - **The root of the repository is clean.** The artefacts of the last
   release and the files of a probe are gone from it.
 
@@ -34,7 +37,7 @@ anyway, choose `More info` and then `Run anyway`. To check that the file
 is the one that was published:
 
 ```
-SHA256: 48894248ca7664e6648b6871299629a61652fb91295c20f135650272480fdf79
+SHA256: 9486b901d390998d65f42a2388b1853fdf4ff2a0a539fe8f7578107b3e45dad8
 ```
 
 ```powershell
