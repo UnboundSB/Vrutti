@@ -95,8 +95,12 @@ if (Test-Path "src\ui\frontend\dist") {
 
 Write-Host "Release structure generated at $ReleaseDir."
 
-# Try to find Inno Setup
-$ISCC = "$env:ProgramFiles (x86)\Inno Setup 6\ISCC.exe"
+# Try to find Inno Setup. The install of the machine is asked first, and
+# the copy that an editor of the past left behind is the last resort.
+$ISCC = "E:\Inno Setup 7\ISCC.exe"
+if (-Not (Test-Path $ISCC)) {
+    $ISCC = "$env:ProgramFiles (x86)\Inno Setup 6\ISCC.exe"
+}
 if (-Not (Test-Path $ISCC)) {
     $ISCC = "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
 }
