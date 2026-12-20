@@ -28,12 +28,18 @@ export class VruttiStatusBar extends LitElement {
   @state()
   private warnings = 0;
 
+  // The pieces of work that the extensions of this moment are running. The
+  // bar of the status says what is going on until every one of them ends.
+  @state()
+  private progresses: Map<number, { title: string, message: string }> = new Map();
+
   async connectedCallback() {
     super.connectedCallback();
     window.addEventListener('editor-cursor-changed', this.handleCursorChange as EventListener);
     window.addEventListener('active-file-changed', this.handleActiveFileChange as EventListener);
     window.addEventListener('vrutti-statusbar-update', this.handleStatusUpdate as EventListener);
     window.addEventListener('setting-changed', this.handleSettingChanged as EventListener);
+    window.addEventListener('vrutti-ipc', this.handleIpc as EventListener);
     registry.addEventListener('change', this.handleRegistryChange);
     this.updateFromRegistry();
     this.fetchGitBranch();
@@ -45,8 +51,30 @@ export class VruttiStatusBar extends LitElement {
     window.removeEventListener('active-file-changed', this.handleActiveFileChange as EventListener);
     window.removeEventListener('vrutti-statusbar-update', this.handleStatusUpdate as EventListener);
     window.removeEventListener('setting-changed', this.handleSettingChanged as EventListener);
+    window.removeEventListener('vrutti-ipc', this.handleIpc as EventListener);
     registry.removeEventListener('change', this.handleRegistryChange);
   }
+
+  private handleIpc = (e: CustomEvent) => {
+    const msg = e.detail;
+    if (!msg || !msg.method || !msg.params) return;
+    if (msg.method === 'progress/start') {
+      this.progresses.set(msg.params.handle, {
+        title: msg.params.title || '',
+        message: ''
+      });
+      this.requestUpdate();
+    } else if (msg.method === 'progress/report') {
+      const entry = this.progresses.get(msg.params.handle);
+      if (entry) {
+        entry.message = msg.params.message || '';
+        this.progresses = new Map(this.progresses);
+      }
+    } else if (msg.method === 'progress/end') {
+      this.progresses.delete(msg.params.handle);
+      this.progresses = new Map(this.progresses);
+    }
+  };
 
   private handleSettingChanged = (e: CustomEvent) => {
     if (e.detail && e.detail.key === 'editor.tabSize') {
@@ -150,6 +178,25 @@ export class VruttiStatusBar extends LitElement {
       padding: 0 8px;
     }
 
+    .statusbar-progress {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--vrutti-accent, #7aa2f7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+    .progress-spinner {
+      margin-right: 5px;
+      animation: vrutti-progress-spin 1.2s linear infinite;
+    }
+    @keyframes vrutti-progress-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     .section {
       display: flex;
       align-items: center;
@@ -209,6 +256,12 @@ export class VruttiStatusBar extends LitElement {
   render() {
     return html`
       <div class="section left">
+        ${Array.from(this.progresses.values()).map(progress => html`
+          <span class="statusbar-progress" title=${progress.title || 'Working…'}>
+            <span class="progress-spinner">⟳</span>
+            ${progress.title}${progress.message ? ': ' + progress.message : ''}
+          </span>
+        `)}
         ${this.leftItems.map(item => this.renderItem(item))}
       </div>
       <div class="section right">

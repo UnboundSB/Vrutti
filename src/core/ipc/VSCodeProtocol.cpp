@@ -1560,6 +1560,34 @@ void VSCodeProtocol::registerHandlers() {
         return okResult();
     };
 
+    // --- MainThreadProgress ------------------------------------------------------
+    //
+    // A long piece of work that an extension runs: the page says on the bar
+    // of the status what is going on until the work is done. The words of
+    // the progress are carried as they are; nothing here waits for the page.
+    m_handlers["MainThreadProgress.$startProgress"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto ev = makeObject();
+        setProp(ev, "handle", makeNumber(argNumber(args, 0)));
+        setProp(ev, "title", makeString(textField(argAt(args, 1), "title")));
+        emitToUi("progress/start", ev);
+        return okResult();
+    };
+
+    m_handlers["MainThreadProgress.$progressReport"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto ev = makeObject();
+        setProp(ev, "handle", makeNumber(argNumber(args, 0)));
+        setProp(ev, "message", makeString(textField(argAt(args, 1), "message")));
+        emitToUi("progress/report", ev);
+        return okResult();
+    };
+
+    m_handlers["MainThreadProgress.$progressEnd"] = [this](const std::shared_ptr<JsonNode>& args) -> HR {
+        auto ev = makeObject();
+        setProp(ev, "handle", makeNumber(argNumber(args, 0)));
+        emitToUi("progress/end", ev);
+        return okResult();
+    };
+
     // --- MainThreadWebviewViews ------------------------------------------------
     //
     // The views that the extensions give with a page of their own.
