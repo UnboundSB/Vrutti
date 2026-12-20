@@ -110,7 +110,13 @@ if (-Not (Test-Path $ISCC)) {
 
 if (Test-Path $ISCC) {
     Write-Host "Found Inno Setup at $ISCC. Compiling installer..."
+    # The compiler talks about its warnings on the stream of errors, and a
+    # warning of it is not a reason to stop the release: the setting of the
+    # house is let go for this one call, and taken back after it.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     & $ISCC "installer\VruttiSetup.iss"
+    $ErrorActionPreference = $previousPreference
     Write-Host "Done! Installer created (see the name of the file that Inno Setup printed)."
 } else {
     Write-Host "WARNING: Inno Setup compiler (ISCC.exe) not found!"

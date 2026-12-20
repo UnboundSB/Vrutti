@@ -37,7 +37,7 @@ anyway, choose `More info` and then `Run anyway`. To check that the file
 is the one that was published:
 
 ```
-SHA256: 9486b901d390998d65f42a2388b1853fdf4ff2a0a539fe8f7578107b3e45dad8
+SHA256: d75f73de3601e3c65311fe8bce922a9778bee31a9e695e0f2170a4a5f9d5dc6c
 ```
 
 ```powershell
