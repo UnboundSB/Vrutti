@@ -17,6 +17,7 @@ Integration tests: they exercise the services through their public interfaces.
 - **IpcFuzzTest.cpp**: IpcFuzzTest -- the pipe under hostile input.
 - **JsonFuzzTest.cpp**: JsonFuzzTest -- the JSON layer of the core under hostile input.
 - **MainThreadDocumentsTest.cpp**: MainThreadDocumentsTest -- proves that an extension can open, create and save a text document.
+- **MessageTest.cpp**: MessageTest -- proves that a message of an extension waits for the answer of the user, and that the answer...
 - **OutputChannelTest.cpp**: OutputChannelTest -- proves that an extension can use an output channel.
 - **PathPolicyTest.cpp**: PathPolicyTest -- the paths that the page may reach.
 - **ProcessRunnerTest.cpp**: The runner of programs and the splitter of a command line.

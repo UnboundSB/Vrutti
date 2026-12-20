@@ -116,11 +116,11 @@ host talk to the core over a **private named pipe**, one per window
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          110
-missing:           406
+answered:          113
+missing:           403
 ```
 
-Of the 110 that are answered: 34 do the work in the core, 34 carry the call
+Of the 113 that are answered: 37 do the work in the core, 34 carry the call
 to the page, and 42 answer with a fixed value.
 
 ---

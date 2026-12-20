@@ -126,10 +126,10 @@ never with silence.
 
 | # | Task | Where the work is | State |
 |---|------|-------------------|-------|
-| PB1 | The messages of an extension reach the page: `window/showMessage` and its family, and the progress of `withProgress`. The page listens for the messages and for the errors of the extensions now; the progress is not there, and the buttons of a message have no way back. | H13, 9.2 | partly |
+| PB1 | The messages of an extension reach the page: `window/showMessage` and its family, and the progress of `withProgress`. The messages show with the buttons of them, and the pressed button travels back to the extension; the progress shows on the bar of the status. | H13, 9.2 | done |
 | PB2 | The output channel of an extension fills the view of the output. The words of a channel are read out of the file of the channel and carried to the page. | H17 (`MainThreadOutputService`) | done |
 | PB3 | The thirty calls that are carried to the page bring their answer back. A command of an extension reports what happened instead of a blanket success. | 3.4 | open |
-| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`110 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
+| PB4 | The line of the promise in the README says what is true: the contract is the goal, and the audited number (`113 of 516`) is the state. The table stays; it is the honest part. | README.md | done |
 | PB5 | One version everywhere. The product, the package, the installer and the badge of the README all say 0.0.5 now, and the installer and the zip are built from the tree of this round. The release waits to be put on the networks by the publisher. | R6, 10.5 | partly |
 | PB6 | The root holds no files that are not ours: `test_scanner.*`, `out.json`, the two artefacts of 90 MB, `base64_logo.txt`. | R3 | done |
 | PB7 | The diagnostics of an extension fill the panel of the problems, and every field of a marker is carried: `MainThreadDiagnostics` (2 methods) translates the markers of the host to the page, and the panel of the problems takes them. The squiggles inside the text of the editor are the work of the editor, and the language of a document (`MainThreadLanguages`) is still open. | H9, 4.4, 6.5 | done |
@@ -147,13 +147,16 @@ the audit says, completion and hover work in one language, the messages and
 the output of an extension are on the page, and the matrix of the five
 extensions is published.
 
-Not on the bar, and not forgotten: the client of the language server of our
-own (5.5) -- the extensions of the marketplace carry their intelligence to
-the host, so the bar needs no client of its own, and 5.5 stays the fallback
-for a language that has no extension; the groups of the editor that are
-dragged apart (6.2), the tabs of the terminal (8.6), the providers of the
-search that the host may call (H15), the panels of the views (H16), the diff
-service (8.3). They are the work after the invitation, not before it.
+Not on the bar, and not forgotten: the check of the prompt of the terminal
+in `TerminalProcessTest` -- it waited 1.6 seconds once and waits 26 now, so
+the shell of the machine changed under the test, and the suite wants its
+own investigation; the client of the language server of our own (5.5) -- the
+extensions of the marketplace carry their intelligence to the host, so the
+bar needs no client of its own, and 5.5 stays the fallback for a language
+that has no extension; the groups of the editor that are dragged apart
+(6.2), the tabs of the terminal (8.6), the providers of the search that the
+host may call (H15), the panels of the views (H16), the diff service (8.3).
+They are the work after the invitation, not before it.
 
 ## The state of the workbench
 

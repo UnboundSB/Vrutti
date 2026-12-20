@@ -19,8 +19,8 @@ The contract is the number that says how far the editor is:
 ```
 upstream shapes:   87
 upstream methods:  516
-answered:          110
-missing:           406
+answered:          113
+missing:           403
 ```
 
 | # | Task | State |
@@ -37,7 +37,7 @@ missing:           406
 | **H10** | `MainThreadLanguageFeatures` — the completion, the hover, the signature providers. Forty-four methods are open; the providers of the hover and of the completions are answered, and the page shows the words of the one and the list of the other over the routes `languages/hover` and `languages/completion`. | partly |
 | **H11** | `MainThreadTerminal` — the creation of a terminal and the shell. The shell itself is made by the compositor and not through the host. | open |
 | **H12** | `MainThreadTask` — the providers of the tasks. | open |
-| **H13** | `MainThreadNotification`, `MainThreadMessageService` — the progress and the messages. The one method of `MainThreadMessageService` writes `window/showMessage` to the page, and the page listens for it now; the progress and the way back of the buttons are not there. | partly |
+| **H13** | `MainThreadNotification`, `MainThreadMessageService` — the progress and the messages. The messages wait for the answer of the user, and the pressed button travels back to the extension; the progress of `withProgress` shows on the bar of the status. | done |
 | **H14** | `MainThreadDebugService` — the debug adapters. Twenty-one methods. | open |
 | **H15** | `MainThreadSearch` — the providers of the search. The search of the editor is real (`plugins/search/`), but the host cannot use it. | open |
 | **H16** | `MainThreadWebviewPanels` — the panels of the extensions, as opposed to the views. | open |
@@ -154,7 +154,7 @@ the host may call (H15), the panels of the views (H16), the diff service
 
 | # | Task | State |
 |---|------|-------|
-| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 110 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
+| 5.1 | The router of `VSCodeProtocol` answers the shapes of the protocol. | 113 of the 516 methods; the backlog is in `src/core/ipc/TODO.md` |
 | 5.2 | The bridge of the host resolves every promise when the peer goes away. | done |
 | 5.3 | The header of the debug adapters allows any spacing. | **open** |
 | 5.4 | The duplicate of the debug adapters in the core is removed. | **open** |
