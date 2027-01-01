@@ -1,246 +1,26 @@
 // =============================================================================
-// Vrutti IDE -- site behavior.
+// Vrutti — site behavior.
 //
-// Plain JavaScript, no dependencies. Everything here degrades gracefully:
-// if this file does not run, the page still reads perfectly.
+// Plain JavaScript, no dependencies. Two jobs, nothing else:
 //
-//   * scroll reveals and staggered entrances,
-//   * animated counters and test-suite bars,
-//   * scroll progress line and the compact navigation state,
-//   * a light pointer tilt (and glare) on the editor window,
-//   * scrollspy for the navigation,
-//   * the latest release, fetched from GitHub and wired into every download link
-//     (with the current release baked into the markup as the fallback),
-//   * copy buttons on code blocks.
+//   1. the latest release, fetched from GitHub and wired into every download
+//      link (the current release is baked into the markup as the fallback),
+//   2. copy buttons on code blocks.
 //
-// All motion respects the reader's reduced-motion preference.
+// The page reads perfectly with this file absent.
 // =============================================================================
 
 (function () {
   'use strict';
 
-  var reduced =
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // -----------------------------------------------------------------------------
-  // Animated counters.
-  // -----------------------------------------------------------------------------
-
-  function countUp(el) {
-    var raw = el.getAttribute('data-count') || '0';
-    var target = parseFloat(raw);
-    var suffix = el.getAttribute('data-suffix') || '';
-    var digits = raw.indexOf('.') !== -1;
-    var duration = 1100;
-
-    if (reduced) {
-      el.textContent = (digits ? target.toFixed(1) : String(target)) + suffix;
-      return;
-    }
-
-    var start = null;
-    function step(now) {
-      if (start === null) start = now;
-      var t = Math.min(1, (now - start) / duration);
-      var eased = 1 - Math.pow(1 - t, 3);
-      var value = target * eased;
-      el.textContent = (digits ? value.toFixed(1) : String(Math.round(value))) + suffix;
-      if (t < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function fillBar(el) {
-    var pct = parseFloat(el.getAttribute('data-pct') || '0');
-    el.style.width = Math.max(1.5, Math.min(100, pct)) + '%';
-  }
-
-  // -----------------------------------------------------------------------------
-  // Scroll reveals.
-  // -----------------------------------------------------------------------------
-
-  var observer = null;
-  if ('IntersectionObserver' in window) {
-    observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var el = entry.target;
-          if (el.hasAttribute('data-count')) countUp(el);
-          else if (el.hasAttribute('data-pct')) fillBar(el);
-          el.classList.add('is-in');
-          observer.unobserve(el);
-        });
-      },
-      { threshold: 0.25, rootMargin: '0px 0px -8% 0px' }
-    );
-  }
-
-  function watch(el) {
-    if (observer) observer.observe(el);
-    else {
-      if (el.hasAttribute('data-count')) countUp(el);
-      else if (el.hasAttribute('data-pct')) fillBar(el);
-      el.classList.add('is-in');
-    }
-  }
-
-  var items = document.querySelectorAll('.reveal, [data-count], [data-pct], [data-stagger]');
-  for (var i = 0; i < items.length; i++) {
-    if (items[i].hasAttribute('data-stagger') && items[i].children.length > 0) {
-      var children = items[i].children;
-      for (var j = 0; j < children.length; j++) {
-        children[j].style.setProperty('--d', Math.min(j * 60, 480) + 'ms');
-      }
-    }
-    watch(items[i]);
-  }
-
-  // -----------------------------------------------------------------------------
-  // Scroll progress line and the compact navigation state.
-  // -----------------------------------------------------------------------------
-
-  var bar = document.querySelector('.progress span');
-  var nav = document.querySelector('.nav');
-  var ticking = false;
-
-  function onScroll() {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () {
-      ticking = false;
-      var doc = document.documentElement;
-      var all = doc.scrollHeight - window.innerHeight;
-      var done = all > 0 ? window.pageYOffset / all : 0;
-      if (bar) bar.style.width = (done * 100).toFixed(2) + '%';
-      if (nav) nav.classList.toggle('is-scrolled', window.pageYOffset > 8);
-    });
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  // -----------------------------------------------------------------------------
-  // Pointer tilt and glare on the editor window.
-  //
-  // The target angles are set on pointermove; a requestAnimationFrame loop
-  // eases the current angles toward them, so the motion reads as weight
-  // rather than as a raw transform.
-  // -----------------------------------------------------------------------------
-
-  var mock = document.querySelector('.mock');
-  if (mock && !reduced && window.matchMedia('(hover: hover)').matches) {
-    var targetX = 0, targetY = 0;   // where the tilt wants to go
-    var curX = 0, curY = 0;         // where the tilt is now
-    var rafId = null;
-
-    function settle() {
-      curX += (targetX - curX) * 0.12;
-      curY += (targetY - curY) * 0.12;
-      mock.style.transform =
-        'perspective(1200px) rotateY(' + curX.toFixed(3) + 'deg) rotateX(' +
-        (-curY).toFixed(3) + 'deg)';
-      if (Math.abs(targetX - curX) < 0.005 && Math.abs(targetY - curY) < 0.005) {
-        curX = targetX;
-        curY = targetY;
-        rafId = null;
-        return;
-      }
-      rafId = requestAnimationFrame(settle);
-    }
-
-    function kick() {
-      if (rafId === null) rafId = requestAnimationFrame(settle);
-    }
-
-    mock.addEventListener('pointermove', function (e) {
-      var box = mock.getBoundingClientRect();
-      var px = (e.clientX - box.left) / box.width;
-      var py = (e.clientY - box.top) / box.height;
-      targetX = (px - 0.5) * 5;
-      targetY = (py - 0.5) * 5;
-      mock.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-      mock.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-      kick();
-    });
-
-    mock.addEventListener('pointerleave', function () {
-      targetX = 0;
-      targetY = 0;
-      kick();
-    });
-  }
-
-  // -----------------------------------------------------------------------------
-  // Pointer-tracked light on the bento cells.
-  //
-  // Each cell carries a radial highlight positioned by --mx/--my, so the
-  // surface reads as lit from where the cursor is.
-  // -----------------------------------------------------------------------------
-
-  if (!reduced && window.matchMedia('(hover: hover)').matches) {
-    var cells = document.querySelectorAll('.b-cell');
-    for (var c = 0; c < cells.length; c++) {
-      cells[c].addEventListener('pointermove', function (e) {
-        var box = this.getBoundingClientRect();
-        this.style.setProperty('--mx', ((e.clientX - box.left) / box.width * 100).toFixed(1) + '%');
-        this.style.setProperty('--my', ((e.clientY - box.top) / box.height * 100).toFixed(1) + '%');
-      });
-    }
-  }
-
-  // -----------------------------------------------------------------------------
-  // Scrollspy for the navigation.
-  // -----------------------------------------------------------------------------
-
-  var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
-  var sections = links
-    .map(function (a) {
-      var id = a.getAttribute('href');
-      if (!id || id.charAt(0) !== '#') return null;
-      return { link: a, node: document.getElementById(id.slice(1)) };
-    })
-    .filter(function (x) {
-      return x && x.node;
-    });
-
-  if (sections.length && 'IntersectionObserver' in window) {
-    var spy = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var found = null;
-          for (var s = 0; s < sections.length; s++) {
-            if (sections[s].node === entry.target) { found = sections[s]; break; }
-          }
-          if (!found) return;
-          links.forEach(function (a) { a.classList.remove('is-active'); });
-          found.link.classList.add('is-active');
-        });
-      },
-      { rootMargin: '-25% 0px -68% 0px' }
-    );
-
-    sections.forEach(function (s) { spy.observe(s.node); });
-  }
-
   // -----------------------------------------------------------------------------
   // Latest release.
-  //
-  // The page ships with the current release baked into every [data-release]
-  // slot, so it is correct before this script runs and without JavaScript. When
-  // the network answers, the latest published release on GitHub is fetched and
-  // the slots are rewritten: the nav Download button, the hero and download
-  // calls to action, the version, the codename and date, the installer name and
-  // size, the source archive, the release notes link and the footer. Any
-  // failure leaves the baked values in place.
   // -----------------------------------------------------------------------------
 
   (function () {
     if (!window.fetch) return;
 
-    var API =
-      'https://api.github.com/repos/UnboundSB/Vrutti/releases?per_page=20';
+    var API = 'https://api.github.com/repos/UnboundSB/Vrutti/releases?per_page=20';
     var FALLBACK_URL = 'https://github.com/UnboundSB/Vrutti/releases/latest';
     var CACHE_KEY = 'vrutti.latest-release';
     var CACHE_TTL = 10 * 60 * 1000;
@@ -313,6 +93,43 @@
       return d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
     }
 
+    // "v2.10.1" -> [2, 10, 1], for ranking candidate releases.
+    function semver(text) {
+      var m = /(\d+)\.(\d+)\.(\d+)/.exec(text || '');
+      return m ? [+m[1], +m[2], +m[3]] : null;
+    }
+
+    function newer(a, b) {
+      for (var i = 0; i < 3; i++) {
+        if (a[i] !== b[i]) return a[i] > b[i];
+      }
+      return false;
+    }
+
+    // Newest non-draft release wins, ranked by the version in its tag, name or
+    // installer asset — a prerelease flag or an out-of-order publish date cannot
+    // steer the page to an older build.
+    function pickLatest(releases) {
+      if (!Array.isArray(releases)) return null;
+      var best = null;
+      var bestKey = null;
+      for (var i = 0; i < releases.length; i++) {
+        var r = releases[i];
+        if (!r || r.draft || r.message) continue;
+        var v = semver(r.tag_name) || semver(r.name);
+        if (!v) {
+          var assets = r.assets || [];
+          for (var a = 0; a < assets.length && !v; a++) v = semver(assets[a].name);
+        }
+        var key = v || [0, 0, 0];
+        if (!best || newer(key, bestKey)) {
+          best = r;
+          bestKey = key;
+        }
+      }
+      return best;
+    }
+
     function applyRelease(release) {
       if (!release || typeof release !== 'object') return;
 
@@ -354,8 +171,8 @@
       setHref('[data-release="source"]', sourceUrl);
 
       // The baked checksum belongs to the baked build. If a newer release is
-      // detected and its notes carry a SHA-256, use it; otherwise say where
-      // the checksum for that build is published instead of showing a stale one.
+      // detected and its notes carry a SHA-256, use it; otherwise say where the
+      // checksum for that build is published instead of showing a stale one.
       var shaNodes = document.querySelectorAll('[data-release="sha"]');
       if (shaNodes.length) {
         var block = shaNodes[0].parentNode;
@@ -371,43 +188,6 @@
           for (var s = 0; s < shaNodes.length; s++) shaNodes[s].textContent = shaText;
         }
       }
-    }
-
-    // "v2.10.1" -> [2, 10, 1], for ranking candidate releases.
-    function semver(text) {
-      var m = /(\d+)\.(\d+)\.(\d+)/.exec(text || '');
-      return m ? [+m[1], +m[2], +m[3]] : null;
-    }
-
-    function newer(a, b) {
-      for (var i = 0; i < 3; i++) {
-        if (a[i] !== b[i]) return a[i] > b[i];
-      }
-      return false;
-    }
-
-    // Newest non-draft release wins, ranked by the version in its tag, name
-    // or installer asset -- so a prerelease flag or an out-of-order publish
-    // date cannot steer the page to an older build.
-    function pickLatest(releases) {
-      if (!Array.isArray(releases)) return null;
-      var best = null;
-      var bestKey = null;
-      for (var i = 0; i < releases.length; i++) {
-        var r = releases[i];
-        if (!r || r.draft || r.message) continue;
-        var v = semver(r.tag_name) || semver(r.name);
-        if (!v) {
-          var assets = r.assets || [];
-          for (var a = 0; a < assets.length && !v; a++) v = semver(assets[a].name);
-        }
-        var key = v || [0, 0, 0];
-        if (!best || newer(key, bestKey)) {
-          best = r;
-          bestKey = key;
-        }
-      }
-      return best;
     }
 
     function load() {
@@ -443,10 +223,6 @@
 
   // -----------------------------------------------------------------------------
   // Copy buttons on code blocks.
-  //
-  // The landing page marks each block with a .code-head; documentation pages
-  // use plain <pre>. The button is added here so the markup stays clean, and
-  // a clipboard fallback covers pages opened straight from disk.
   // -----------------------------------------------------------------------------
 
   function copyText(text, done) {

@@ -3,910 +3,237 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vrutti — a fast, lightweight code editor</title>
-<meta name="description" content="Vrutti is a 6 MB native code editor for Windows with a C++20 core, a Lit interface and a real Node.js extension host. No Electron, no browser shell, no bloat.">
+<title>Vrutti — a native code editor for Windows</title>
+<meta name="description" content="Vrutti is a small native code editor for Windows. C++20 core, Lit interface, CodeMirror 6, and a real Node.js extension host. No Electron.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111314">
+<meta name="theme-color" content="#0d0f10">
 <link rel="icon" href="https://raw.githubusercontent.com/UnboundSB/Vrutti/main/logos/favicon-32x32.png">
 <link rel="stylesheet" href="assets/site.css">
-<meta property="og:title" content="Vrutti — a fast, lightweight code editor">
-<meta property="og:description" content="A 6 MB native code editor. C++20 core, Lit interface, real extension host. No Electron.">
+<meta property="og:title" content="Vrutti — a native code editor for Windows">
+<meta property="og:description" content="A small native code editor. C++20 core, Lit interface, CodeMirror 6, real extension host. No Electron.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://unboundsb.github.io/Vrutti/">
 <meta property="og:site_name" content="Vrutti">
 <meta property="og:image" content="https://raw.githubusercontent.com/UnboundSB/Vrutti/main/logos/logo-512x512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Vrutti — a fast, lightweight code editor">
-<meta name="twitter:description" content="A 6 MB native code editor. C++20 core, Lit interface, real extension host. No Electron.">
+<meta name="twitter:title" content="Vrutti — a native code editor for Windows">
+<meta name="twitter:description" content="A small native code editor. C++20 core, Lit interface, CodeMirror 6, real extension host. No Electron.">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/UnboundSB/Vrutti/main/logos/logo-512x512.png">
 </head>
 <body>
 
-<div class="progress" aria-hidden="true"><span></span></div>
+<a class="skip" href="#main">Skip to content</a>
 
-<a class="skip-link" href="#main">Skip to content</a>
-
-<!-- ========================================================================
-     Navigation
-     ===================================================================== -->
-<header class="nav">
-  <a class="nav-brand" href="#top">
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#ffc861"/>
-          <stop offset="0.45" stop-color="#ff6a2b"/>
-          <stop offset="1" stop-color="#e63c0f"/>
-        </linearGradient>
-      </defs>
-      <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2.2" stroke-linecap="round"/>
+<header class="nav" id="top">
+  <a class="brand" href="#top" aria-label="Vrutti home">
+    <svg viewBox="0 0 32 32" aria-hidden="true" class="mark">
+      <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M11 12 L21 20 M21 12 L11 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
     </svg>
     <span>Vrutti</span>
   </a>
   <nav class="nav-links" aria-label="Sections">
-    <a href="#performance">Features</a>
-    <a href="#architecture">Architecture</a>
+    <a href="#facts">What it is</a>
+    <a href="#architecture">How it works</a>
     <a href="#extensions">Extensions</a>
-    <a href="#security">Security</a>
-    <a href="#verification">Verification</a>
-    <a href="#docs">Docs</a>
+    <a href="#status">Status</a>
   </nav>
-  <a class="nav-cta" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download" title="Download the latest Vrutti installer for Windows">
-    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a1 1 0 0 1 1 1v8.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L7 10.6V2a1 1 0 0 1 1-1zM2 13a1 1 0 0 1 1 1v.5h10V14a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z"/></svg>
-    Download
-  </a>
+  <a class="btn btn-small" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">Download</a>
 </header>
 
 <main id="main">
-<span id="top"></span>
 
-<!-- ========================================================================
-     Hero
-     ===================================================================== -->
+<!-- ---------------------------------------------------------------- Hero -->
 <section class="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="hero-burst" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="hero-sparks" aria-hidden="true">
-    <i style="--left: 8%;  --dur: 11s;  --delay: 0s;    --rise: 82vh; --dx: 60px;  --peak: 0.8"></i>
-    <i style="--left: 16%; --dur: 9s;   --delay: 1.2s;  --rise: 70vh; --dx: -40px; --peak: 0.65; width: 3px; height: 3px"></i>
-    <i style="--left: 24%; --dur: 13s;  --delay: 2.6s;  --rise: 88vh; --dx: 90px;  --peak: 0.9"></i>
-    <i style="--left: 33%; --dur: 8s;   --delay: 0.8s;  --rise: 64vh; --dx: -70px; --peak: 0.55; width: 3px; height: 3px"></i>
-    <i style="--left: 42%; --dur: 12s;  --delay: 3.4s;  --rise: 90vh; --dx: 50px;  --peak: 0.75"></i>
-    <i style="--left: 51%; --dur: 10s;  --delay: 1.9s;  --rise: 76vh; --dx: -90px; --peak: 0.6;  width: 5px; height: 5px"></i>
-    <i style="--left: 60%; --dur: 9.5s; --delay: 4.1s;  --rise: 84vh; --dx: 70px;  --peak: 0.85"></i>
-    <i style="--left: 68%; --dur: 12.5s;--delay: 0.4s;  --rise: 92vh; --dx: -60px; --peak: 0.7;  width: 3px; height: 3px"></i>
-    <i style="--left: 76%; --dur: 8.5s; --delay: 2.2s;  --rise: 68vh; --dx: 80px;  --peak: 0.6"></i>
-    <i style="--left: 84%; --dur: 11.5s;--delay: 3.8s;  --rise: 86vh; --dx: -50px; --peak: 0.8"></i>
-    <i style="--left: 91%; --dur: 10.5s;--delay: 1.5s;  --rise: 74vh; --dx: 40px;  --peak: 0.55; width: 3px; height: 3px"></i>
-    <i style="--left: 96%; --dur: 9s;   --delay: 5s;    --rise: 80vh; --dx: -80px; --peak: 0.7"></i>
+  <h1>Vrutti is a code editor.<br>It's a small one.</h1>
+  <p class="lede">
+    One native program for Windows, not a web app in a trench coat. The core —
+    buffers, files, terminals, search — is C++20. The interface is Lit web
+    components. Extensions run unmodified in a real Node.js process against the
+    real <code>vscode</code> API. No Electron, no bundled runtime.
+  </p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">
+      Download for Windows
+    </a>
+    <a class="btn btn-ghost" href="https://github.com/UnboundSB/Vrutti">Read the source</a>
   </div>
-  <div class="wrap">
-    <div class="hero-center">
-
-      <a class="pill" data-hero href="https://github.com/UnboundSB/Vrutti/releases/latest" data-release="release" rel="noopener"><b data-release="version">0.0.6</b> <span data-release="codename">MigratingTurtle</span> is out <span class="dot"></span></a>
-
-      <h1 class="display" data-hero>Speed you can feel.<br><span class="grad">Weight you can't.</span></h1>
-
-      <p class="hero-lede" data-hero>
-        Vrutti is a <strong>6 MB</strong> native code editor with a <strong>C++20</strong> core
-        and a real Node.js extension host. No Electron. No browser shell. No waiting.
-      </p>
-
-      <div class="hero-actions" data-hero>
-        <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a1 1 0 0 1 1 1v8.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L7 10.6V2a1 1 0 0 1 1-1zM2 13a1 1 0 0 1 1 1v.5h10V14a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z"/></svg>
-          Download for Windows
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/UnboundSB/Vrutti" rel="noopener">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-          Star on GitHub
-        </a>
-      </div>
-
-      <p class="hero-note" data-hero>Windows 10/11 &middot; 64-bit &middot; <span data-release="size">32 MB</span> installer &middot; MIT license</p>
-
-      <!-- The product: the editor window, drawn with nothing but HTML and CSS. -->
-      <div class="mock-stage" data-hero>
-        <div class="mock-halo" aria-hidden="true"></div>
-        <div class="mock" role="img" aria-label="The Vrutti window on Windows: a title bar, a file tree on the left, a source file in the middle and a terminal at the bottom running the test suites.">
-          <div class="mock-bar">
-            <span class="mock-title">vrutti &mdash; vrutti_ide</span>
-            <span class="mock-controls" aria-hidden="true">
-              <span class="mc min"><i></i></span>
-              <span class="mc max"><i></i></span>
-              <span class="mc close"><i></i></span>
-            </span>
-          </div>
-          <div class="mock-body">
-            <div class="mock-activity" aria-hidden="true">
-              <span class="on"></span><span></span><span></span><span></span><span></span>
-            </div>
-            <div class="mock-side" aria-hidden="true">
-              <h5>Explorer</h5>
-              <div class="f h"><i></i>vrutti_ide</div>
-              <div class="f"><i></i>src</div>
-              <div class="f"><i></i>core</div>
-              <div class="f"><i></i>ui</div>
-              <div class="f"><i></i>ext</div>
-              <div class="f"><i></i>tests</div>
-              <div class="f"><i></i>scripts</div>
-              <div class="f"><i></i>docs</div>
-            </div>
-            <div class="mock-main">
-              <div class="mock-tabs"><span class="on">quick-input.ts</span><span>PathPolicy.cpp</span><span>settings.json</span></div>
-              <div class="mock-code" aria-hidden="true">
-                <div class="ln"><span class="t-com">// ask the user a question</span></div>
-                <div class="ln"><span class="t-key">await</span> <span class="t-fn">vscode</span>.<span class="t-fn">window</span>.<span class="t-fn">showQuickPick</span>([</div>
-                <div class="ln">  { label: <span class="t-str">'Open file'</span> },</div>
-                <div class="ln">  { label: <span class="t-str">'Go to line'</span> },</div>
-                <div class="ln">  { label: <span class="t-str">'Run task'</span> },</div>
-                <div class="ln">]);</div>
-              </div>
-              <div class="mock-term" aria-hidden="true"><span class="p">$</span> <span class="type">ctest --test-dir build --output-on-failure</span><span class="caret"></span></div>
-              <div class="mock-term mock-answer" aria-hidden="true"><span class="c">100% tests passed</span>, 23 tests, 634 checks <span class="o">· 12.7s</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="mock-reflection" aria-hidden="true"></div>
-      </div>
-
-    </div>
-  </div>
+  <p class="hero-meta">
+    <span data-release="version">0.0.6</span>
+    <span data-release="codename">MigratingTurtle</span>
+    &middot; Windows 10/11, 64-bit
+    &middot; <span data-release="size">32 MB</span> installer
+    &middot; MIT
+  </p>
 </section>
 
-<!-- ========================================================================
-     Metrics strip
-     ===================================================================== -->
-<section class="metrics-band" aria-label="Key numbers">
-  <div class="wrap">
-    <div class="metrics" data-stagger>
-      <div class="metric"><b data-count="6">6</b><span>MB executable, all in</span></div>
-      <div class="metric"><b data-count="400">400</b><span>KB interface on the wire</span></div>
-      <div class="metric"><b data-count="23">23</b><span>test suites, both platforms</span></div>
-      <div class="metric"><b data-count="634">634</b><span>checks green on Windows</span></div>
-      <div class="metric"><b data-count="0">0</b><span>Electron, shells, runtimes</span></div>
-    </div>
-  </div>
+<!-- ---------------------------------------------------------------- Facts -->
+<section id="facts" class="section">
+  <h2>What it is</h2>
+  <p class="section-lede">
+    The short version, without adjectives. Everything below is in the repository
+    and you can check it.
+  </p>
+  <dl class="specs">
+    <div><dt>Core</dt><dd>C++20, native Win32</dd></div>
+    <div><dt>Interface</dt><dd>Lit web components</dd></div>
+    <div><dt>Editor</dt><dd>CodeMirror 6</dd></div>
+    <div><dt>Extensions</dt><dd>Node.js, real vscode API</dd></div>
+    <div><dt>Search</dt><dd>ripgrep</dd></div>
+    <div><dt>Executable</dt><dd>~6 MB</dd></div>
+    <div><dt>Electron</dt><dd>None</dd></div>
+    <div><dt>License</dt><dd>MIT</dd></div>
+  </dl>
+  <p class="note">
+    The interface is drawn with web components inside the system's WebView2, but
+    the editor itself is native and there is no bundled Chromium or Node — that's
+    the difference between a few megabytes and a few hundred.
+  </p>
 </section>
 
-<!-- ========================================================================
-     Bento: what makes it fast
-     ===================================================================== -->
-<section id="performance">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Why Vrutti</span>
-      <h2>Built different, on purpose.</h2>
-      <p class="lede">
-        Most editors start with a browser and grow from there. Vrutti starts with the
-        operating system &mdash; one native process, one small interface, nothing between
-        your keystrokes and the code.
+<!-- -------------------------------------------------------- Architecture -->
+<section id="architecture" class="section">
+  <h2>How it works</h2>
+  <p class="section-lede">
+    Three pieces that talk over a named pipe.
+  </p>
+  <ol class="steps">
+    <li>
+      <h3>The core</h3>
+      <p>
+        A native C++20 program. It owns the text buffers, the file tree, the
+        terminals, and the search. It is the process you launch; everything else
+        exists to serve it.
       </p>
-    </div>
-
-    <div class="bento">
-      <article class="b-cell b-wide reveal">
-        <div class="b-copy">
-          <h3>One process, not five.</h3>
-          <p>
-            A typical Electron editor runs a browser, a Node backend and an IPC bridge
-            before it draws a single file. Vrutti is one native process: the window,
-            the file tree, the buffers and the terminal are all owned by the same
-            C++20 core.
-          </p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="proc-row"><span class="pulse"></span><code>vrutti.exe</code><span class="proc-tag">6.0 MB</span></div>
-          <div class="proc-row dim"><span class="no-dot"></span><code>chrome.exe</code><span class="proc-tag dim">&mdash;</span></div>
-          <div class="proc-row dim"><span class="no-dot"></span><code>node --backend</code><span class="proc-tag dim">&mdash;</span></div>
-        </div>
-      </article>
-
-      <article class="b-cell reveal">
-        <div class="b-copy">
-          <h3>A real extension host.</h3>
-          <p>The upstream Node.js host, unmodified. Marketplace extensions load and activate against the same API they target elsewhere.</p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="mini-term">
-            <span class="p">$</span> <span class="type">code --install-extension langserver</span>
-            <span class="ok">&#10003; installed &middot; activating</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="b-cell reveal">
-        <div class="b-copy">
-          <h3>Piece-table buffers.</h3>
-          <p>Documents live in native memory, edited in place. Undo is instant, even on hundred-megabyte files.</p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="pt-bars"><i style="width:78%"></i><i style="width:52%"></i><i style="width:88%"></i><i style="width:34%"></i></div>
-        </div>
-      </article>
-
-      <article class="b-cell reveal">
-        <div class="b-copy">
-          <h3>Search that flies.</h3>
-          <p>A bundled ripgrep scans whole repositories as fast as your disk can read them.</p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="mini-search"><span class="s-ico">&#8981;</span> scale <span class="s-count">3,412 results</span></div>
-          <div class="s-rows"><span><code>core/editor</code> scale.cpp</span><span><code>ui/frontend</code> Scale.ts</span></div>
-        </div>
-      </article>
-
-      <article class="b-cell reveal">
-        <div class="b-copy">
-          <h3>A modest interface.</h3>
-          <p>Lit components plus CodeMirror 6, compiled into a single file. It draws and routes events &mdash; and holds no state of its own.</p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="big-num">400<span> KB</span></div>
-          <div class="big-sub">gzipped, on the wire</div>
-        </div>
-      </article>
-
-      <article class="b-cell b-wide reveal">
-        <div class="b-copy">
-          <h3>Verified while you watch.</h3>
-          <p>The same 23 suites run on Windows and Linux on every build &mdash; the full run takes 12.7 seconds, so it actually happens.</p>
-        </div>
-        <div class="b-visual" aria-hidden="true">
-          <div class="check-line"><span class="ok">&#10003;</span> ctest &mdash; 23 suites, 634 checks, 0 failures <span class="ok t">12.7s</span></div>
-          <div class="check-line"><span class="ok">&#10003;</span> audit_exthost_handlers.py &mdash; coverage published <span class="ok t">0.4s</span></div>
-        </div>
-      </article>
-    </div>
-  </div>
+    </li>
+    <li>
+      <h3>The interface</h3>
+      <p>
+        Lit web components rendered in WebView2. It is a view onto the core, not
+        the brain — the state lives in C++, and the view asks for it.
+      </p>
+    </li>
+    <li>
+      <h3>The extension host</h3>
+      <p>
+        A real Node.js process running the genuine <code>vscode</code> API, so
+        marketplace extensions load and activate unmodified. It talks to the core
+        over the same pipe.
+      </p>
+    </li>
+  </ol>
 </section>
 
-<!-- ========================================================================
-     Architecture
-     ===================================================================== -->
-<section id="architecture">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Architecture</span>
-      <h2>Three tiers, two pipes, one contract.</h2>
-      <p class="lede">
-        The interface, the state and the extensions live in three separate places. What
-        joins them is not a framework but a contract: a fixed set of frames, a fixed set
-        of methods, and a hard limit on how large a frame may be.
-      </p>
-    </div>
-
-    <figure class="figure reveal">
-      <svg class="diagram" viewBox="0 0 920 336" role="img" aria-label="The three tiers of Vrutti: the Lit interface, the C++ core, and the Node.js extension host, joined by the renderer bridge and the host pipe.">
-        <defs>
-          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#ff6a2b"/>
-          </marker>
-          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#b06f7c"/>
-          </marker>
-        </defs>
-
-        <!-- The interface. -->
-        <rect class="dm-box dm-box-a" x="16" y="52" width="240" height="176" rx="10"/>
-        <text class="dm-title" x="36" y="80">The interface</text>
-        <text class="dm-sub" x="36" y="104">Lit &#183; Vite &#183; CodeMirror 6</text>
-        <text class="dm-label" x="36" y="140">renders the workbench</text>
-        <text class="dm-label" x="36" y="162">holds no state of its own</text>
-        <text class="dm-label" x="36" y="184">400 KB on the wire</text>
-        <rect class="dm-chip" x="36" y="200" width="118" height="22" rx="6"/>
-        <text class="dm-chip-text" x="46" y="215">the browser layer</text>
-
-        <!-- The core. -->
-        <rect class="dm-box dm-box-b" x="340" y="52" width="240" height="176" rx="10"/>
-        <text class="dm-title" x="360" y="80">The core</text>
-        <text class="dm-sub" x="360" y="104">C++20 &#183; native plugins</text>
-        <text class="dm-label" x="360" y="140">files, buffers, search</text>
-        <text class="dm-label" x="360" y="162">terminal, settings, themes</text>
-        <text class="dm-label" x="360" y="184">answers every call</text>
-        <rect class="dm-chip" x="360" y="200" width="120" height="22" rx="6"/>
-        <text class="dm-chip-text" x="370" y="215">the process</text>
-
-        <!-- The extension host. -->
-        <rect class="dm-box dm-box-c" x="664" y="52" width="240" height="176" rx="10"/>
-        <text class="dm-title" x="684" y="80">The extension host</text>
-        <text class="dm-sub" x="684" y="104">Node.js &#183; upstream, unmodified</text>
-        <text class="dm-label" x="684" y="140">the extensions themselves</text>
-        <text class="dm-label" x="684" y="162">language servers</text>
-        <text class="dm-label" x="684" y="184">debug adapters</text>
-        <rect class="dm-chip" x="684" y="200" width="140" height="22" rx="6"/>
-        <text class="dm-chip-text" x="694" y="215">a separate process</text>
-
-        <!-- The first pipe. -->
-        <text class="dm-title" x="298" y="100" text-anchor="middle" font-size="11.5">renderer bridge</text>
-        <path class="dm-wire dm-wire-a dm-flow" d="M258 122 L336 122" marker-end="url(#ar)"/>
-        <path class="dm-wire dm-wire-a" d="M336 158 L258 158" marker-end="url(#ar)"/>
-        <text class="dm-sub" x="298" y="184" text-anchor="middle" font-size="10.5">21 methods, one channel</text>
-
-        <!-- The second pipe. -->
-        <text class="dm-title" x="622" y="100" text-anchor="middle" font-size="11.5">host pipe</text>
-        <path class="dm-wire dm-wire-b dm-flow" d="M582 122 L660 122" marker-end="url(#ar2)"/>
-        <path class="dm-wire dm-wire-b" d="M660 158 L582 158" marker-end="url(#ar2)"/>
-        <text class="dm-sub" x="622" y="184" text-anchor="middle" font-size="10.5">516 methods, one line each</text>
-
-        <!-- The rule. -->
-        <rect x="16" y="268" width="888" height="48" rx="10" fill="rgba(135,197,64,0.07)" stroke="rgba(135,197,64,0.35)" stroke-width="1"/>
-        <text class="dm-title" x="40" y="290" fill="#87c540" font-size="13">The fallback rule</text>
-        <text class="dm-label" x="240" y="290">A call the core does not implement returns the typed default for its signature &#8212; never an error, never a hang.</text>
-        <text class="dm-sub" x="880" y="290" text-anchor="end">100 implemented &#183; 416 defaulted</text>
-      </svg>
-      <figcaption>The interface renders, the core decides, the host carries the extensions.</figcaption>
-    </figure>
-
-    <div class="trio" data-stagger>
-      <article class="mini-card reveal">
-        <h3><span class="dotmark blue"></span> Rendering only</h3>
-        <p>The workbench is a registry: activity bar, views, panels, menus, commands, keybindings.</p>
-        <code>src/ui/frontend/src/core/Registry.ts</code>
-      </article>
-      <article class="mini-card reveal">
-        <h3><span class="dotmark violet"></span> All of the state</h3>
-        <p>Native plugins own everything real, each behind an interface, each reached with one command.</p>
-        <code>IPlugin::executeCommand</code>
-      </article>
-      <article class="mini-card reveal">
-        <h3><span class="dotmark cyan"></span> Stock Node.js</h3>
-        <p>The upstream host runs as it ships, with a one-line transport shim and nothing else.</p>
-        <code>src/ext/exthost</code>
-      </article>
-    </div>
-  </div>
+<!-- ---------------------------------------------------------- Extensions -->
+<section id="extensions" class="section">
+  <h2>Extensions</h2>
+  <p class="section-lede">
+    Not a shim, not a mock. Extensions run in a real Node.js process against the
+    real <code>vscode</code> API.
+  </p>
+  <p>
+    Install one from the marketplace and it activates the way it would in any
+    other editor: <code>activate</code> is called, its contributions register,
+    and its commands run. The protocol between the core and the host is the same
+    RPC surface the ecosystem already speaks.
+  </p>
 </section>
 
-<!-- ========================================================================
-     Extensions
-     ===================================================================== -->
-<section id="extensions">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Compatibility</span>
-      <h2>Extensions, measured honestly.</h2>
-      <p class="lede">
-        Lightweight should not mean locked down. Coverage of the extension API is
-        counted by a script on every build, published here, and never overstated.
-      </p>
-    </div>
-
-    <div class="split">
-      <div class="split-copy reveal">
-        <h3 class="sub-head">The wire, written down</h3>
-        <p>
-          A frame is one JSON object on one line. No envelope, no <code>jsonrpc</code>,
-          no <code>id</code>. The host pipe speaks 516 methods; the renderer bridge
-          lets the interface knock on exactly 21 doors.
-        </p>
-        <div class="facts">
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>Unknown methods are dropped, not crashed on.</b>
-            <span>the call is logged and ignored &mdash; it never produces an error dialog.</span></div>
-          </div>
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>Limits are explicit.</b>
-            <span><code>32 MiB</code> per frame, <code>256</code> chars per method name, <code>64 KiB</code> per embedded string.</span></div>
-          </div>
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>Coverage is a build step.</b>
-            <span>one script counts what the core answers; the number ships with the release.</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="code reveal">
-        <div class="code-head"><span class="name">src/core/ipc/IPCClient.h</span><span class="lang">host pipe</span></div>
-        <pre class="code-body"><code><span class="c">// renderer -&gt; ext host</span>
-{<span class="t">"type"</span>:<span class="s">"init"</span>,     <span class="t">"data"</span>:{ ... }}
-{<span class="t">"type"</span>:<span class="s">"request"</span>,  <span class="t">"reqId"</span>:N,<span class="t">"proxyId"</span>:P,<span class="t">"method"</span>:<span class="s">"M"</span>,<span class="t">"args"</span>:[...]}
-{<span class="t">"type"</span>:<span class="s">"reply"</span>,    <span class="t">"reqId"</span>:N,<span class="t">"res"</span>:VALUE}
-{<span class="t">"type"</span>:<span class="s">"replyErr"</span>, <span class="t">"reqId"</span>:N,<span class="t">"err"</span>:{...}}
-{<span class="t">"type"</span>:<span class="s">"cancel"</span>,   <span class="t">"reqId"</span>:N}
-{<span class="t">"type"</span>:<span class="s">"terminate"</span>}
-
-<span class="c">// ext host -&gt; renderer</span>
-{<span class="t">"type"</span>:<span class="s">"ready"</span>}
-{<span class="t">"type"</span>:<span class="s">"request"</span>,  <span class="t">"reqId"</span>:N,<span class="t">"proxyId"</span>:P,<span class="t">"method"</span>:<span class="s">"M"</span>,<span class="t">"args"</span>:[...]}
-{<span class="t">"type"</span>:<span class="s">"reply"</span>,    <span class="t">"reqId"</span>:N,<span class="t">"res"</span>:VALUE}
-{<span class="t">"type"</span>:<span class="s">"ack"</span>,      <span class="t">"reqId"</span>:N}</code></pre>
-      </div>
-    </div>
-
-    <div class="coverage reveal">
-      <div class="cov-bar">
-        <div class="stack">
-          <div class="yes">100</div>
-          <div class="no">416 return typed defaults</div>
-        </div>
-        <div class="legend">
-          <span><i class="yes"></i> implemented by the core</span>
-          <span><i class="no"></i> answered with the typed default</span>
-        </div>
-      </div>
-      <div class="cov-cards">
-        <div class="cov-num"><b>87</b><span>API shapes upstream</span></div>
-        <div class="cov-num"><b>516</b><span>methods, all answered</span></div>
-        <div class="cov-num"><b>168</b><span>proxy ids, generated</span></div>
-        <div class="cov-num"><b>89</b><span>error codes, registered</span></div>
-      </div>
-    </div>
-
-    <div class="code reveal" style="margin-top:18px">
-      <div class="code-head"><span class="name">scripts/audit_exthost_handlers.py</span></div>
-      <pre class="code-body"><code>$ python scripts/audit_exthost_handlers.py
-[audit] upstream shapes: <span class="n">87</span>
-[audit] upstream methods: <span class="n">516</span>
-[audit] missing: <span class="n">416</span></code></pre>
-    </div>
-  </div>
-</section>
-
-<!-- ========================================================================
-     Security
-     ===================================================================== -->
-<section id="security">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Security</span>
-      <h2>A small attack surface, on purpose.</h2>
-      <p class="lede">
-        The interface renders whatever an extension or a webview shows, so it is never
-        treated as a trusted caller. The core enforces the boundary with four
-        mechanisms, each of them tested.
-      </p>
-    </div>
-
-    <div class="trust">
-      <div class="reveal">
-        <div class="sandbox">
-          <span class="tag">sandbox</span>
-          <div class="inner">
-            <h4>Extension webviews</h4>
-            <p style="color:var(--text-dim);font-size:.9rem;margin-bottom:14px">
-              A webview runs in its own frame: no origin of its own, no framing, no
-              network access.
-            </p>
-            <div class="code" style="margin-bottom:12px">
-              <div class="code-head"><span class="name">vrutti-webview.ts</span></div>
-              <pre class="code-body"><code><span class="t">&lt;iframe</span> <span class="t">sandbox</span>=<span class="s">"allow-scripts allow-forms</span>
-<span class="s">        allow-downloads allow-popups"</span><span class="t">&gt;</span>
-
-<span class="c">// no allow-same-origin: the frame cannot</span>
-<span class="c">// inherit the editor page's origin</span></code></pre>
-            </div>
-            <div class="code">
-              <div class="code-head"><span class="name">content security policy</span></div>
-              <pre class="code-body"><code><span class="k">default-src</span> <span class="s">'none'</span>;
-<span class="k">connect-src</span> <span class="s">'none'</span>;
-<span class="k">frame-src</span>   <span class="s">'none'</span>;
-<span class="k">object-src</span>  <span class="s">'none'</span>;</code></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="reveal">
-        <h3 class="sub-head">The paths the interface may touch</h3>
-        <p style="color:var(--text-dim);font-size:.94rem">
-          Every path coming from the interface is resolved inside a root the editor
-          owns. A path outside every root is refused &mdash; and the refusal reveals
-          nothing, so the page cannot probe the disk by asking.
-        </p>
-        <ul class="roots">
-          <li>
-            <span class="mark rw">read+write</span>
-            <span class="body"><b>The opened folder</b><span>the workspace the user picked in the system dialog</span></span>
-          </li>
-          <li>
-            <span class="mark ro">read</span>
-            <span class="body"><b>The extensions folder</b><span>where activity bar icons come from</span></span>
-          </li>
-          <li>
-            <span class="mark rw">read+write</span>
-            <span class="body"><b>Each opened file</b><span>a single file is its own root &mdash; one file is not the folder</span></span>
-          </li>
-        </ul>
-        <div class="facts" style="margin-top:18px">
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>Symlinks are resolved before comparison.</b>
-            <span>a link pointing out of a root is detected, and so is a name that walks upward.</span></div>
-          </div>
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>64 MiB is the largest file transfer.</b>
-            <span>the page cannot make the core allocate unbounded memory.</span></div>
-          </div>
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>External content is sanitized.</b>
-            <span>images pass an allow-list, styles pass a cleaner, console output stays text. 103 checks prove it.</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ========================================================================
-     Verification
-     ===================================================================== -->
-<section id="verification">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Verification</span>
-      <h2>Claims, with receipts.</h2>
-      <p class="lede">
-        The same suites run on Windows and on Linux in the container. No keyboard or
-        mouse events are injected into the application: every claim below is held up by
-        a test suite or by the editor's own log.
-      </p>
-    </div>
-
-    <div class="metrics reveal" style="margin-bottom:30px">
-      <div class="metric"><b data-count="23">23</b><span>suites on both platforms</span></div>
-      <div class="metric"><b data-count="634">634</b><span>checks on Windows</span></div>
-      <div class="metric"><b data-count="636">636</b><span>checks on Linux</span></div>
-      <div class="metric"><b data-count="0">0</b><span>failures</span></div>
-      <div class="metric"><b data-count="12.7" data-suffix="s">12.7s</b><span>full run on Linux</span></div>
-    </div>
-
-    <div class="grid-2" data-stagger>
-      <div class="reveal">
-        <h3 class="sub-head">Every suite, and what it proves</h3>
-        <div class="bars">
-          <div class="bar-row"><span class="lbl">ExtensionInstallerTest</span><span class="track"><span class="fill" data-pct="100"></span></span><span class="v">106</span></div>
-          <div class="bar-row"><span class="lbl">CoreHardeningTest</span><span class="track"><span class="fill" data-pct="52.8"></span></span><span class="v">56</span></div>
-          <div class="bar-row"><span class="lbl">PathPolicyTest</span><span class="track"><span class="fill" data-pct="40.6"></span></span><span class="v">43&#8211;45</span></div>
-          <div class="bar-row"><span class="lbl">MainThreadDocumentsTest</span><span class="track"><span class="fill" data-pct="38.7"></span></span><span class="v">41</span></div>
-          <div class="bar-row"><span class="lbl">ExthostFileSystemTest</span><span class="track"><span class="fill" data-pct="37.7"></span></span><span class="v">40</span></div>
-          <div class="bar-row"><span class="lbl">QuickInputTest</span><span class="track"><span class="fill" data-pct="35.8"></span></span><span class="v">38</span></div>
-          <div class="bar-row"><span class="lbl">BridgeProtocolTest</span><span class="track"><span class="fill" data-pct="33"></span></span><span class="v">35</span></div>
-          <div class="bar-row"><span class="lbl">WebviewServiceTest</span><span class="track"><span class="fill" data-pct="26.4"></span></span><span class="v">28</span></div>
-          <div class="bar-row"><span class="lbl">ExtensionInstallProtocolTest</span><span class="track"><span class="fill" data-pct="25.5"></span></span><span class="v">27</span></div>
-          <div class="bar-row"><span class="lbl">WindowBridgeTest</span><span class="track"><span class="fill" data-pct="23.6"></span></span><span class="v">25</span></div>
-          <div class="bar-row"><span class="lbl">JsonFuzzTest</span><span class="track"><span class="fill" data-pct="22.6"></span></span><span class="v">24</span></div>
-          <div class="bar-row"><span class="lbl">IpcFuzzTest</span><span class="track"><span class="fill" data-pct="20.8"></span></span><span class="v">22</span></div>
-          <div class="bar-row"><span class="lbl">ExtensionNlsTest</span><span class="track"><span class="fill" data-pct="20.8"></span></span><span class="v">22</span></div>
-          <div class="bar-row"><span class="lbl">ProtocolFallbackTest</span><span class="track"><span class="fill" data-pct="19.8"></span></span><span class="v">21</span></div>
-          <div class="bar-row"><span class="lbl">ProcessRunnerTest</span><span class="track"><span class="fill" data-pct="19.8"></span></span><span class="v">21</span></div>
-          <div class="bar-row"><span class="lbl">TerminalPaletteTest</span><span class="track"><span class="fill" data-pct="18.9"></span></span><span class="v">20</span></div>
-          <div class="bar-row"><span class="lbl">ThemeServiceTest</span><span class="track"><span class="fill" data-pct="14.2"></span></span><span class="v">15</span></div>
-          <div class="bar-row"><span class="lbl">SearchPluginTest</span><span class="track"><span class="fill" data-pct="10.4"></span></span><span class="v">11</span></div>
-          <div class="bar-row"><span class="lbl">WorkspaceStateTest</span><span class="track"><span class="fill" data-pct="10.4"></span></span><span class="v">11</span></div>
-          <div class="bar-row"><span class="lbl">ThemeSettingsTest</span><span class="track"><span class="fill" data-pct="9.4"></span></span><span class="v">10</span></div>
-          <div class="bar-row"><span class="lbl">ExtensionInstallE2ETest</span><span class="track"><span class="fill" data-pct="6.6"></span></span><span class="v">7</span></div>
-          <div class="bar-row"><span class="lbl">TerminalProcessTest</span><span class="track"><span class="fill" data-pct="6.6"></span></span><span class="v">7</span></div>
-          <div class="bar-row"><span class="lbl">IntegrationTest</span><span class="track"><span class="fill" data-pct="3.8"></span></span><span class="v">4</span></div>
-        </div>
-      </div>
-
-      <div class="reveal">
-        <h3 class="sub-head">What the suites prove</h3>
-        <div class="table-wrap scroll-x">
-          <table>
-            <thead>
-              <tr><th>Platform</th><th>Toolchain</th><th class="num">Suites</th><th class="num">Checks</th><th class="num">Failed</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="name">Windows</td>
-                <td>CMake and MinGW-w64, Release</td>
-                <td class="num">23</td><td class="num">634</td><td class="num">0</td>
-              </tr>
-              <tr>
-                <td class="name">Linux</td>
-                <td>the <code>tests</code> stage of the image, Debian bookworm</td>
-                <td class="num">23</td><td class="num">636</td><td class="num">0</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="table-wrap scroll-x" style="margin-top:14px">
-          <table>
-            <thead>
-              <tr><th>What is proven</th><th class="num">Checks</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>the JSON parser survives hostile input</td><td class="num">24</td></tr>
-              <tr><td>the bridge survives malformed frames and a peer that disappears</td><td class="num">22</td></tr>
-              <tr><td>an extension can read, write, create, delete and traverse</td><td class="num">40</td></tr>
-              <tr><td>an extension can open, modify and save a document</td><td class="num">41</td></tr>
-              <tr><td>an extension can prompt the user and receive an answer</td><td class="num">38</td></tr>
-              <tr><td>page-supplied paths stay inside the editor's roots</td><td class="num">43&#8211;45</td></tr>
-              <tr><td>the terminal is a real shell, themed correctly</td><td class="num">27</td></tr>
-              <tr><td>an extension installs safely and then actually runs</td><td class="num">133</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ========================================================================
-     Download -- the release stage
-     ===================================================================== -->
-<section id="download" class="dl">
-  <div class="dl-fx" aria-hidden="true">
-    <div class="dl-rays"></div>
-    <div class="dl-blob dl-blob-a"></div>
-    <div class="dl-blob dl-blob-b"></div>
-    <div class="dl-blob dl-blob-c"></div>
-    <div class="dl-rings"><i></i><i></i><i></i></div>
-    <div class="dl-grid"></div>
-  </div>
-
-  <div class="wrap">
-    <div class="dl-stage reveal">
-      <div class="dl-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-
-      <a class="dl-eyebrow" href="https://github.com/UnboundSB/Vrutti/releases/latest" data-release="release" rel="noopener">
-        <span class="dl-live"></span>Latest release &middot; <span data-release="published">21 Dec 2026</span>
-      </a>
-
-      <h2 class="dl-title">
-        <span class="dl-ver">Vrutti <b data-release="version">0.0.6</b></span>
-        <span class="dl-code" data-release="codename">MigratingTurtle</span>
-      </h2>
-
-      <p class="dl-tag">
-        The whole editor in one installer &mdash; <strong>no Docker, no CMake, no compiler</strong>.
-        Grab it, run it, start writing code.
-      </p>
-
-      <div class="dl-actions">
-        <a class="dl-btn" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">
-          <span class="dl-btn-ico" aria-hidden="true">
-            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a1 1 0 0 1 1 1v8.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L7 10.6V2a1 1 0 0 1 1-1zM2 13a1 1 0 0 1 1 1v.5h10V14a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z"/></svg>
-          </span>
-          <span class="dl-btn-text">
-            <span class="dl-btn-main">Download for Windows</span>
-            <span class="dl-btn-sub"><span class="dl-file"><span data-release="asset">Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe</span> &middot; </span><span data-release="size">32 MB</span> installer</span>
-          </span>
-        </a>
-        <a class="dl-alt" href="https://github.com/UnboundSB/Vrutti/releases/latest" data-release="release" rel="noopener">
-          Read the release notes
-        </a>
-      </div>
-
-      <ul class="dl-chips">
-        <li>Windows 10/11 &middot; 64-bit</li>
-        <li><span data-release="size">32 MB</span> installer</li>
-        <li>Bundled extension host</li>
-        <li>MIT license</li>
+<!-- -------------------------------------------------------------- Status -->
+<section id="status" class="section">
+  <h2>Honest status</h2>
+  <p class="section-lede">
+    This is an alpha. Here is what is real and what is not, so you can decide
+    with open eyes.
+  </p>
+  <div class="status-grid">
+    <div class="status-col">
+      <h3 class="ok">Works</h3>
+      <ul>
+        <li>Opening, editing and saving files</li>
+        <li>Integrated terminals</li>
+        <li>Project-wide search</li>
+        <li>Extensions install and activate</li>
+        <li id="checks-line"><span data-release="checks">23 test suites, 634 checks green on Windows</span></li>
       </ul>
     </div>
-
-    <div class="grid-2 dl-more" data-stagger>
-      <div class="reveal dl-panel">
-        <h3 class="sub-head">Get Vrutti <span data-release="version">0.0.6</span></h3>
-        <div class="table-wrap scroll-x">
-          <table>
-            <thead>
-              <tr><th>Option</th><th>What it is</th><th class="num">Size</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="name"><a href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">Windows installer</a></td>
-                <td>Inno Setup 6, LZMA2 &mdash; installs to Program Files</td>
-                <td class="num"><span data-release="size">32 MB</span></td>
-              </tr>
-              <tr>
-                <td class="name"><a href="https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.6.tar.gz" data-release="source">Source code</a></td>
-                <td>The full repository, as <code>.tar.gz</code></td>
-                <td class="num">&mdash;</td>
-              </tr>
-              <tr>
-                <td class="name"><a href="https://github.com/UnboundSB/Vrutti/releases">Older builds</a></td>
-                <td>Every tagged release</td>
-                <td class="num">&mdash;</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="code" style="margin-top:16px" data-release-sha="0.0.6">
-          <div class="code-head"><span class="name">verify the download</span><span class="lang">PowerShell</span></div>
-          <pre class="code-body"><code>Get-FileHash .\<span data-release="asset">Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe</span> -Algorithm SHA256
-
-<span class="c" data-release="sha"># 10d640323723eb2d21cc6ab45f870a36eb902132bb525ab350cda3e4eedf8eed</span></code></pre>
-        </div>
-      </div>
-
-      <div class="reveal dl-panel">
-        <h3 class="sub-head">System requirements</h3>
-        <div class="table-wrap">
-          <table>
-            <tbody>
-              <tr><td class="name">Operating system</td><td>Windows 10 or 11, 64-bit</td></tr>
-              <tr><td class="name">Memory</td><td>512 MB free</td></tr>
-              <tr><td class="name">Disk</td><td>200 MB for the installation</td></tr>
-              <tr><td class="name">Runtime</td><td>None &mdash; the extension host ships with the app</td></tr>
-              <tr><td class="name">Admin rights</td><td>Yes, for the installer</td></tr>
-              <tr><td class="name">License</td><td>MIT</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="facts" style="margin-top:16px">
-          <div class="fact">
-            <span class="tick">&#10003;</span>
-            <div><b>Nothing else to install.</b>
-            <span>the extension host runtime is bundled, so a fresh machine needs only the installer.</span></div>
-          </div>
-        </div>
-      </div>
+    <div class="status-col">
+      <h3 class="not">Not yet</h3>
+      <ul>
+        <li>Completion, hover and diagnostics from extensions — the pipe for that intelligence is on the backlog</li>
+        <li>Anything past Windows</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<!-- ========================================================================
-     Build
-     ===================================================================== -->
-<section id="build">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Build</span>
-      <h2>One source, two platforms, one command each.</h2>
-      <p class="lede">
-        The image contains the whole editor: the interface, the core and the program
-        that runs them. The same Dockerfile builds the editor and the tests, so what is
-        measured is what ships.
+<!-- ------------------------------------------------------------- Download -->
+<section id="download" class="section download">
+  <h2>Download</h2>
+  <p class="section-lede">
+    One installer. No Docker, no CMake, no compiler.
+  </p>
+  <div class="download-card">
+    <div class="download-main">
+      <a class="btn btn-primary btn-large" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">
+        Download for Windows
+      </a>
+      <p class="download-sub">
+        <span data-release="asset">Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe</span>
+        &middot; <span data-release="size">32 MB</span>
+        &middot; published <span data-release="published">01 Jan 2027</span>
       </p>
     </div>
-
-    <div class="flow reveal">
-      <div class="flow-step">
-        <span class="n">01</span>
-        <h4>Build the interface</h4>
-        <p>TypeScript and Lit compile with Vite into the single file the window loads.</p>
-        <code>npm run build</code>
-      </div>
-      <div class="flow-step">
-        <span class="n">02</span>
-        <h4>Build the core</h4>
-        <p>CMake, C++20, the native plugins and the test suites.</p>
-        <code>cmake --build build</code>
-      </div>
-      <div class="flow-step">
-        <span class="n">03</span>
-        <h4>Run the checks</h4>
-        <p>The generators are checked against the source, then the suites run.</p>
-        <code>ctest --test-dir build</code>
-      </div>
-      <div class="flow-step">
-        <span class="n">04</span>
-        <h4>Verify in the image</h4>
-        <p>The same suites run inside the container on Linux, so none are skipped there.</p>
-        <code>docker run --rm vrutti-ide-tests</code>
-      </div>
+    <div class="download-alt">
+      <a href="https://github.com/UnboundSB/Vrutti/releases/tag/vrutti-early-release0.0.6" data-release="release">All releases</a>
+      <a href="https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.6.tar.gz" data-release="source">Source (.tar.gz)</a>
     </div>
   </div>
-</section>
-
-<!-- ========================================================================
-     Docs
-     ===================================================================== -->
-<section id="docs">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <span class="eyebrow">Documentation</span>
-      <h2>The whole story, written down.</h2>
-      <p class="lede">
-        Sixty-one folders each carry a generated map of their files, and seventy carry a
-        task list. The maps are generated, never hand-written, so they cannot drift
-        from the code.
-      </p>
-    </div>
-
-    <div class="grid-2" style="margin-top:8px">
-      <div class="reveal">
-        <h3 class="sub-head">Project documents</h3>
-        <div class="table-wrap">
-          <table>
-            <tbody>
-              <tr><td class="name"><a href="VERIFICATION.html">docs/VERIFICATION.md</a></td><td>what works, what does not, and how it was shown</td></tr>
-              <tr><td class="name"><a href="HANDOFF.html">docs/HANDOFF.md</a></td><td>the state of the work, for whoever continues it</td></tr>
-              <tr><td class="name"><a href="BACKEND_HARDENING.html">docs/BACKEND_HARDENING.md</a></td><td>the plan for hardening the core</td></tr>
-              <tr><td class="name"><a href="component-model.html">docs/component-model.md</a></td><td>why there is no React-style framework in the C++ core</td></tr>
-              <tr><td class="name"><a href="EXTENSION_COMPATIBILITY.html">docs/EXTENSION_COMPATIBILITY.md</a></td><td>which extensions run, and which do not</td></tr>
-              <tr><td class="name"><a href="DOCKER.html">docs/DOCKER.md</a></td><td>the editor in a container, and its limits</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="reveal">
-        <h3 class="sub-head">Known limits</h3>
-        <div class="facts">
-          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The interface has no test suite of its own.</b><span>the panel, terminal buttons and git graph are covered by the build and by code review.</span></div></div>
-          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>Thirty calls do not return their result yet.</b><span>commands, configuration and terminal state. The pickers are the exception.</span></div></div>
-          <div class="fact"><span class="tick" style="color:var(--yellow)">&#9679;</span><div><b>The host bundle is not in the repository.</b><span>it is built from the upstream tree. Without it the editor runs, but loads no extensions.</span></div></div>
-          <div class="fact"><span class="tick" style="color:var(--green)">&#9679;</span><div><b>Terminal input carries any character.</b><span>keystrokes are encoded as UTF-8 bytes and transported as base64.</span></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ========================================================================
-     Call to action
-     ===================================================================== -->
-<section>
-  <div class="wrap">
-    <div class="cta reveal">
-      <div class="cta-glow" aria-hidden="true"></div>
-      <h2>Start building with Vrutti.</h2>
-      <p>
-        Early, and honest about it. Download the installer, or clone and build it &mdash;
-        then run the suites and see for yourself what holds.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe" data-release="download">Download <span data-release="version">0.0.6</span></a>
-        <a class="btn btn-ghost" href="https://github.com/UnboundSB/Vrutti" rel="noopener">Clone the repository</a>
-        <a class="btn btn-ghost" href="VERIFICATION.html">Read the verification</a>
-      </div>
-    </div>
+  <div class="checksum" data-release-sha="0.0.6">
+    <p>Verify the installer before you run it:</p>
+    <pre><code><span data-release="sha"># 10d640323723eb2d21cc6ab45f870a36eb902132bb525ab350cda3e4eedf8eed</span></code></pre>
+    <p class="checksum-cmd">
+      <code>Get-FileHash .\Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe -Algorithm SHA256</code>
+    </p>
   </div>
 </section>
 
 </main>
 
-<!-- ========================================================================
-     Footer
-     ===================================================================== -->
 <footer class="footer">
-  <div class="wrap">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <a class="nav-brand" href="#top">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="url(#lg)" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M11 12 L21 20 M21 12 L11 20" stroke="url(#lg)" stroke-width="2.2" stroke-linecap="round"/>
-          </svg>
-          <span>Vrutti</span>
-        </a>
-        <p>
-          A fast, lightweight code editor. 6 MB native executable, C++20 core,
-          Lit interface, real Node.js extension host. MIT license.
-        </p>
+  <div class="footer-wrap">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="mark">
+          <path d="M4 6 L16 2 L28 6 L28 26 L16 30 L4 26 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M11 12 L21 20 M21 12 L11 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>Vrutti</span>
+      </a>
+      <p>A small native code editor for Windows. MIT license.</p>
+    </div>
+    <div class="footer-links">
+      <div>
+        <h4>Code</h4>
+        <a href="https://github.com/UnboundSB/Vrutti">Repository</a>
+        <a href="https://github.com/UnboundSB/Vrutti/releases">Releases</a>
+        <a href="https://github.com/UnboundSB/Vrutti/issues">Issues</a>
       </div>
-      <div class="footer-links">
-        <div>
-          <h5>Code</h5>
-          <a href="https://github.com/UnboundSB/Vrutti">Repository</a>
-          <a href="https://github.com/UnboundSB/Vrutti/releases">Releases</a>
-          <a href="https://github.com/UnboundSB/Vrutti/issues">Issues</a>
-        </div>
-        <div>
-          <h5>Documents</h5>
-          <a href="VERIFICATION.html">Verification</a>
-          <a href="HANDOFF.html">Handoff</a>
-          <a href="component-model.html">Component model</a>
-          <a href="DOCKER.html">Docker</a>
-        </div>
-        <div>
-          <h5>On this page</h5>
-          <a href="#performance">Features</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#extensions">Extensions</a>
-          <a href="#verification">Verification</a>
-        </div>
+      <div>
+        <h4>Docs</h4>
+        <a href="VERIFICATION.html">Verification</a>
+        <a href="HANDOFF.html">Handoff</a>
+        <a href="component-model.html">Component model</a>
+        <a href="DOCKER.html">Docker</a>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>Vrutti <span data-release="version">0.0.6</span> &#183; <span data-release="codename">MigratingTurtle</span></span>
-      <span>Palette from Sanzo Wada, <i>A Dictionary of Color Combinations</i></span>
-      <span>23 suites &#183; 634 checks on Windows, 636 on Linux &#183; 0 failures</span>
-    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>Vrutti <span data-release="version">0.0.6</span> &middot; <span data-release="codename">MigratingTurtle</span></span>
+    <span>Built by UnboundSB</span>
   </div>
 </footer>
 
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js"></script>
 </body>
 </html>
