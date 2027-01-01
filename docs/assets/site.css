@@ -1,19 +1,23 @@
 /* =============================================================================
    Vrutti IDE -- site stylesheet.
 
-   Design language: a premium dark product page. Ink canvas, soft warm light,
-   hairline borders, glassy surfaces, and one precise accent pair taken from
-   Sanzo Wada's "A Dictionary of Color Combinations" (1933; Seigensha 2010).
-   Hex values via github.com/mattdesl/dictionary-of-colour-combinations (MIT):
+   Design language: a premium dark product page with an explosive streak.
+   Ink canvas, molten light, hairline borders, glassy surfaces. The base
+   palette comes from Sanzo Wada's "A Dictionary of Color Combinations"
+   (1933; Seigensha 2010), lifted hot for the explosive theme:
 
-     English Red   #de4500  plate 001   -- primary accent
-     Cerulian Blue #29bdad  plate 001   -- secondary accent
+     English Red   #de4500  plate 001   -- accent ground (lifted to --flame)
+     Cerulian Blue #29bdad  plate 001   -- secondary accent (cool counterpoint)
      Black         #111314  plate 348   -- ground
      Sulpher Yellow#f5ecc2  plate 348   -- display highlights
      Ivory Buff    #ebd3a2  plate 013   -- bright text (lifted)
      Night Green   #87c540              -- success
-     Golden Yellow #f3a257              -- numbers / warnings
+     Golden Yellow #f3a257              -- numbers / warnings / sparks
      Veronia Purple#8c4c62              -- types (lifted for dark ground)
+
+   The explosive layer (--accent, --flame, --ember, --spark) reads as a
+   detonation gradient: white-hot spark, through molten orange, out to
+   deep flame red against the ink ground.
 
    Plain CSS only: no build step, no external requests. Works from disk and
    from GitHub Pages.
@@ -33,7 +37,7 @@
   --text-dim: #8b8779;
   --muted: #6c685d;
 
-  --accent: #de4500;
+  --accent: #ff6a2b;
   --accent-2: #29bdad;
   --paper: #f5ecc2;
   --green: #87c540;
@@ -42,6 +46,13 @@
   --cyan: #29bdad;
   --magenta: #b06f7c;
   --ink: #111314;
+
+  /* The detonation gradient: spark -> ember -> flame. */
+  --spark: #ffc861;
+  --ember: #ff8f3d;
+  --flame: #e63c0f;
+  --accent-soft: rgba(255, 106, 43, 0.14);
+  --accent-glow: rgba(255, 106, 43, 0.45);
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, "Noto Sans", sans-serif;
@@ -114,7 +125,7 @@ a:hover {
 }
 
 ::selection {
-  background: rgba(222, 69, 0, 0.45);
+  background: rgba(255, 106, 43, 0.45);
   color: #fff;
 }
 
@@ -267,18 +278,26 @@ p {
   padding: 8px 16px;
   border-radius: 999px;
   color: #fff;
-  background: linear-gradient(180deg, #ef5b20, var(--accent));
-  box-shadow: 0 6px 20px -8px rgba(222, 69, 0, 0.8),
+  background: linear-gradient(180deg, var(--ember), var(--accent) 55%, var(--flame));
+  box-shadow: 0 6px 20px -8px rgba(255, 106, 43, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   white-space: nowrap;
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  animation: cta-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes cta-pulse {
+  0%, 100% { box-shadow: 0 6px 20px -8px rgba(255, 106, 43, 0.75),
+    0 0 0 0 rgba(255, 106, 43, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+  50%      { box-shadow: 0 6px 26px -6px rgba(255, 106, 43, 0.95),
+    0 0 22px 2px rgba(255, 106, 43, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
 }
 
 .nav-cta:hover {
   text-decoration: none;
   filter: brightness(1.08);
   transform: translateY(-1px);
-  box-shadow: 0 10px 26px -8px rgba(222, 69, 0, 0.9),
+  box-shadow: 0 10px 26px -8px rgba(255, 106, 43, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
@@ -363,7 +382,7 @@ section + section {
   position: relative;
 }
 
-/* One warm light behind the product. */
+/* One warm light behind the product -- the heart of the detonation. */
 .hero-glow {
   position: absolute;
   top: -320px;
@@ -373,9 +392,84 @@ section + section {
   height: 720px;
   pointer-events: none;
   background:
-    radial-gradient(46% 42% at 50% 34%, rgba(222, 69, 0, 0.13), transparent 70%),
-    radial-gradient(36% 34% at 62% 24%, rgba(41, 189, 173, 0.09), transparent 70%);
+    radial-gradient(30% 26% at 50% 36%, rgba(255, 200, 97, 0.14), transparent 70%),
+    radial-gradient(46% 42% at 50% 34%, rgba(255, 106, 43, 0.2), transparent 70%),
+    radial-gradient(70% 60% at 50% 40%, rgba(230, 60, 15, 0.1), transparent 74%),
+    radial-gradient(36% 34% at 64% 22%, rgba(41, 189, 173, 0.07), transparent 70%);
   filter: blur(10px);
+  animation: hero-breathe 7s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+
+@keyframes hero-breathe {
+  0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1); }
+  50%      { opacity: 1;    transform: translateX(-50%) scale(1.045); }
+}
+
+/* The blast itself: shockwave rings fired from behind the headline. */
+.hero-burst {
+  position: absolute;
+  top: clamp(120px, 18vw, 210px);
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-burst i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 143, 61, 0.5);
+  box-shadow: 0 0 40px -8px rgba(255, 106, 43, 0.55),
+    inset 0 0 30px -12px rgba(255, 200, 97, 0.4);
+  opacity: 0;
+  animation: burst-wave 5.2s cubic-bezier(0.16, 0.6, 0.36, 1) infinite;
+}
+
+.hero-burst i:nth-child(2) { animation-delay: 1.7s; }
+.hero-burst i:nth-child(3) { animation-delay: 3.4s; border-color: rgba(255, 200, 97, 0.4); }
+
+@keyframes burst-wave {
+  0%   { transform: scale(0.12); opacity: 0; }
+  8%   { opacity: 0.9; }
+  60%  { opacity: 0.28; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+
+/* Embers lifted off the blast, drifting up through the hero. */
+.hero-sparks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-sparks i {
+  position: absolute;
+  bottom: -12px;
+  left: var(--left, 50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--spark);
+  box-shadow: 0 0 10px 2px rgba(255, 143, 61, 0.75);
+  opacity: 0;
+  animation: ember-rise var(--dur, 9s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes ember-rise {
+  0%   { transform: translate3d(0, 0, 0) scale(1);     opacity: 0; }
+  10%  { opacity: var(--peak, 0.85); }
+  70%  { opacity: calc(var(--peak, 0.85) * 0.7); }
+  100% { transform: translate3d(var(--dx, 40px), calc(-1 * var(--rise, 78vh)), 0) scale(0.4); opacity: 0; }
 }
 
 .hero-center {
@@ -383,6 +477,8 @@ section + section {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
 .pill {
@@ -433,11 +529,13 @@ a.pill:hover {
 }
 
 .display .grad {
-  background: linear-gradient(96deg, var(--accent) 0%, #f3a257 55%, var(--accent-2) 110%);
+  background: linear-gradient(97deg,
+    var(--spark) -4%, var(--ember) 26%, var(--accent) 55%, var(--flame) 84%, #b3300a 108%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   padding-bottom: 0.06em;
+  filter: drop-shadow(0 0 26px rgba(255, 106, 43, 0.28));
 }
 
 .hero-lede {
@@ -485,15 +583,26 @@ a.pill:hover {
 
 .btn-primary {
   overflow: hidden;
-  background: linear-gradient(180deg, #ef5b20, var(--accent));
+  background: linear-gradient(180deg, var(--ember), var(--accent) 52%, var(--flame));
   color: #fff;
-  box-shadow: 0 14px 34px -12px rgba(222, 69, 0, 0.75),
+  box-shadow: 0 14px 34px -12px rgba(255, 106, 43, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Embers glow through the primary button's seams. */
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 160% at 50% 130%,
+    rgba(255, 200, 97, 0.4), transparent 55%);
+  pointer-events: none;
 }
 
 .btn-primary:hover {
   filter: brightness(1.07);
-  box-shadow: 0 20px 44px -14px rgba(222, 69, 0, 0.9),
+  box-shadow: 0 20px 44px -14px rgba(255, 106, 43, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
@@ -553,7 +662,7 @@ a.pill:hover {
   inset: -12% -18%;
   pointer-events: none;
   background:
-    radial-gradient(48% 55% at 30% 30%, rgba(222, 69, 0, 0.16), transparent 68%),
+    radial-gradient(48% 55% at 30% 30%, rgba(255, 106, 43, 0.16), transparent 68%),
     radial-gradient(44% 52% at 72% 66%, rgba(41, 189, 173, 0.12), transparent 68%);
   filter: blur(26px);
   animation: halo 9s ease-in-out infinite alternate;
@@ -571,7 +680,7 @@ a.pill:hover {
   overflow: hidden;
   background: linear-gradient(180deg, #17191c, #121416 60%);
   box-shadow: var(--shadow), 0 0 0 1px rgba(0, 0, 0, 0.5),
-    0 0 90px -30px rgba(222, 69, 0, 0.35);
+    0 0 90px -30px rgba(255, 106, 43, 0.35);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.65;
@@ -1054,7 +1163,7 @@ a.pill:hover {
   display: block;
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), rgba(222, 69, 0, 0.35));
+  background: linear-gradient(90deg, var(--accent), rgba(255, 106, 43, 0.35));
   transition: width 0.6s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
 
@@ -1355,7 +1464,7 @@ a.pill:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background:
-    radial-gradient(760px 320px at 50% -10%, rgba(222, 69, 0, 0.05), transparent 70%),
+    radial-gradient(760px 320px at 50% -10%, rgba(255, 106, 43, 0.05), transparent 70%),
     linear-gradient(180deg, var(--surface-2), var(--surface));
   padding: clamp(18px, 3vw, 32px);
   box-shadow: var(--shadow-sm);
@@ -1421,8 +1530,8 @@ a.pill:hover {
 }
 
 .dm-chip {
-  fill: rgba(222, 69, 0, 0.09);
-  stroke: rgba(222, 69, 0, 0.35);
+  fill: rgba(255, 106, 43, 0.09);
+  stroke: rgba(255, 106, 43, 0.35);
   stroke-width: 1;
 }
 
@@ -1539,10 +1648,10 @@ pre.code-body code {
 }
 
 .sandbox {
-  border: 1px dashed rgba(222, 69, 0, 0.5);
+  border: 1px dashed rgba(255, 106, 43, 0.5);
   border-radius: var(--radius);
   padding: 18px;
-  background: rgba(222, 69, 0, 0.035);
+  background: rgba(255, 106, 43, 0.035);
   position: relative;
 }
 
@@ -1551,7 +1660,7 @@ pre.code-body code {
   top: -12px;
   left: 18px;
   background: var(--bg);
-  border: 1px solid rgba(222, 69, 0, 0.5);
+  border: 1px solid rgba(255, 106, 43, 0.5);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.68rem;
@@ -1883,7 +1992,7 @@ table code {
   isolation: isolate;
   padding: clamp(88px, 11vw, 150px) 0 clamp(72px, 9vw, 120px);
   background:
-    radial-gradient(90% 70% at 50% 0%, rgba(222, 69, 0, 0.2), transparent 62%),
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 106, 43, 0.2), transparent 62%),
     radial-gradient(60% 50% at 84% 16%, rgba(41, 189, 173, 0.12), transparent 70%),
     radial-gradient(50% 46% at 10% 30%, rgba(243, 162, 87, 0.1), transparent 70%),
     linear-gradient(180deg, #0c0e0f 0%, #111315 48%, var(--bg) 100%);
@@ -1915,7 +2024,7 @@ table code {
     transparent 0deg 9deg,
     rgba(245, 236, 194, 0.09) 9deg 10deg,
     transparent 10deg 15deg,
-    rgba(222, 69, 0, 0.16) 15deg 15.8deg
+    rgba(255, 106, 43, 0.16) 15deg 15.8deg
   );
   -webkit-mask-image: radial-gradient(closest-side, transparent 10%, #000 32%, transparent 70%);
   mask-image: radial-gradient(closest-side, transparent 10%, #000 32%, transparent 70%);
@@ -1943,7 +2052,7 @@ table code {
   height: 540px;
   left: 4%;
   top: 2%;
-  background: radial-gradient(circle, rgba(222, 69, 0, 0.62), transparent 64%);
+  background: radial-gradient(circle, rgba(255, 106, 43, 0.62), transparent 64%);
 }
 
 .dl-blob-b {
@@ -1995,7 +2104,7 @@ table code {
 }
 
 .dl-rings i:nth-child(2) {
-  border-color: rgba(222, 69, 0, 0.55);
+  border-color: rgba(255, 106, 43, 0.55);
   animation-delay: 1.8s;
 }
 
@@ -2069,15 +2178,15 @@ table code {
 }
 
 .dl-sparks i:nth-child(1)  { --tx: -360px; --ty: -120px; animation-delay: 0s;   background: var(--yellow); }
-.dl-sparks i:nth-child(2)  { --tx: 340px;  --ty: -150px; animation-delay: 0.4s; background: var(--accent-2); box-shadow: 0 0 12px 2px rgba(41, 189, 173, 0.8); }
+.dl-sparks i:nth-child(2)  { --tx: 340px;  --ty: -150px; animation-delay: 0.4s; background: var(--ember); box-shadow: 0 0 12px 2px rgba(255, 143, 61, 0.85); }
 .dl-sparks i:nth-child(3)  { --tx: -240px; --ty: 95px;   animation-delay: 0.9s; }
 .dl-sparks i:nth-child(4)  { --tx: 255px;  --ty: 115px;  animation-delay: 1.3s; background: var(--yellow); }
-.dl-sparks i:nth-child(5)  { --tx: -470px; --ty: 20px;   animation-delay: 1.8s; background: var(--accent-2); box-shadow: 0 0 12px 2px rgba(41, 189, 173, 0.8); }
+.dl-sparks i:nth-child(5)  { --tx: -470px; --ty: 20px;   animation-delay: 1.8s; background: var(--ember); box-shadow: 0 0 12px 2px rgba(255, 143, 61, 0.85); }
 .dl-sparks i:nth-child(6)  { --tx: 460px;  --ty: 30px;   animation-delay: 2.3s; }
 .dl-sparks i:nth-child(7)  { --tx: -140px; --ty: -200px; animation-delay: 2.8s; background: var(--yellow); }
 .dl-sparks i:nth-child(8)  { --tx: 155px;  --ty: -210px; animation-delay: 3.3s; }
 .dl-sparks i:nth-child(9)  { --tx: -320px; --ty: 180px;  animation-delay: 3.8s; background: var(--yellow); box-shadow: 0 0 12px 2px rgba(243, 162, 87, 0.85); }
-.dl-sparks i:nth-child(10) { --tx: 330px;  --ty: 170px;  animation-delay: 4.2s; background: var(--accent-2); box-shadow: 0 0 12px 2px rgba(41, 189, 173, 0.8); }
+.dl-sparks i:nth-child(10) { --tx: 330px;  --ty: 170px;  animation-delay: 4.2s; background: var(--spark); box-shadow: 0 0 12px 2px rgba(255, 200, 97, 0.85); }
 
 @keyframes dl-spark {
   0%   { transform: translate3d(0, 0, 0) scale(0.4); opacity: 0; }
@@ -2140,7 +2249,7 @@ table code {
   font-size: clamp(3.2rem, 9.5vw, 7.2rem);
   font-weight: 800;
   color: var(--text-bright);
-  text-shadow: 0 0 70px rgba(222, 69, 0, 0.4), 0 2px 0 rgba(0, 0, 0, 0.4);
+  text-shadow: 0 0 70px rgba(255, 106, 43, 0.4), 0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
 .dl-ver b {
@@ -2205,10 +2314,10 @@ table code {
   color: #fff;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 42%),
-    linear-gradient(120deg, #ff6a1f 0%, var(--accent) 40%, #c93a10 68%, #e0a12c 100%);
+    linear-gradient(120deg, var(--ember) 0%, var(--accent) 42%, var(--flame) 70%, var(--spark) 108%);
   background-size: 100% 100%, 220% 220%;
   box-shadow:
-    0 22px 58px -18px rgba(222, 69, 0, 0.85),
+    0 22px 58px -18px rgba(255, 106, 43, 0.85),
     0 0 70px -14px rgba(243, 162, 87, 0.55),
     inset 0 0 0 1px rgba(255, 190, 140, 0.4);
   overflow: hidden;
@@ -2221,14 +2330,14 @@ table code {
 @keyframes dl-throb {
   0%, 100% {
     box-shadow:
-      0 22px 58px -18px rgba(222, 69, 0, 0.82),
+      0 22px 58px -18px rgba(255, 106, 43, 0.82),
       0 0 0 0 rgba(243, 162, 87, 0.55),
       0 0 70px -14px rgba(243, 162, 87, 0.5),
       inset 0 0 0 1px rgba(255, 190, 140, 0.4);
   }
   50% {
     box-shadow:
-      0 26px 70px -16px rgba(222, 69, 0, 0.98),
+      0 26px 70px -16px rgba(255, 106, 43, 0.98),
       0 0 0 16px rgba(243, 162, 87, 0),
       0 0 100px -10px rgba(243, 162, 87, 0.7),
       inset 0 0 0 1px rgba(255, 205, 160, 0.6);
@@ -2425,7 +2534,7 @@ table code {
   inset: -40% -20%;
   pointer-events: none;
   background:
-    radial-gradient(42% 46% at 50% 0%, rgba(222, 69, 0, 0.16), transparent 70%),
+    radial-gradient(42% 46% at 50% 0%, rgba(255, 106, 43, 0.16), transparent 70%),
     radial-gradient(30% 36% at 70% 20%, rgba(41, 189, 173, 0.1), transparent 70%);
 }
 
@@ -2740,7 +2849,7 @@ h1[data-hero]           { animation-delay: 0.14s; }
   padding: 14px 20px;
   border-left: 3px solid var(--accent);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: rgba(222, 69, 0, 0.05);
+  background: rgba(255, 106, 43, 0.05);
   color: var(--text);
 }
 

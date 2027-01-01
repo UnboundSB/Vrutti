@@ -4,6 +4,7 @@
 The two files of the site of the editor: the style and the little script that the page uses.
 
 ## Files
-- **site.css**: Vrutti IDE -- the style of the site.
-- **site.js**: Vrutti IDE -- the little that the site does.
+- **og.png**: Image asset: og.
+- **site.css**: Vrutti IDE -- site stylesheet.
+- **site.js**: Vrutti IDE -- site behavior.
 - **TODO.md**: Open questions and planned work for this folder.

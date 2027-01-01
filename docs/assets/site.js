@@ -239,7 +239,9 @@
   (function () {
     if (!window.fetch) return;
 
-    var API = 'https://api.github.com/repos/UnboundSB/Vrutti/releases/latest';
+    var API =
+      'https://api.github.com/repos/UnboundSB/Vrutti/releases?per_page=20';
+    var FALLBACK_URL = 'https://github.com/UnboundSB/Vrutti/releases/latest';
     var CACHE_KEY = 'vrutti.latest-release';
     var CACHE_TTL = 10 * 60 * 1000;
 
@@ -371,6 +373,43 @@
       }
     }
 
+    // "v2.10.1" -> [2, 10, 1], for ranking candidate releases.
+    function semver(text) {
+      var m = /(\d+)\.(\d+)\.(\d+)/.exec(text || '');
+      return m ? [+m[1], +m[2], +m[3]] : null;
+    }
+
+    function newer(a, b) {
+      for (var i = 0; i < 3; i++) {
+        if (a[i] !== b[i]) return a[i] > b[i];
+      }
+      return false;
+    }
+
+    // Newest non-draft release wins, ranked by the version in its tag, name
+    // or installer asset -- so a prerelease flag or an out-of-order publish
+    // date cannot steer the page to an older build.
+    function pickLatest(releases) {
+      if (!Array.isArray(releases)) return null;
+      var best = null;
+      var bestKey = null;
+      for (var i = 0; i < releases.length; i++) {
+        var r = releases[i];
+        if (!r || r.draft || r.message) continue;
+        var v = semver(r.tag_name) || semver(r.name);
+        if (!v) {
+          var assets = r.assets || [];
+          for (var a = 0; a < assets.length && !v; a++) v = semver(assets[a].name);
+        }
+        var key = v || [0, 0, 0];
+        if (!best || newer(key, bestKey)) {
+          best = r;
+          bestKey = key;
+        }
+      }
+      return best;
+    }
+
     function load() {
       var hit = cached();
       if (hit) {
@@ -383,12 +422,20 @@
           if (!res.ok) throw new Error('release lookup failed: ' + res.status);
           return res.json();
         })
-        .then(function (release) {
-          if (!release || release.draft || release.message) return;
+        .then(function (releases) {
+          var release = pickLatest(releases);
+          if (!release) return;
           remember(release);
           applyRelease(release);
         })
-        .catch(function () { /* keep the baked release */ });
+        .catch(function () {
+          // The network failed: at least steer every download button at the
+          // releases page instead of an installer that may no longer exist.
+          var nodes = document.querySelectorAll('[data-release="download"]');
+          for (var n = 0; n < nodes.length; n++) {
+            nodes[n].setAttribute('href', FALLBACK_URL);
+          }
+        });
     }
 
     load();
