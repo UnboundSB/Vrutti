@@ -198,6 +198,9 @@ export class VruttiQuickInput extends LitElement {
     private onIpc = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || !detail.method) return;
+        
+        // IPC filtering: only handle quickinput-related messages
+        if (!detail.method.startsWith('quickinput/')) return;
 
         if (detail.method === 'quickinput/show') {
             this.showPicker(detail.params || {});

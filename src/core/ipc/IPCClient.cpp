@@ -608,8 +608,8 @@ void IPCClient::watchPendingCalls() {
     while (m_running) {
         // The table is checked often enough that a call is given up on
         // shortly after its time is up, and rarely enough that the check
-        // costs nothing.
-        m_watchdogSignal.wait_for(lock, std::chrono::milliseconds(250), [this]() {
+        // costs nothing. Reduced from 250ms to 1000ms to lower idle CPU.
+        m_watchdogSignal.wait_for(lock, std::chrono::milliseconds(1000), [this]() {
             return !m_running;
         });
         if (!m_running) break;

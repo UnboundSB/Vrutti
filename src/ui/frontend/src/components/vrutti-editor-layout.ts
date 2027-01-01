@@ -325,6 +325,34 @@ export class VruttiEditorLayout extends LitElement {
         this.activePaneId = this.rootNode.id;
     }
 
+    /**
+     * ShouldUpdate optimization: Only re-render when layout-relevant properties actually change.
+     * Prevents unnecessary re-renders from IPC messages or event handlers that don't affect the layout.
+     */
+    protected shouldUpdate(changedProperties: Map<string, unknown>): boolean {
+        // Only re-render if layout-related properties changed
+        const layoutKeys = ['rootNode', 'activePaneId', 'openRunDropdownId', 'customBgType', 'customBgPath', 'customBgOpacity'];
+        
+        for (const key of layoutKeys) {
+            if (changedProperties.has(key)) {
+                const oldValue = changedProperties.get(key);
+                const newValue = (this as any)[key];
+                
+                // For objects, check if they're actually different (not just reassigned)
+                if (typeof newValue === 'object' && newValue !== null) {
+                    if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+                        return true;
+                    }
+                } else if (oldValue !== newValue) {
+                    return true;
+                }
+            }
+        }
+        
+        // If no layout properties changed, skip re-render
+        return false;
+    }
+
     connectedCallback() {
         super.connectedCallback();
         window.addEventListener('editor-action', this.handleEditorAction as EventListener);

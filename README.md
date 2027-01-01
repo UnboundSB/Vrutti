@@ -10,7 +10,7 @@
 
 **A modern, lightweight, native-powered development environment built using C++20, Lit, TypeScript, CodeMirror 6, and a real Node.js extension host.**
 
-[![Release](https://img.shields.io/badge/release-0.0.5%20SleepyRabbit-7aa2f7?style=flat-square&labelColor=1a1b26)](https://github.com/UnboundSB/Vrutti/releases)
+[![Release](https://img.shields.io/badge/release-0.0.6%20MigratingTurtle-7aa2f7?style=flat-square&labelColor=1a1b26)](https://github.com/UnboundSB/Vrutti/releases)
 ![License](https://img.shields.io/badge/license-MIT-9ece6a?style=flat-square&labelColor=1a1b26)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-e0af68?style=flat-square&labelColor=1a1b26)
 ![Architecture](https://img.shields.io/badge/architecture-x64-7aa2f7?style=flat-square&labelColor=1a1b26)
@@ -18,9 +18,9 @@
 ![Frontend](https://img.shields.io/badge/frontend-Lit%20%2B%20TypeScript-e0af68?style=flat-square&labelColor=1a1b26)
 ![Extension Host](https://img.shields.io/badge/extensions-Node.js-9ece6a?style=flat-square&labelColor=1a1b26)
 
-[![Download Vrutti](https://img.shields.io/badge/⚙%20Download%20for%20Windows-7aa2f7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.5/Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe)
+[![Download Vrutti](https://img.shields.io/badge/⚙%20Download%20for%20Windows-7aa2f7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe)
 [![All Releases](https://img.shields.io/badge/📖%20All%20Releases-414868?style=for-the-badge&logo=github)](https://github.com/UnboundSB/Vrutti/releases)
-[![Source Code](https://img.shields.io/badge/📦%20Source%20Code-414868?style=for-the-badge&logo=github)](https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.5.tar.gz)
+[![Source Code](https://img.shields.io/badge/📦%20Source%20Code-414868?style=for-the-badge&logo=github)](https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.6.tar.gz)
 [![Website](https://img.shields.io/badge/🌐%20Official%20Website-7aa2f7?style=for-the-badge&logo=github)](https://unboundsb.github.io/Vrutti/)
 
 </div>
@@ -243,13 +243,13 @@ Vrutti currently provides a Windows installer and source-code distribution.
 
 ## Latest release
 
-**Vrutti Alpha 0.0.5 — SleepyRabbit**
+**Vrutti Alpha 0.0.6 — MigratingTurtle**
 
 | Property | Details |
 |---|---|
-| Release | 0.0.5 SleepyRabbit |
-| Installer | `Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe` |
-| Installer size | 31.4 MB |
+| Release | 0.0.6 MigratingTurtle |
+| Installer | `Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe` |
+| Installer size | 31.6 MB |
 | Package format | Inno Setup 6 |
 | Compression | LZMA2 |
 | Platform | Windows 10 / 11, 64-bit |
@@ -265,10 +265,10 @@ Vrutti currently provides a Windows installer and source-code distribution.
 | GitHub releases | Previous and future tagged builds |
 
 **Windows installer:**  
-https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.5/Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe
+https://github.com/UnboundSB/Vrutti/releases/download/vrutti-early-release0.0.6/Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe
 
 **Source archive:**  
-https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.5.tar.gz
+https://github.com/UnboundSB/Vrutti/archive/refs/tags/vrutti-early-release0.0.6.tar.gz
 
 **All releases:**  
 https://github.com/UnboundSB/Vrutti/releases
@@ -292,13 +292,13 @@ Always verify the downloaded installer using its SHA256 checksum.
 Run PowerShell:
 
 ```powershell
-Get-FileHash .\Vrutti_Alpha_0.0.5_SleepyRabbit_Setup.exe -Algorithm SHA256
+Get-FileHash .\Vrutti_Alpha_0.0.6_MigratingTurtle_Setup.exe -Algorithm SHA256
 ```
 
 Expected SHA256:
 
 ```text
-a24a6f1234dc7aad26ed87eb77f7d4236f2f6d624770d64137f99d994df68ab9
+10d640323723eb2d21cc6ab45f870a36eb902132bb525ab350cda3e4eedf8eed
 ```
 
 The generated hash should match the published release checksum.

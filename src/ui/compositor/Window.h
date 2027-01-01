@@ -53,7 +53,7 @@ namespace vrutti::ui {
         std::unordered_map<std::string, std::unique_ptr<vrutti::core::terminal::TerminalProcess>> m_terminals;
         std::unique_ptr<vrutti::core::terminal::ReplProcess> m_repl;
         vrutti::core::plugins::PluginLoader m_pluginLoader;
-        vrutti::core::plugins::IPlugin* m_searchPlugin = nullptr;
+        // m_searchPlugin removed - now using signal-based loading via SignalPluginLoader
         std::mutex m_workerMutex;
         std::vector<Worker> m_workers;
     };

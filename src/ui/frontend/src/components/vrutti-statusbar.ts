@@ -33,6 +33,34 @@ export class VruttiStatusBar extends LitElement {
   @state()
   private progresses: Map<number, { title: string, message: string }> = new Map();
 
+  /**
+   * ShouldUpdate optimization: Only re-render when status bar data actually changes.
+   * Prevents unnecessary re-renders from IPC messages or events that don't affect the status bar.
+   */
+  protected shouldUpdate(changedProperties: Map<string, unknown>): boolean {
+    // Only re-render if status bar data changed
+    const statusKeys = ['leftItems', 'rightItems', 'dynamicTexts', 'dynamicIcons', 'errors', 'warnings', 'progresses'];
+    
+    for (const key of statusKeys) {
+      if (changedProperties.has(key)) {
+        const oldValue = changedProperties.get(key);
+        const newValue = (this as any)[key];
+        
+        // For Maps and objects, check if they're actually different
+        if (typeof newValue === 'object' && newValue !== null) {
+          if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+            return true;
+          }
+        } else if (oldValue !== newValue) {
+          return true;
+        }
+      }
+    }
+    
+    // If no status bar properties changed, skip re-render
+    return false;
+  }
+
   async connectedCallback() {
     super.connectedCallback();
     window.addEventListener('editor-cursor-changed', this.handleCursorChange as EventListener);
@@ -58,6 +86,13 @@ export class VruttiStatusBar extends LitElement {
   private handleIpc = (e: CustomEvent) => {
     const msg = e.detail;
     if (!msg || !msg.method || !msg.params) return;
+    
+    // IPC message filtering: only process progress-related messages
+    // Early return for irrelevant messages to avoid unnecessary processing
+    if (!msg.method.startsWith('progress/')) {
+      return;
+    }
+    
     if (msg.method === 'progress/start') {
       this.progresses.set(msg.params.handle, {
         title: msg.params.title || '',

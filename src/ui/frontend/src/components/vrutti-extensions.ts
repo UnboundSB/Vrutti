@@ -221,6 +221,13 @@ export class VruttiExtensions extends LitElement {
 
     private handleIpc = (e: CustomEvent) => {
         const msg = e.detail;
+        
+        // IPC message filtering: only process extension-related messages
+        // Early return for irrelevant messages to avoid unnecessary processing
+        if (!msg.method || !msg.method.startsWith('extensions/')) {
+          return;
+        }
+        
         if (msg.method === 'extensions/installed') {
             this.installed = (msg.params || []).map((ext: any) => ({
                 ...ext,

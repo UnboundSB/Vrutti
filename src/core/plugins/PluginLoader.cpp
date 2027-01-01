@@ -12,6 +12,10 @@
 
 namespace vrutti::core::plugins {
 
+    // Static members for caching failed plugin loads
+    std::unordered_map<std::string, bool> PluginLoader::s_failedPlugins;
+    std::mutex PluginLoader::s_failedMutex;
+
     PluginLoader::PluginLoader() {}
 
     PluginLoader::~PluginLoader() {
@@ -30,6 +34,16 @@ namespace vrutti::core::plugins {
     IPlugin* PluginLoader::loadPlugin(const std::string& path) {
         std::lock_guard<std::mutex> lock(m_loaderMutex);
 
+        // Check if this plugin has already failed to load
+        // If so, don't try again to prevent CPU spikes from retry loops
+        {
+            std::lock_guard<std::mutex> failedLock(s_failedMutex);
+            if (s_failedPlugins.find(path) != s_failedPlugins.end()) {
+                // Plugin previously failed, skip loading
+                return nullptr;
+            }
+        }
+
         void* handle = nullptr;
 
 #ifdef _WIN32
@@ -42,6 +56,12 @@ namespace vrutti::core::plugins {
             vrutti::core::utils::reportError("PluginLoader",
                 vrutti::core::utils::ErrorCode::PluginLoadFailed,
                 "could not load " + path);
+            
+            // Cache the failure to prevent repeated attempts
+            {
+                std::lock_guard<std::mutex> failedLock(s_failedMutex);
+                s_failedPlugins[path] = true;
+            }
             return nullptr;
         }
 
@@ -65,6 +85,12 @@ namespace vrutti::core::plugins {
 #else
             dlclose(handle);
 #endif
+            
+            // Cache the failure to prevent repeated attempts
+            {
+                std::lock_guard<std::mutex> failedLock(s_failedMutex);
+                s_failedPlugins[path] = true;
+            }
             return nullptr;
         }
 
@@ -78,6 +104,12 @@ namespace vrutti::core::plugins {
 #else
             dlclose(handle);
 #endif
+            
+            // Cache the failure to prevent repeated attempts
+            {
+                std::lock_guard<std::mutex> failedLock(s_failedMutex);
+                s_failedPlugins[path] = true;
+            }
             return nullptr;
         }
 
@@ -89,6 +121,12 @@ namespace vrutti::core::plugins {
 #else
             dlclose(handle);
 #endif
+            
+            // Cache the failure to prevent repeated attempts
+            {
+                std::lock_guard<std::mutex> failedLock(s_failedMutex);
+                s_failedPlugins[path] = true;
+            }
             return nullptr;
         }
 

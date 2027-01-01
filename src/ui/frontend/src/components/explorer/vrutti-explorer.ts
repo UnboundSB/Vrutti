@@ -85,6 +85,35 @@ export class VruttiExplorer extends LitElement {
       display: block;
     }
   `];
+
+  /**
+   * ShouldUpdate optimization: Only re-render when explorer-relevant properties actually change.
+   * Prevents unnecessary re-renders from icon changes or other events that don't affect the tree node.
+   */
+  protected shouldUpdate(changedProperties: Map<string, unknown>): boolean {
+    // Only re-render if item or depth changed
+    const explorerKeys = ['item', 'depth'];
+    
+    for (const key of explorerKeys) {
+      if (changedProperties.has(key)) {
+        const oldValue = changedProperties.get(key);
+        const newValue = (this as any)[key];
+        
+        // For objects, check if they're actually different
+        if (typeof newValue === 'object' && newValue !== null) {
+          if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+            return true;
+          }
+        } else if (oldValue !== newValue) {
+          return true;
+        }
+      }
+    }
+    
+    // If no explorer properties changed, skip re-render
+    return false;
+  }
+
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('vrutti-icons-changed', this.handleIconsChanged);

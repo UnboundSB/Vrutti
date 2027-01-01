@@ -3,6 +3,7 @@
 #include "../../core/ipc/BridgeProtocol.h"
 #include "../../core/utils/Base64.h"
 #include "../../core/utils/ProcessRunner.h"
+#include "../../core/plugins/SignalPluginLoader.h"
 #include <iostream>
 #include <filesystem>
 #include <fstream>
@@ -444,8 +445,11 @@ namespace vrutti::ui {
     }
 
     Window::~Window() {
-        if (m_searchPlugin) {
-            m_pluginLoader.unloadPlugin(m_searchPlugin->getName());
+        // Unload search plugin if it was loaded (signal-based loading)
+        auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+        if (signalLoader.isLoaded("vrutti_search")) {
+            signalLoader.unload("vrutti_search");
+            std::cout << "[Window] Unloaded search plugin" << std::endl;
         }
         shutdown();
     }
@@ -486,16 +490,11 @@ namespace vrutti::ui {
     bool Window::init() {
         std::cout << "[UI] Initializing Native Webview Window..." << std::endl;
         
-        m_searchPlugin = m_pluginLoader.loadPlugin(
-            vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("vrutti_search")).string());
-        if (m_searchPlugin) {
-            m_searchPlugin->initialize();
-            std::cout << "[Window] Successfully loaded search plugin dynamically." << std::endl;
-        } else {
-            std::cerr << "[Window] Failed to load search plugin from: "
-                      << vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("vrutti_search")).string()
-                      << std::endl;
-        }
+        // Register search signal for on-demand loading (no DLL loaded yet)
+        // Plugin will load only when user actually searches
+        auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+        signalLoader.registerSignal("search", "vrutti_search");
+        std::cout << "[Window] Registered search signal (plugin will load on-demand)" << std::endl;
         
         // Ensure webview.h compiles by setting up a dummy handle
         m_windowHandle = new webview::webview(true, nullptr);
@@ -1901,8 +1900,15 @@ namespace vrutti::ui {
 
                 startWorker([this, w, argsJsonString, searchId, t_start, directoryAllowed]() {
                     std::string resultJson = "{\"files\":[],\"folders\":[],\"words\":[]}";
-                    if (m_searchPlugin && directoryAllowed) {
-                        resultJson = m_searchPlugin->executeCommand("search", argsJsonString);
+                    if (directoryAllowed) {
+                        // Emit signal to load search plugin on-demand
+                        auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+                        auto* searchPlugin = signalLoader.emit("search");
+                        if (searchPlugin) {
+                            resultJson = searchPlugin->executeCommand("search", argsJsonString);
+                        } else {
+                            std::cerr << "[Window] Search plugin unavailable" << std::endl;
+                        }
                     }
                     
                     std::string fullResultJson = "{\"searchId\":" + std::to_string(searchId) + ",\"results\":" + resultJson + "}";

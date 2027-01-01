@@ -162,6 +162,10 @@ export class VruttiExtensionDetails extends LitElement {
 
     private handleIpc = (e: CustomEvent) => {
         const msg = e.detail;
+        
+        // IPC filtering: only handle extension-related messages
+        if (!msg?.method?.startsWith('extensions/')) return;
+        
         if (msg && msg.method === 'extensions/progress' && this.extension && msg.params.name === this.extension.name) {
             this.downloadProgress = msg.params.percentage;
             if (this.downloadProgress === 100) {

@@ -1,5 +1,6 @@
 #include "TerminalProcess.h"
 #include <chrono>
+#include <thread>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -635,13 +636,20 @@ namespace vrutti::core::terminal {
     // and the editor reads what comes out.
     void TerminalProcess::readLoop() {
 #ifdef _WIN32
+        int currentTimeout = 100;
+        const int maxTimeout = 1000;
+        const int idleThresholdMs = 5000;
+        auto lastDataTime = std::chrono::steady_clock::now();
+        
         while (m_running) {
             HANDLE handle = m_hOut_Rd;
             if (!handle) break;
 
-            // The wait is short, so that the reader notices that the
-            // terminal was closed.
-            WaitForSingleObject(handle, 100);
+            // The wait adapts: short when data is flowing, longer when idle.
+            // The result is kept: a handle that is already signalled (a shell
+            // that has exited, or a console at rest) makes this return at once,
+            // and the loop must not spin on that.
+            const DWORD waitRes = WaitForSingleObject(handle, currentTimeout);
 
             DWORD available = 0;
             if (!PeekNamedPipe(handle, nullptr, 0, nullptr, &available, nullptr)) {
@@ -649,26 +657,51 @@ namespace vrutti::core::terminal {
                 m_hOut_Rd = nullptr;
                 continue;
             }
-            if (available == 0) continue;
-            if (available > 65536) available = 65536;
-
-            std::string buffer;
-            buffer.resize(available);
-            DWORD read = 0;
-            if (!ReadFile(handle, buffer.data(), available, &read, nullptr)) {
-                continue;
-            }
-            buffer.resize(read);
-            if (!buffer.empty() && m_outputCallback) {
-                m_outputCallback(buffer);
+            
+            if (available > 0) {
+                // Data available: reset to fast polling.
+                currentTimeout = 100;
+                lastDataTime = std::chrono::steady_clock::now();
+                
+                if (available > 65536) available = 65536;
+                std::string buffer;
+                buffer.resize(available);
+                DWORD read = 0;
+                if (!ReadFile(handle, buffer.data(), available, &read, nullptr)) {
+                    // Bytes were promised but the read failed: the pipe is
+                    // broken (the shell is gone). Retrying would spin a core.
+                    m_hOut_Rd = nullptr;
+                    continue;
+                }
+                buffer.resize(read);
+                if (!buffer.empty() && m_outputCallback) {
+                    m_outputCallback(buffer);
+                }
+            } else {
+                // No data: check if we should slow down polling.
+                auto now = std::chrono::steady_clock::now();
+                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastDataTime).count();
+                if (elapsed > idleThresholdMs && currentTimeout < maxTimeout) {
+                    currentTimeout = std::min(currentTimeout * 2, maxTimeout);
+                }
+                // When the wait above returned at once (the handle is signalled
+                // but there is nothing to read) the loop would otherwise run
+                // free and burn a whole core. Give the slice back to the OS.
+                if (waitRes != WAIT_TIMEOUT) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(currentTimeout));
+                }
             }
         }
 #else
         // The words come out of the console of the shell. The read waits
         // for the words: the console is closed when the shell is gone.
         //
-        // The wait is short, so that the reader notices that the terminal
-        // was closed: a thread that waits for ever would hold the editor.
+        // The wait adapts: short when data is flowing, longer when idle.
+        int currentTimeout = 100;
+        const int maxTimeout = 1000;
+        const int idleThresholdMs = 5000;
+        auto lastDataTime = std::chrono::steady_clock::now();
+        
         while (m_running) {
             const int handle = m_master;
             if (handle < 0) break;
@@ -677,19 +710,35 @@ namespace vrutti::core::terminal {
             waiting.fd = handle;
             waiting.events = POLLIN;
             waiting.revents = 0;
-            const int ready = poll(&waiting, 1, 100);
-            if (ready <= 0) continue;
-
-            char buffer[8192];
-            const ssize_t got = read(handle, buffer, sizeof(buffer));
-            if (got > 0) {
-                if (m_outputCallback) {
-                    m_outputCallback(std::string(buffer, static_cast<size_t>(got)));
+            const int ready = poll(&waiting, 1, currentTimeout);
+            
+            if (ready > 0) {
+                // Data available: reset to fast polling.
+                currentTimeout = 100;
+                lastDataTime = std::chrono::steady_clock::now();
+                
+                char buffer[8192];
+                const ssize_t got = read(handle, buffer, sizeof(buffer));
+                if (got > 0) {
+                    if (m_outputCallback) {
+                        m_outputCallback(std::string(buffer, static_cast<size_t>(got)));
+                    }
+                    continue;
                 }
-                continue;
+                if (got < 0 && errno == EINTR) continue;
+                break;
+            } else if (ready == 0) {
+                // Timeout: check if we should slow down polling.
+                auto now = std::chrono::steady_clock::now();
+                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastDataTime).count();
+                if (elapsed > idleThresholdMs && currentTimeout < maxTimeout) {
+                    currentTimeout = std::min(currentTimeout * 2, maxTimeout);
+                }
+            } else {
+                // Error
+                if (errno == EINTR) continue;
+                break;
             }
-            if (got < 0 && errno == EINTR) continue;
-            break;
         }
 #endif
     }
@@ -705,7 +754,7 @@ namespace vrutti::core::terminal {
             {
                 std::unique_lock<std::mutex> lock(m_writeMutex);
                 if (m_writeQueue.empty()) {
-                    m_writeSignal.wait_for(lock, std::chrono::milliseconds(100));
+                    m_writeSignal.wait_for(lock, std::chrono::milliseconds(500));
                     continue;
                 }
                 text = m_writeQueue.front();
@@ -723,7 +772,7 @@ namespace vrutti::core::terminal {
             {
                 std::unique_lock<std::mutex> lock(m_writeMutex);
                 if (m_writeQueue.empty()) {
-                    m_writeSignal.wait_for(lock, std::chrono::milliseconds(100));
+                    m_writeSignal.wait_for(lock, std::chrono::milliseconds(500));
                     continue;
                 }
                 text = m_writeQueue.front();

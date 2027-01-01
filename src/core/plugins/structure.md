@@ -27,6 +27,9 @@ The plugin system: the native plugin interface and the loader that loads plugin 
 - **MediaController.h**: Header for the MediaController component.
 - **PluginLoader.cpp**: Implementation of the PluginLoader component.
 - **PluginLoader.h**: Header for the PluginLoader component.
+- **SIGNAL_LOADING_EXAMPLE.cpp**: Signal-Based Plugin Loading - Usage Example
+- **SignalPluginLoader.cpp**: Implementation of the SignalPluginLoader component.
+- **SignalPluginLoader.h**: Header for the SignalPluginLoader component.
 - **TerminalService.cpp**: Implementation of the TerminalService component.
 - **TerminalService.h**: Header for the TerminalService component.
 - **ThemeService.cpp**: Implementation of the ThemeService component.
@@ -106,6 +109,14 @@ The plugin system: the native plugin interface and the loader that loads plugin 
 - **IPlugin* PluginLoader::loadPlugin(const std::string&)**
 - **PluginLoader::unloadPlugin(const std::string&)**
 - **IPlugin* PluginLoader::getPlugin(const std::string&)**
+- **SignalPluginLoader& SignalPluginLoader::instance()**
+- **SignalPluginLoader::registerSignal(const std::string&, const std::string&)**
+- **IPlugin* SignalPluginLoader::emit(const std::string&)**
+- **bool SignalPluginLoader::isLoaded(const std::string&)**
+- **IPlugin* SignalPluginLoader::getPlugin(const std::string&)**
+- **SignalPluginLoader::unload(const std::string&)**
+- **SignalPluginLoader::unloadAll()**
+- **Stats SignalPluginLoader::getStats()**
 - **TerminalService::TerminalService()**
 - **TerminalService::~TerminalService()**
 - **bool TerminalService::initialize()**

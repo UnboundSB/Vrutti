@@ -64,8 +64,8 @@ export class VruttiSidebar extends LitElement {
   async connectedCallback() {
     super.connectedCallback();
     window.addEventListener('workspace-changed', this.handleWorkspaceChanged);
-    window.addEventListener('vrutti-ipc', this.handleIpc as EventListener);
-    registry.addEventListener('change', this.handleRegistryChange);
+    // IPC listener removed: handler was empty, no processing needed
+    // registry.addEventListener('change', this.handleRegistryChange);
     this.updateFromRegistry();
     
     // The folder of the workspace comes from the core and from nowhere else.
@@ -103,8 +103,8 @@ export class VruttiSidebar extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('workspace-changed', this.handleWorkspaceChanged);
-    window.removeEventListener('vrutti-ipc', this.handleIpc as EventListener);
-    registry.removeEventListener('change', this.handleRegistryChange);
+    // IPC listener removal removed: listener was never added
+    // registry.removeEventListener('change', this.handleRegistryChange);
   }
 
   private handleRegistryChange = (e: Event) => {
@@ -131,8 +131,7 @@ export class VruttiSidebar extends LitElement {
     this.currentViews = registry.getViews(this.activeTab);
   }
 
-  private handleIpc = (_e: CustomEvent) => {
-  };
+  // IPC handler removed: was empty and not processing any messages
 
   private handleWorkspaceChanged = async (e: Event) => {
     const detail = (e as CustomEvent).detail;

@@ -114,6 +114,12 @@ export class VruttiNotifications extends LitElement {
     private handleIpc = (e: CustomEvent) => {
         const msg = e.detail;
         if (!msg || !msg.method) return;
+        
+        // IPC message filtering: only process notification-related messages
+        // Early return for irrelevant messages to avoid unnecessary processing
+        if (!msg.method.startsWith('window/') && !msg.method.startsWith('extensions/')) {
+          return;
+        }
 
         if (msg.method === 'window/showMessage') {
             // The message of an extension: the severity, the words, the

@@ -73,6 +73,7 @@ add_library(vrutti_core STATIC
     src/core/theme/TerminalPalette.cpp
     src/core/workspace/WorkspaceState.cpp
     src/core/plugins/PluginLoader.cpp
+    src/core/plugins/SignalPluginLoader.cpp
     src/core/plugins/ExtensionScanner.cpp
     src/core/terminal/TerminalProcess.cpp
     src/core/terminal/ReplProcess.cpp

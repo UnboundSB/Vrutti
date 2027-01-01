@@ -131,6 +131,12 @@ export class VruttiProblemsView extends LitElement {
     private _handleIpc = (e: CustomEvent) => {
         const msg = e.detail;
         
+        // IPC message filtering: only process diagnostic-related messages
+        // Early return for irrelevant messages to avoid unnecessary processing
+        if (!msg.method || !msg.method.startsWith('languages/diagnostics')) {
+          return;
+        }
+        
         // Handle VS Code Extension Host diagnostic events
         if (msg.method === 'languages/diagnostics') {
             const collectionName = msg.params?.collection;

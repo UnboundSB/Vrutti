@@ -97,7 +97,14 @@ export class VruttiPanel extends LitElement {
 
   private handleIpc = (e: Event) => {
     const msg = (e as CustomEvent).detail;
-    if (msg && msg.method === 'webview/createPanel') {
+    
+    // IPC message filtering: only process webview-related messages
+    // Early return for irrelevant messages to avoid unnecessary processing
+    if (!msg || !msg.method || !msg.method.startsWith('webview/')) {
+      return;
+    }
+    
+    if (msg.method === 'webview/createPanel') {
       const panel = msg.params;
       registry.registerPanelTab({
         id: panel.id,

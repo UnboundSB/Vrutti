@@ -228,6 +228,9 @@ export class VruttiSearch extends LitElement {
     private searchStartTime: number = 0;
 
     private handleIpc = (e: CustomEvent) => {
+        // IPC filtering: only handle search-related messages
+        if (!e.detail?.method?.startsWith('search/')) return;
+        
         if (e.detail && e.detail.method === 'search/results') {
             const params = e.detail.params;
             if (params && params.searchId === this.currentSearchId) {

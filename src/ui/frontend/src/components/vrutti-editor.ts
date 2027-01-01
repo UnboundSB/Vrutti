@@ -276,6 +276,13 @@ export class VruttiEditor extends LitElement {
     
     private _ipcHandler = (e: Event) => {
         const msg = (e as CustomEvent).detail;
+        
+        // IPC message filtering: only process editor-related messages
+        // Early return for irrelevant messages to avoid unnecessary processing
+        if (!msg.method || !msg.method.startsWith('editor/')) {
+            return;
+        }
+        
         if (msg.method === 'editor/tokens' && msg.params && msg.params.fileId === this.filePath) {
             if (this._editorView) {
                 this._editorView.dispatch({

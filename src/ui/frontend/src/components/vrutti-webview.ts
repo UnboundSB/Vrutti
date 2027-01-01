@@ -127,6 +127,9 @@ export class VruttiWebview extends LitElement {
   private handleIpc = (e: CustomEvent) => {
     const msg = e.detail;
     if (!msg || !msg.params) return;
+    
+    // IPC filtering: only handle webview-related messages
+    if (!msg.method?.startsWith('webview/')) return;
 
     // The words of the page.
     if (msg.method === 'webview/setHtml' && msg.params.id === this.webviewId) {

@@ -37,7 +37,14 @@ export class VruttiOutputView extends LitElement {
 
   private handleIpc = (e: Event) => {
     const msg = (e as CustomEvent).detail;
-    if (msg && msg.method === 'output/log' && msg.params) {
+    
+    // IPC message filtering: only process output-related messages
+    // Early return for irrelevant messages to avoid unnecessary processing
+    if (!msg || !msg.method || !msg.method.startsWith('output/')) {
+      return;
+    }
+    
+    if (msg.method === 'output/log' && msg.params) {
       const channel = msg.params.channel || 'System';
       if (!this.outputLogs[channel]) this.outputLogs[channel] = [];
       this.outputLogs[channel].push(msg.params.text);

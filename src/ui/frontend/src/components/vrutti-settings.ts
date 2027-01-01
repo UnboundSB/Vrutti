@@ -89,6 +89,10 @@ export class VruttiSettings extends LitElement {
 
   private handleIpc = (e: Event) => {
     const msg = (e as CustomEvent).detail;
+    
+    // IPC filtering: only handle theme-related messages
+    if (!msg?.method?.startsWith('themes/') && !msg?.method?.startsWith('icon_themes/')) return;
+    
     if (msg && msg.method === 'themes/available' && msg.params) {
       this.availableThemes = msg.params;
     }

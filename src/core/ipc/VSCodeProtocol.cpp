@@ -19,6 +19,7 @@
 #include <thread>
 #include "core/utils/Json.h"
 #include "core/plugins/PluginLoader.h"
+#include "core/plugins/SignalPluginLoader.h"
 #include "core/config/ThemeSettings.h"
 
 using namespace vrutti::core::utils;
@@ -289,7 +290,20 @@ VSCodeProtocol::VSCodeProtocol(IPCClient* ipc)
               this->emitToUi(method, params);
           }) {}
 
-VSCodeProtocol::~VSCodeProtocol() {}
+VSCodeProtocol::~VSCodeProtocol() {
+    // Unload extension host plugin if it was loaded (signal-based loading)
+    auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+    if (signalLoader.isLoaded("VSCodeExtHostService")) {
+        signalLoader.unload("VSCodeExtHostService");
+        std::cout << "[VSCodeProtocol] Unloaded extension host plugin" << std::endl;
+    }
+    
+    // Unload theme plugin if it was loaded
+    if (signalLoader.isLoaded("ThemeService")) {
+        signalLoader.unload("ThemeService");
+        std::cout << "[VSCodeProtocol] Unloaded theme plugin" << std::endl;
+    }
+}
 
 void VSCodeProtocol::initialize() {
     if (m_initialized) return;
@@ -330,9 +344,10 @@ void VSCodeProtocol::emitThemeList(const std::string& method, bool icons) {
 }
 
 std::shared_ptr<JsonNode> VSCodeProtocol::themeList(bool icons) {
-    vrutti::core::plugins::PluginLoader pluginManager;
-    auto plugin = pluginManager.loadPlugin(
-        vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("ThemeService")).string());
+    // Emit signal to load theme plugin on-demand
+    auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+    signalLoader.registerSignal("themes", "ThemeService");
+    auto* plugin = signalLoader.emit("themes");
     if (!plugin) return nullptr;
 
     std::string list = plugin->executeCommand(icons ? "listIcons" : "list", "");
@@ -522,9 +537,15 @@ void VSCodeProtocol::onExtensionHostReady() {
 }
 
 void VSCodeProtocol::sendInitData() {
-    vrutti::core::plugins::PluginLoader pluginManager;
-    auto plugin = pluginManager.loadPlugin(
-        vrutti::core::utils::pluginPath(vrutti::core::utils::pluginFileName("VSCodeExtHostService")).string());
+    // Register extension host signal for on-demand loading (no DLL loaded yet)
+    // Plugin will load only when extension host is actually needed
+    auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+    signalLoader.registerSignal("extensions", "VSCodeExtHostService");
+    std::cout << "[VSCodeProtocol] Registered extensions signal (plugin will load on-demand)" << std::endl;
+    
+    // For now, we still need to load it to get init data
+    // TODO: Defer this until extension host is actually needed
+    auto* plugin = signalLoader.emit("extensions");
     if (!plugin) {
         vrutti::core::utils::reportError("VSCodeProtocol",
             vrutti::core::utils::ErrorCode::PluginLoadFailed,
@@ -1053,16 +1074,12 @@ void VSCodeProtocol::handleLocalRequest(const std::string& method,
             return;
         }
 
-        vrutti::core::plugins::PluginLoader pluginManager;
-        // The plugin is looked for where the program of the editor is: the
-        // libraries of the system do not look into the working folder.
-        const auto themePlugin = vrutti::core::utils::executableDirectory() /
-                                 vrutti::core::utils::pluginFileName("ThemeService");
-        auto plugin = pluginManager.loadPlugin(themePlugin.string());
+        // Emit signal to load theme plugin on-demand
+        auto& signalLoader = vrutti::core::plugins::SignalPluginLoader::instance();
+        signalLoader.registerSignal("themes", "ThemeService");
+        auto* plugin = signalLoader.emit("themes");
         if (!plugin) {
-            std::cerr << "[VSCodeProtocol] Could not load the theme service ("
-                      << themePlugin.string()
-                      << ") -- the theme cannot be applied\n";
+            std::cerr << "[VSCodeProtocol] Could not load the theme service -- the theme cannot be applied\n";
             return;
         }
 

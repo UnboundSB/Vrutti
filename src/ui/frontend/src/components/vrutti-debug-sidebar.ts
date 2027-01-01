@@ -126,6 +126,13 @@ export class VruttiDebugSidebar extends LitElement {
 
   private handleIpc = (e: any) => {
     const data = e.detail;
+    
+    // IPC message filtering: only process debug-related messages
+    // Early return for irrelevant messages to avoid unnecessary processing
+    if (!data.method || (!data.method.startsWith('debuggers/') && !data.method.startsWith('dap/'))) {
+      return;
+    }
+    
     if (data.method === 'debuggers/available') {
       this.availableDebuggers = data.params || [];
       if (this.availableDebuggers.length > 0 && !this.selectedDebuggerType) {

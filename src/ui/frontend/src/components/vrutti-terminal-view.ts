@@ -74,6 +74,10 @@ export class VruttiTerminalView extends LitElement {
 
   private handleIpc = (e: Event) => {
     const msg = (e as CustomEvent).detail;
+    
+    // IPC filtering: only handle terminal-related messages
+    if (!msg?.method?.startsWith('terminal/')) return;
+    
     if (msg && msg.method === 'terminal/runCommand' && msg.params && msg.params.command) {
       const activeGroup = this.terminalGroups.find(g => g.id === this.activeGroupId);
       if (activeGroup && activeGroup.activeTerminalId) {
